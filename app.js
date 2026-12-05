@@ -1340,17 +1340,28 @@
   function hmMax(cls, level) { var c = RULES.magic.charges[cls]; return c ? c[0].filter(function (l) { return num(level, 1) >= l; }).length : 0; }
   // Reagents: spells of 6th to 8th level use up one Spellsalt, 9th level one Starglass Shard. Rituals list their own.
   function spellNeeds(name, lv) {
-    var rt = (RULES.magic.rites || {})[name];
+    var M = RULES.magic, rt = (M.rites || {})[name];
     if (rt) return rt.reagents || {};
-    var o = {}; if (lv >= 6 && lv <= 8) o[RULES.magic.reagents.low] = 1; else if (lv === 9) o[RULES.magic.reagents.high] = 1; return o;
+    var o = {}; if (lv < 6 || lv > 9) return o;
+    var sch = (spellByName(name) || {}).school, hi = lv === 9, k = M.reagentSpell[name] || (M.reagentSchool[sch] || {})[hi ? 'high' : 'low'] || (hi ? M.reagents.high : M.reagents.low);
+    o[k] = 1; return o;
   }
+  // The plain Spellsalt (6th to 8th level) or Starglass Shard (9th) can stand in for a school's own reagent.
+  var HIGH_SPECIAL = ["Death's Silver Coin", 'Dusk Sand', 'Phoenix Feather'];
+  function reagentStand(k) { var M = RULES.magic, hi = HIGH_SPECIAL.indexOf(k) >= 0; Object.keys(M.reagentSchool).forEach(function (sc) { if (M.reagentSchool[sc].high === k) hi = true; }); return k === M.reagents.low || k === M.reagents.high ? '' : (hi ? M.reagents.high : M.reagents.low); }
   function itemHave(s, nm) { return (s.items || []).filter(function (o) { return String(o.name).toLowerCase() === nm.toLowerCase(); }).reduce(function (t, o) { return t + num(o.qty, 1); }, 0); }
-  function reagentGap(s, name, lv) { var need = spellNeeds(name, lv), out = []; Object.keys(need).forEach(function (k) { if (itemHave(s, k) < need[k]) out.push(need[k] + ' ' + k); }); return out; }
+  function reagentGap(s, name, lv) {
+    var need = spellNeeds(name, lv), out = [];
+    Object.keys(need).forEach(function (k) { var st = reagentStand(k); if (itemHave(s, k) + (st ? itemHave(s, st) : 0) < need[k]) out.push(need[k] + ' ' + k + (st ? ' (or ' + st + ')' : '')); });
+    return out;
+  }
   function reagentSpend(s, name, lv) {
     var need = spellNeeds(name, lv);
     Object.keys(need).forEach(function (k) {
       var left = need[k];
-      s.items.forEach(function (o) { if (left > 0 && String(o.name).toLowerCase() === k.toLowerCase()) { var take = Math.min(left, num(o.qty, 1)); o.qty = num(o.qty, 1) - take; left -= take; } });
+      [k, reagentStand(k)].filter(Boolean).forEach(function (nm) {
+        s.items.forEach(function (o) { if (left > 0 && String(o.name).toLowerCase() === nm.toLowerCase()) { var take = Math.min(left, num(o.qty, 1)); o.qty = num(o.qty, 1) - take; left -= take; } });
+      });
       s.items = s.items.filter(function (o) { return num(o.qty, 1) > 0; });
     });
   }
@@ -12946,7 +12957,7 @@
   function spellMoreLine(lv, more) {
     var steps = [];
     for (var l = num(lv, 0) + 1; l <= 9; l++) steps.push(ORDN[l] + ' ' + RULES.magic.manaCost[l]);
-    return 'Spending More Mana. You can cast this as a higher-level spell by paying that level’s cost (' + steps.join(', ') + '). 6th to 8th level also needs a High Magic Charge and a Spellsalt, 9th a Reality Channel and a Starglass Shard. ' + more;
+    return 'Spending More Mana. You can cast this as a higher-level spell by paying that level’s cost (' + steps.join(', ') + '). 6th to 8th level also needs a High Magic Charge and a reagent (Spellsalt or the spell’s own), 9th a Reality Channel and a Starglass Shard or its own. ' + more;
   }
   function spellParas(t) {
     return String(t || '').split(/\n\n+/).map(function (p) {
