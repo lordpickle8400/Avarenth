@@ -1342,26 +1342,29 @@
   // A rite lists its own fixed reagents. Each need is { any: [names that will do], n: how many, label }.
   function spellNeeds(name, lv) {
     var M = RULES.magic, rt = (M.rites || {})[name], out = [];
-    var schoolList = function (nm) {
+    var schoolList = function (nm, tier) {
       var sch = (spellByName(nm) || {}).school, list = [];
-      Object.keys(M.reagentList).forEach(function (r) { if (!sch || M.reagentList[r].schools.indexOf(sch) >= 0) list.push(r); });
+      Object.keys(M.reagentList).forEach(function (r) { var d = M.reagentList[r]; if ((!sch || d.schools.indexOf(sch) >= 0) && (!tier || d.tier === tier)) list.push(r); });
       list.sort(function (x, y) { return (M.reagentList[x].tier === 'high' ? 1 : 0) - (M.reagentList[y].tier === 'high' ? 1 : 0); });
       return { sch: sch, list: list };
+    };
+    // A 9th-level spell takes a rare reagent (or a Starglass Shard) and also a common one of its school, as a second ingredient.
+    var bigNeeds = function (nm) {
+      var hi = schoolList(nm, 'high'), lo = schoolList(nm, 'low'), tag = hi.sch ? hi.sch + ' ' : '';
+      return [{ any: hi.list.concat([M.universal]), n: 1, label: 'rare ' + tag + 'reagent' }, { any: lo.list, n: 1, label: tag + 'reagent' }];
     };
     if (rt) {
       var keys = Object.keys(rt.reagents || {}), special = keys.some(function (k) { return k !== M.universal && k !== M.binder; });
       keys.forEach(function (k) {
-        if (k === M.universal && !special) { var sl = schoolList(name); out.push({ any: sl.list.concat([M.universal]), n: rt.reagents[k], label: (sl.sch ? sl.sch + ' reagent' : 'reagent') }); }
+        if (k === M.universal && !special) bigNeeds(name).forEach(function (x) { out.push(x); });
         else out.push({ any: [k], n: rt.reagents[k], label: k });
       });
       return out;
     }
     if (lv < 6 || lv > 9) return out;
-    var sl = schoolList(name), sch = sl.sch, hi = lv === 9, list = sl.list.slice();
-    if (M.reagentMarquee[name]) list.unshift(M.reagentMarquee[name]);
-    if (hi) list.push(M.universal);
+    var hi9 = lv === 9, list = schoolList(name).list;
     out.push({ any: [M.binder], n: 1, label: M.binder });
-    out.push({ any: list, n: 1, label: (sch ? sch + ' reagent' : 'reagent') });
+    if (hi9) bigNeeds(name).forEach(function (x) { out.push(x); }); else out.push({ any: list, n: 1, label: ((spellByName(name) || {}).school ? (spellByName(name) || {}).school + ' reagent' : 'reagent') });
     return out;
   }
   function itemHave(s, nm) { return (s.items || []).filter(function (o) { return String(o.name).toLowerCase() === nm.toLowerCase(); }).reduce(function (t, o) { return t + num(o.qty, 1); }, 0); }
