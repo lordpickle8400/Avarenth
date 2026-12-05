@@ -24,10 +24,10 @@
    "name": "Ironbark Trees",
    "kind": "Tree",
    "reagent": "Ironbark Sap",
-   "where": "Grows in one forest only, and nowhere else on the island. The DM picks which forest. Old, cold, rocky ground.",
+   "where": "Grows only in a mystical forest in a far-off land, never on the Dornish Isles. What reaches the island comes by long trade or by travelers who made the journey.",
    "look": "Dark, tight-grained trunks with bark like riveted plate. An ironbark rings when struck and shrugs off axes, and the wood does not rot.",
    "use": "The sap, thick and amber, is used in Abjuration and Transmutation work and to harden armor, shields and doors. Ironbark timber is rare and prized.",
-   "gather": "Sap: DC 13 Survival check, 1 hour, one vial per tree per season. Timber: felling needs an adamantine or magical axe, or a week of work. The forest itself may have something to say about it.",
+   "gather": "Sap or timber bought from traders is dear and rare. At the forest itself: sap DC 13 Survival check, 1 hour, one vial per tree per season. Timber needs an adamantine or magical axe, or a week of work. The forest may have something to say about it.",
    "danger": "Cutting an ironbark can anger whatever the forest keeps. A DM can use an Eldent, or something else that lives there."
   },
   {
