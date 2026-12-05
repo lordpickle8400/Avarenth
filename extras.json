@@ -1,0 +1,3176 @@
+{
+  "feats": [
+    {
+      "name": "Artisan's Hand",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Tool Proficiency._ You gain proficiency with one kind of Artisan's Tools of your choice."
+        ],
+        [
+          "p",
+          "_Maker's Eye._ When you handle a nonmagical item for 1 minute, you learn who or what kind of craftsperson made it, how well it was made, and any hidden flaw."
+        ],
+        [
+          "p",
+          "_Field Repair._ With Artisan's Tools you are proficient with and 10 minutes, you can mend a broken nonmagical item or restore a damaged object to full Hit Points."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Field Medic",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Bleed Control._ As a Bonus Action, you can stabilize a creature within 5 feet that has 0 Hit Points. It also gains Temporary Hit Points equal to your Proficiency Bonus."
+        ],
+        [
+          "p",
+          "_Bedside Manner._ When you finish a Short Rest, you can tend one creature that rested with you. It regains one expended Hit Die."
+        ],
+        [
+          "p",
+          "_Steady Eye._ You have Advantage on Wisdom (Medicine) checks."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Fortune Pool",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Pool of Dice._ You have a pool of d6s equal to your Proficiency Bonus. You regain all expended dice when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Spend Fortune._ When you or a creature you can see within 30 feet makes a D20 Test, you can expend one die and add or subtract the number rolled from the d20 result. You choose after you see the roll but before you know the outcome."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Lyric Heart",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Tool Proficiency._ You gain proficiency with one Musical Instrument of your choice."
+        ],
+        [
+          "p",
+          "_Rousing Verse._ As a Bonus Action, you can play or sing a verse. Allies of your choice within 30 feet who can hear you add 1d4 to the next saving throw they make in the next minute. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Alehouse Fists",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Bar Fight._ Your Unarmed Strikes deal 1d4 plus your Strength modifier, and you have proficiency with improvised weapons."
+        ],
+        [
+          "p",
+          "_Anything Goes._ Improvised weapons you wield deal an extra 1d4 damage and don't break from use."
+        ],
+        [
+          "p",
+          "_Iron Gut._ You have Advantage on saving throws against the Poisoned condition and against the effects of drink."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Hardy Body",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Seasoned Hide._ When you finish a Long Rest, you gain Temporary Hit Points equal to your character level."
+        ],
+        [
+          "p",
+          "_Shake It Off._ When you fail a Constitution saving throw, you can reroll it and must use the new roll. Once you use this benefit, you can't do so again until you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Stagecraft",
+      "category": "General",
+      "prereq": "Level 4+, Charisma 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Persona._ Once per Long Rest, you can take on a role (a named identity you've prepared). For 8 hours, you have Advantage on Charisma (Deception) and Charisma (Performance) checks to keep up the role, and creatures have Disadvantage on Wisdom (Insight) checks to see through it."
+        ],
+        [
+          "p",
+          "_Spotlight._ As a Bonus Action, you draw every eye. Creatures of your choice within 30 feet that can see you have Disadvantage on Wisdom (Perception) checks to notice anyone but you until the start of your next turn. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Charisma 13+)"
+    },
+    {
+      "name": "Trailrunner",
+      "category": "General",
+      "prereq": "Level 4+, Strength or Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Surefoot._ Difficult Terrain made of natural plants, rubble, mud or snow doesn't cost you extra movement."
+        ],
+        [
+          "p",
+          "_Hill Hands._ You gain a Climb Speed equal to half your Speed."
+        ],
+        [
+          "p",
+          "_Endless Miles._ You can travel 2 extra hours each day without risking Exhaustion."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Strength or Dexterity 13+)"
+    },
+    {
+      "name": "Rushing Strike",
+      "category": "General",
+      "prereq": "Level 4+, Strength or Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Opening Rush._ When you roll Initiative, you can move up to half your Speed before anyone acts, as long as you aren't Incapacitated. This movement doesn't provoke Opportunity Attacks."
+        ],
+        [
+          "p",
+          "_Hit and Slip._ Once per turn, when you hit a creature with a melee attack, you can move up to 10 feet without provoking Opportunity Attacks from it."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Strength or Dexterity 13+)"
+    },
+    {
+      "name": "Hearthcook",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Constitution or Wisdom score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Tool Proficiency._ You gain proficiency with Cook's Utensils."
+        ],
+        [
+          "p",
+          "_Stretch the Rations._ Each Ration you cook feeds two creatures for a day."
+        ],
+        [
+          "p",
+          "_Comfort Meal._ When you cook a meal during a rest, each creature that eats it can end the Frightened or Poisoned condition on itself and has Advantage on its next saving throw against either until it finishes a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Bolt Marksman",
+      "category": "General",
+      "prereq": "Level 4+, Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Braced Aim._ If you haven't moved on your turn, you have a +1 bonus to attack rolls made with crossbows."
+        ],
+        [
+          "p",
+          "_Pinning Bolt._ Once per turn, when you hit a creature with a crossbow, its Speed is halved until the end of its next turn."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dexterity 13+)"
+    },
+    {
+      "name": "Bonebreaker",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Constitution score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Stagger._ When you hit a creature of Large size or smaller with a weapon that deals Bludgeoning damage, it must succeed on a Constitution saving throw (DC 8 plus your Proficiency Bonus and the ability modifier of the ability score you increased with this feat) or be unable to take Reactions until the start of your next turn. You can use this benefit once per turn."
+        ],
+        [
+          "p",
+          "_Wall Breaker._ You deal double damage to objects and structures with Bludgeoning weapons, and you ignore damage thresholds."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Parry Step",
+      "category": "General",
+      "prereq": "Level 4+, Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Riposte._ When a creature within 5 feet misses you with a melee attack, you can use your Reaction to make one melee attack with a Finesse weapon against it."
+        ],
+        [
+          "p",
+          "_Measured Retreat._ After you use Riposte, you can move 5 feet without provoking Opportunity Attacks."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dexterity 13+)"
+    },
+    {
+      "name": "Twin Blades",
+      "category": "General",
+      "prereq": "Level 4+, Strength or Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Twin Strike._ Once per turn, if you hit the same creature with two different weapons on your turn, it takes extra damage equal to your Proficiency Bonus."
+        ],
+        [
+          "p",
+          "_Quick Hands._ You can draw or stow two weapons when you would normally be able to draw or stow one."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Strength or Dexterity 13+)"
+    },
+    {
+      "name": "Stalwart",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Constitution score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Death Defiance._ You have Advantage on Death Saving Throws."
+        ],
+        [
+          "p",
+          "_Grit._ When damage reduces you to 0 Hit Points and doesn't kill you outright, you can make a Constitution saving throw (DC 10). On a success, you drop to 1 Hit Point instead. Each time you use this benefit, the DC increases by 5 until you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Attuned Casting",
+      "category": "General",
+      "prereq": "Level 4+, a spell or mana",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Attunement._ Choose one of Acid, Cold, Fire, Lightning or Thunder. You have Resistance to that damage type."
+        ],
+        [
+          "p",
+          "_Surge._ Once per turn, when you deal damage of that type with a spell, you can add your Proficiency Bonus to the damage."
+        ],
+        [
+          "p",
+          "_Repeatable._ You can take this feat more than once, but you must choose a different damage type each time."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, a spell or mana)"
+    },
+    {
+      "name": "Hedge-Blessed",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Wild Cantrips._ You learn two cantrips of your choice from the Druid or Sorcerer spell list. Your spellcasting ability for them is the ability score you increased with this feat."
+        ],
+        [
+          "p",
+          "_Wild Reservoir._ Once per Long Rest, you can cast one spell you know of level 1 or 2 without spending mana."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Heavy Edge Training",
+      "category": "General",
+      "prereq": "Level 4+, Strength 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Sweeping Arc._ When you hit a creature with a melee weapon that has the Heavy property, you can deal damage equal to your Proficiency Bonus to another creature within 5 feet of the target and within your reach."
+        ],
+        [
+          "p",
+          "_Overbearing Blow._ Once per turn, when you hit with a Heavy weapon, the target must succeed on a Strength saving throw (DC 8 plus your Proficiency Bonus and the ability modifier of the ability score you increased with this feat) or be pushed 10 feet away from you."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Strength 13+)"
+    },
+    {
+      "name": "Plated Rank",
+      "category": "General",
+      "prereq": "Level 4+, medium armor training",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Constitution or Strength score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Heavy Armor Training._ You gain training with Heavy armor."
+        ],
+        [
+          "p",
+          "_Ranks Close._ While you wear Heavy armor and an ally within 5 feet wears Medium or Heavy armor, you both gain a +1 bonus to Armor Class."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, medium armor training)"
+    },
+    {
+      "name": "Plate Bulwark",
+      "category": "General",
+      "prereq": "Level 4+, heavy armor training",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Constitution or Strength score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Brace._ While you wear Heavy armor, when you take the Dodge action, you gain Resistance to Bludgeoning, Piercing and Slashing damage until the start of your next turn."
+        ],
+        [
+          "p",
+          "_Armored Stand._ While you wear Heavy armor, you have Advantage on saving throws against effects that would push you or knock you Prone."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, heavy armor training)"
+    },
+    {
+      "name": "Rallying Captain",
+      "category": "General",
+      "prereq": "Level 4+, Wisdom or Charisma 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Wisdom or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Marching Orders._ When you roll Initiative, up to a number of allies equal to your Proficiency Bonus within 30 feet can add your ability modifier from this feat to their Initiative."
+        ],
+        [
+          "p",
+          "_Hold Fast._ When an ally you can see within 30 feet fails a saving throw against the Frightened or Charmed condition, you can use your Reaction to let it reroll and add your Proficiency Bonus to the new roll. Once you use this benefit, you can't do so again until you finish a Short Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Wisdom or Charisma 13+)"
+    },
+    {
+      "name": "Sharp Wits",
+      "category": "General",
+      "prereq": "Level 4+, Intelligence 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Prepared Mind._ When you finish a Long Rest, choose one of Arcana, History, Investigation, Nature or Religion. Until your next Long Rest, you have Advantage on checks with it."
+        ],
+        [
+          "p",
+          "_Perfect Recall._ You can recall anything you have read, seen or heard in the last month in perfect detail."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Intelligence 13+)"
+    },
+    {
+      "name": "Light Plating",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Armor and Shield Training._ You gain training with Light armor and Shields."
+        ],
+        [
+          "p",
+          "_Nimble Guard._ While you wear Light armor and wield a Shield, you can use your Reaction to gain a +2 bonus to Armor Class against one attack."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Wardsunder",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Disruptive Hits._ When you hit a creature with an attack, it has Disadvantage on Constitution saving throws to maintain Concentration until the start of your next turn."
+        ],
+        [
+          "p",
+          "_Stubborn Mind._ When you fail an Intelligence, Wisdom or Charisma saving throw, you can succeed instead. Once you use this benefit, you can't do so again until you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Arms Training",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Martial Training._ You gain proficiency with Martial weapons."
+        ],
+        [
+          "p",
+          "_Practiced Form._ Choose one weapon type. You have a +1 bonus to attack rolls with it. Whenever you finish a Long Rest, you can change the weapon type."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Scale Mastery",
+      "category": "General",
+      "prereq": "Level 4+, medium armor training",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Layered Mail._ While you wear Medium armor, you gain a +1 bonus to Armor Class."
+        ],
+        [
+          "p",
+          "_Quiet Links._ Medium armor you wear doesn't impose Disadvantage on Dexterity (Stealth) checks."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, medium armor training)"
+    },
+    {
+      "name": "Chain Training",
+      "category": "General",
+      "prereq": "Level 4+, light armor training",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Medium Armor Training._ You gain training with Medium armor."
+        ],
+        [
+          "p",
+          "_Quick Hauberk._ You can don or doff Medium armor in 1 minute."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, light armor training)"
+    },
+    {
+      "name": "Saddle Fighter",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength, Dexterity, or Wisdom score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Lance Charge._ If your mount moves at least 20 feet in a straight line before you hit with a melee attack, the attack deals extra damage equal to your Proficiency Bonus."
+        ],
+        [
+          "p",
+          "_Steady Seat._ You can mount or dismount using only 5 feet of movement, and you have Advantage on checks and saving throws to avoid being knocked off your mount."
+        ],
+        [
+          "p",
+          "_Bonded Steed._ While you are mounted, your mount can use your saving throw bonuses in place of its own."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Keen Eye",
+      "category": "General",
+      "prereq": "Level 4+, Intelligence or Wisdom 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence or Wisdom score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Sharp Senses._ Choose one of Insight, Investigation or Perception. You gain proficiency in it, or Expertise if you already have proficiency."
+        ],
+        [
+          "p",
+          "_Spot the Flaw._ As a Bonus Action, you study a creature within 60 feet. The next attack roll an ally makes against it before the start of your next turn has a +1d6 bonus. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Intelligence or Wisdom 13+)"
+    },
+    {
+      "name": "Pinpoint Strike",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Pin._ Once per turn, when you hit a creature with a weapon that deals Piercing damage, you can pin it. Its Speed becomes 0 until it uses an Action to break free (Strength check (DC 8 plus your Proficiency Bonus and the ability modifier of the ability score you increased with this feat))."
+        ],
+        [
+          "p",
+          "_Armor Gap._ You have a +1 bonus to attack rolls with Piercing weapons against creatures wearing armor."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Venomcraft",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity or Intelligence score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Coat Blade._ As a Bonus Action, you coat a weapon you hold. The next time you hit with it within 1 minute, it deals an extra 1d6 Poison damage, and the target must succeed on a Constitution saving throw (DC 8 plus your Proficiency Bonus and the ability modifier of the ability score you increased with this feat) or have the Poisoned condition until the end of its next turn. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Brew Antivenom._ With a Poisoner's Kit and 1 hour, you can brew a number of doses equal to your Proficiency Bonus. A creature that drinks one has Advantage on saving throws against the Poisoned condition for 8 hours."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Spearwarden",
+      "category": "General",
+      "prereq": "Level 4+, Strength or Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Set Against Charge._ When you take the Ready action to attack with a weapon that has the Reach property, and a creature moves into your reach, the attack deals an extra 1d6 damage."
+        ],
+        [
+          "p",
+          "_Keep Distance._ When a creature starts its turn within your reach while you wield a Reach weapon, you can use your Reaction to make it succeed on a Strength saving throw (DC 8 plus your Proficiency Bonus and the ability modifier of the ability score you increased with this feat) or be pushed 5 feet away."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Strength or Dexterity 13+)"
+    },
+    {
+      "name": "Steadfast",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase one ability score of your choice by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Second Try._ Choose the ability you increased with this feat. Once per Short Rest, when you fail a saving throw with that ability, you can reroll it and must use the new roll."
+        ],
+        [
+          "p",
+          "_Stout Heart._ You have Advantage on saving throws against the Frightened condition."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Rite Keeper",
+      "category": "General",
+      "prereq": "Level 4+, Intelligence, Wisdom or Charisma 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Hasty Ritual._ When you cast a spell as a ritual, it takes only 1 extra minute to cast instead of 10."
+        ],
+        [
+          "p",
+          "_Rite of Rest._ When you finish a Long Rest, you can cast Alarm as a ritual without spending mana."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Intelligence, Wisdom or Charisma 13+)"
+    },
+    {
+      "name": "Watchman",
+      "category": "General",
+      "prereq": "Level 4+, Strength or Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Sound the Alarm._ As a Reaction when you see a hostile creature, you can shout a warning. Allies within 60 feet who can hear you can't be Surprised and add your Proficiency Bonus to their Initiative. Once you use this benefit, you can't do so again until you finish a Short Rest."
+        ],
+        [
+          "p",
+          "_Unsleeping Watch._ You need only 4 hours of Long Rest, and you can remain on watch for the rest without penalty."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Strength or Dexterity 13+)"
+    },
+    {
+      "name": "Gloam-Blessed",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Dim Sight._ You have Darkvision with a range of 60 feet, or 30 feet more if you already have it."
+        ],
+        [
+          "p",
+          "_Dusk Veil._ As a Bonus Action, you wrap yourself in dusk for 1 minute. You have Advantage on Dexterity (Stealth) checks, and if you are Hidden when you attack, you stay Hidden once. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Reach Shot",
+      "category": "General",
+      "prereq": "Level 4+, Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Extended Range._ The normal and long ranges of ranged weapons you wield increase by half."
+        ],
+        [
+          "p",
+          "_Steady Marksman._ If you haven't moved on your turn, the first ranged weapon attack you hit with deals extra damage equal to your Proficiency Bonus."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dexterity 13+)"
+    },
+    {
+      "name": "Bulwark Strike",
+      "category": "General",
+      "prereq": "Level 4+, shield training",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Shield Edge._ Your Shield counts as a simple melee weapon that deals 1d4 Bludgeoning damage, and you have proficiency with it. You can attack with it as part of the Attack action."
+        ],
+        [
+          "p",
+          "_Shield Rush._ Once per turn, when you hit with your Shield, you can push the target 5 feet away from you."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, shield training)"
+    },
+    {
+      "name": "Well Rounded",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase one ability score of your choice by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Daily Pick._ When you finish a Long Rest, choose one skill. You gain proficiency in it until you finish your next Long Rest."
+        ],
+        [
+          "p",
+          "_Fill the Gap._ When you make an ability check with a skill you aren't proficient in, you can add 1d4 to the roll."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Lurker",
+      "category": "General",
+      "prereq": "Level 4+, Dexterity 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Dark Cling._ You have Advantage on Dexterity (Stealth) checks made in dim light or darkness, and you can try to hide when you are only Lightly Obscured."
+        ],
+        [
+          "p",
+          "_Vanishing Reaction._ When a creature misses you with an attack, you can use your Reaction to take the Hide action if you are able to."
+        ],
+        [
+          "p",
+          "_Quiet Soles._ Your Speed isn't reduced while you move stealthily."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dexterity 13+)"
+    },
+    {
+      "name": "Cutting Edge",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Open Wound._ When you hit a creature with a weapon that deals Slashing damage, the target takes an extra 1d4 Slashing damage at the start of its next turn unless it uses an Action to staunch the wound."
+        ],
+        [
+          "p",
+          "_Opening Slash._ The first time on each turn you hit a creature that has all of its Hit Points, it takes extra damage equal to your Proficiency Bonus."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Quickstep",
+      "category": "General",
+      "prereq": "Level 4+, Dexterity or Constitution 13+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity or Constitution score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Step Aside._ When a creature moves within 5 feet of you, you can use your Reaction to move up to half your Speed without provoking Opportunity Attacks."
+        ],
+        [
+          "p",
+          "_Evasive Footing._ Opportunity Attacks against you have Disadvantage."
+        ],
+        [
+          "p",
+          "_Light Feet._ Your Speed increases by 5 feet."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dexterity or Constitution 13+)"
+    },
+    {
+      "name": "Distant Spell",
+      "category": "General",
+      "prereq": "Level 4+, a spell or mana",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Extended Reach._ When you cast a spell with a range of at least 10 feet, its range increases by 30 feet. A spell with a range of Touch can instead be cast at a range of 15 feet."
+        ],
+        [
+          "p",
+          "_Arc Over._ Your spell attack rolls ignore Half Cover."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, a spell or mana)"
+    },
+    {
+      "name": "Mind Shove",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Force Nudge._ Once per turn, when you hit a creature with a spell attack, you can push it 5 feet away from you."
+        ],
+        [
+          "p",
+          "_Long Hand._ You learn the Mage Hand cantrip. Its range increases by 30 feet, and it can lift up to 20 pounds."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Mind Link",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Bond Mind._ As a 1-minute ritual, you can bond with one willing creature you touch. You can have up to two bonds. While within 1 mile of a bonded creature, you know its direction and general condition, and you can send it a single word or emotion."
+        ],
+        [
+          "p",
+          "_Shared Sight._ As a Bonus Action, you can see through a bonded creature's eyes for 1 minute, and you have the Blinded condition while you do. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Battle Mage",
+      "category": "General",
+      "prereq": "Level 4+, a spell or mana",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Weave Strike._ When you cast a spell on your turn, you can make one weapon attack as a Bonus Action."
+        ],
+        [
+          "p",
+          "_Focus Weapon._ You can use a weapon you are proficient with as a Spellcasting Focus."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, a spell or mana)"
+    },
+    {
+      "name": "Armorer's Eye",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Mastery._ You can use the weapon mastery property of one kind of weapon of your choice that you have proficiency with. Whenever you finish a Long Rest, you can change which weapon you chose."
+        ],
+        [
+          "p",
+          "_Weapon Lore._ You can identify a weapon's properties and maker's marks on sight, and you have Advantage on Intelligence (Investigation) checks about weapons."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Swift Footwork",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Fleet Stride._ Your Speed increases by 5 feet."
+        ],
+        [
+          "p",
+          "_Momentum._ If you moved at least 20 feet on your turn, you have a +2 bonus to your first attack roll that turn."
+        ],
+        [
+          "p",
+          "_Light Leap._ Your jump distances are doubled."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Tunnel Wise",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Underground Instinct._ You always know how deep underground you are and which way leads to the surface, and you can't become lost in tunnels or caves."
+        ],
+        [
+          "p",
+          "_Rubble Reflexes._ You have Advantage on Dexterity saving throws against collapses and Resistance to Bludgeoning damage from falling rock."
+        ],
+        [
+          "p",
+          "_Tunnel Fighter._ Squeezing through a narrow space doesn't give you Disadvantage on attack rolls."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Polyglot",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Languages._ You learn two languages of your choice."
+        ],
+        [
+          "p",
+          "_Pidgin._ You can communicate simple ideas with any creature that has a language, even one you don't share."
+        ],
+        [
+          "p",
+          "_Quick Ear._ After you listen to a language for 1 hour, you can understand its basics, and you can learn it in a week of study."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Cogwright Initiate",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Cogwright Spells._ You learn one Cogwright cantrip and one level 1 Cogwright spell. You can cast the spell once without spending mana, and you regain the ability to do so when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Tool Proficiency._ You gain proficiency with one kind of Artisan's Tools of your choice."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Steady Caster",
+      "category": "General",
+      "prereq": "Level 4+, a spell or Pact Magic",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Spell Ward._ When you cast a spell of level 1 or higher using mana, you gain Temporary Hit Points equal to twice the spell's level."
+        ],
+        [
+          "p",
+          "_Ward Reflex._ When a creature targets you with a spell attack, you can use your Reaction to add your Proficiency Bonus to your Armor Class against it. Once you use this benefit, you can't do so again until you finish a Short Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, a spell or Pact Magic)"
+    },
+    {
+      "name": "Student of the Style",
+      "category": "General",
+      "prereq": "Level 4+, martial weapon proficiency",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Flexible Style._ You learn one Fighting Style feat of your choice. Whenever you finish a Long Rest, you can swap it for a different Fighting Style feat."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, martial weapon proficiency)"
+    },
+    {
+      "name": "Firelock Expert",
+      "category": "General",
+      "prereq": "Level 4+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Powder Training._ You gain proficiency with firearms."
+        ],
+        [
+          "p",
+          "_Quick Loader._ You ignore the Loading property of firearms. When you roll a 1 on the d20 for an attack roll with one, it jams, and clearing it takes an Action."
+        ],
+        [
+          "p",
+          "_Thunderclap._ When you hit with a firearm, creatures of your choice within 10 feet of the target must succeed on a Constitution saving throw (DC 8 plus your Proficiency Bonus and Dexterity modifier) or be Deafened until the end of your next turn. Once you use this benefit, you can't do so again until you finish a Short Rest."
+        ],
+        [
+          "p",
+          "_Avarenth._ Gunpowder is rare in the isles. Ask your DM before you take this feat."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+)"
+    },
+    {
+      "name": "Spell Retuner",
+      "category": "General",
+      "prereq": "Level 4+, a spell or mana",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Retune._ When you cast a spell using mana that deals Acid, Cold, Fire, Lightning, Poison or Thunder damage, you can spend 3 extra mana to change the damage to another of those types. You can use this benefit once per turn."
+        ],
+        [
+          "p",
+          "_Thrift._ Once per Short Rest, you can reduce the mana cost of a spell you cast by 5 (to a minimum of 0)."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, a spell or mana)"
+    },
+    {
+      "name": "Providence",
+      "category": "General",
+      "prereq": "Level 4+, Halfling",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Lucky Lift._ When you reroll a die with your Lucky trait, you add 1d4 to the new roll."
+        ],
+        [
+          "p",
+          "_Share the Luck._ When an ally you can see within 30 feet fails a saving throw, you can use your Reaction to let it add 1d4 to the roll. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Halfling)"
+    },
+    {
+      "name": "Terrible Glare",
+      "category": "General",
+      "prereq": "Level 4+, Dragonborn",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength, Constitution, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Dread Stare._ When a creature makes an attack roll against you or an ally within 10 feet, you can use your Reaction to make it succeed on a Wisdom saving throw (DC 8 plus your Proficiency Bonus and Constitution modifier) or have Disadvantage on the attack. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Draconic Voice._ You have Advantage on Charisma (Intimidation) checks."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dragonborn)"
+    },
+    {
+      "name": "Scaled Hide",
+      "category": "General",
+      "prereq": "Level 4+, Dragonborn",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength, Constitution, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Hardened Scale._ When you take Bludgeoning, Piercing or Slashing damage, you can use your Reaction to reduce it by 1d6 plus your Proficiency Bonus. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Claws._ Your Unarmed Strikes deal 1d4 plus your Strength modifier Slashing damage."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dragonborn)"
+    },
+    {
+      "name": "Deep Sorcery",
+      "category": "General",
+      "prereq": "Level 4+, Elf (Dark lineage)",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Shroud._ As an Action, you create a 10-foot-radius sphere of magical darkness for 1 minute. You and creatures of your choice can see through it. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Gloom Sense._ You have Advantage on Wisdom (Perception) checks in dim light or darkness."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Elf (Dark lineage))"
+    },
+    {
+      "name": "Clan Grit",
+      "category": "General",
+      "prereq": "Level 4+, Dwarf",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Constitution score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Stone Stance._ As a Bonus Action, you set your feet. Until the start of your next turn, your Speed is 0, you can't be pushed, pulled or knocked Prone, and you have Advantage on Strength and Constitution saving throws. Once you use this benefit, you can't do so again until you finish a Short Rest."
+        ],
+        [
+          "p",
+          "_Hearth Memory._ You have Advantage on saving throws against the Frightened condition while an ally is within 10 feet of you."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dwarf)"
+    },
+    {
+      "name": "Sure Aim",
+      "category": "General",
+      "prereq": "Level 4+, Elf or Half-Elf",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity, Intelligence, Wisdom, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Dead Eye._ Once per turn, when you hit with an attack roll that has Advantage, you deal extra damage equal to your Proficiency Bonus."
+        ],
+        [
+          "p",
+          "_Fey Sight._ Fog and dim light don't impose Disadvantage on your ranged attack rolls."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Elf or Half-Elf)"
+    },
+    {
+      "name": "Vanish Step",
+      "category": "General",
+      "prereq": "Level 4+, Gnome",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity or Intelligence score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Tinker's Dodge._ When a creature larger than you attacks you, you can use your Reaction to gain a +2 bonus to Armor Class against that attack and move 5 feet without provoking Opportunity Attacks. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Small Hide._ You can hide behind a creature that is Medium or larger."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Gnome)"
+    },
+    {
+      "name": "Glade Step",
+      "category": "General",
+      "prereq": "Level 4+, High Elf",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Wild Footing._ You can move through nonmagical plants and Difficult Terrain made of them without extra movement, and you leave no tracks."
+        ],
+        [
+          "p",
+          "_Branch Walk._ You can walk along branches and vines as if they were solid ground."
+        ],
+        [
+          "p",
+          "_Glade Hide._ You have Advantage on Dexterity (Stealth) checks in natural surroundings."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, High Elf)"
+    },
+    {
+      "name": "Emberheart",
+      "category": "General",
+      "prereq": "Level 4+, Infernite",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Cinder Cloak._ As a Bonus Action, you shed Bright Light in a 10-foot radius for 1 minute. A creature that hits you with a melee attack takes 1d4 Fire damage. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Kindle._ You learn the Produce Flame cantrip. Intelligence or Charisma is its spellcasting ability (your choice when you take this feat)."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Infernite)"
+    },
+    {
+      "name": "Brimstone Body",
+      "category": "General",
+      "prereq": "Level 4+, Infernite",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Constitution score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Ashen Hide._ You have Resistance to Poison damage."
+        ],
+        [
+          "p",
+          "_Hot-Blooded._ Extreme cold doesn't harm you."
+        ],
+        [
+          "p",
+          "_Smoldering Rise._ When you drop to 0 Hit Points, a flash of heat erupts. Creatures within 5 feet take Fire damage equal to your Proficiency Bonus."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Infernite)"
+    },
+    {
+      "name": "Warband Fury",
+      "category": "General",
+      "prereq": "Level 4+, Half-Orc or Orc",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Constitution score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Rally Roar._ As a Bonus Action, you roar. Allies within 30 feet who can hear you add 1d4 to the damage of the next weapon attack they hit with in the next minute. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Bloodied Fury._ While you are at or below half your Hit Point maximum, once per turn you deal extra damage equal to your Proficiency Bonus when you hit with a weapon."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Half-Orc or Orc)"
+    },
+    {
+      "name": "Savant",
+      "category": "General",
+      "prereq": "Level 4+, Half-Elf, Half-Orc or Human",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Wide Reading._ You gain proficiency in two skills of your choice from Arcana, History, Nature and Religion."
+        ],
+        [
+          "p",
+          "_Quick Reference._ When you or an ally you can see within 60 feet makes an Intelligence check, you can use your Reaction to add 1d6 to the roll. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Half-Elf, Half-Orc or Human)"
+    },
+    {
+      "name": "Last Hope",
+      "category": "General",
+      "prereq": "Level 4+, Halfling",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Dexterity, Constitution, or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Lucky Dodge._ When a creature hits you with an attack, you can use your Reaction to roll a d6. On a 4 or higher, the attack misses instead. Once you use this benefit, you can't do so again until you finish a Short Rest."
+        ],
+        [
+          "p",
+          "_Run for It._ When you drop below half your Hit Point maximum, your Speed increases by 10 feet until the end of your next turn."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Halfling)"
+    },
+    {
+      "name": "Low Crawler",
+      "category": "General",
+      "prereq": "Level 4+, Dwarf or a Small species",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Strength or Dexterity score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Slip Beneath._ You can move through the space of any creature that is larger than you."
+        ],
+        [
+          "p",
+          "_Hole Up._ You can squeeze through spaces one size smaller than you without penalty."
+        ],
+        [
+          "p",
+          "_Low Guard._ You have a +1 bonus to Armor Class against creatures larger than you."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Dwarf or a Small species)"
+    },
+    {
+      "name": "Greenwood Magic",
+      "category": "General",
+      "prereq": "Level 4+, Wood Elf",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Greenwood Cantrip._ You learn one Druid cantrip of your choice."
+        ],
+        [
+          "p",
+          "_Whisper Wood._ You can cast Speak with Plants once without spending mana. You regain the ability to do so when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Leaf Cover._ You have Advantage on Dexterity (Stealth) checks in woodland."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Wood Elf)"
+    },
+    {
+      "name": "Gift of the Many Scales",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Scale Sheen._ As a Bonus Action, you choose Acid, Cold, Fire, Lightning or Poison. For 1 minute, you have Resistance to that damage type, and once per turn, when you hit with a weapon attack, you deal an extra 1d4 damage of that type. Once you use this benefit, you can't do so again until you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Gift of the Jewel Scale",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Facet Flash._ When a creature you can see hits you with an attack, you can use your Reaction to flash your scales. The attacker must succeed on a Constitution saving throw (DC 8 plus your Proficiency Bonus and Constitution modifier) or have the Blinded condition until the end of its next turn. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Glint._ You learn the Light cantrip. Intelligence, Wisdom or Charisma is its spellcasting ability (your choice when you take this feat)."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Gift of the Bright Scale",
+      "category": "Origin",
+      "prereq": "",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Gilded Mercy._ As a Bonus Action, you can touch a creature to restore 1d6 plus your Proficiency Bonus in Hit Points and end the Frightened or Poisoned condition on it. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Warm Glow._ As a Bonus Action, you can shed Bright Light in a 10-foot radius for 1 minute. Allies in the light have Advantage on saving throws against the Frightened condition."
+        ]
+      ],
+      "own": true,
+      "kind": "Origin Feat"
+    },
+    {
+      "name": "Unseen Combat",
+      "category": "Fighting Style",
+      "prereq": "Fighting Style feature",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Fight in the Dark._ You don't have Disadvantage on attack rolls against creatures you can't see, and being unseen by an enemy doesn't give it Advantage against you."
+        ],
+        [
+          "p",
+          "_Heard It Coming._ You have Advantage on Wisdom (Perception) checks that rely on hearing."
+        ]
+      ],
+      "own": true,
+      "kind": "Fighting Style Feat (Prerequisite: Fighting Style feature)"
+    },
+    {
+      "name": "Blade Focus",
+      "category": "Fighting Style",
+      "prereq": "Fighting Style feature",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Single Edge._ While you wield a melee weapon in one hand and no other weapon, you have a +1 bonus to attack rolls with it."
+        ],
+        [
+          "p",
+          "_Free Hand._ You can perform the Somatic components of spells with your free hand."
+        ]
+      ],
+      "own": true,
+      "kind": "Fighting Style Feat (Prerequisite: Fighting Style feature)"
+    },
+    {
+      "name": "Guard Step",
+      "category": "Fighting Style",
+      "prereq": "Fighting Style feature",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Swap Places._ As a Bonus Action, you can swap places with a willing ally within 5 feet without provoking Opportunity Attacks."
+        ],
+        [
+          "p",
+          "_Cover Them._ While you hold a weapon or a Shield, allies within 5 feet of you gain a +1 bonus to Armor Class."
+        ]
+      ],
+      "own": true,
+      "kind": "Fighting Style Feat (Prerequisite: Fighting Style feature)"
+    },
+    {
+      "name": "Bastion Stance",
+      "category": "Fighting Style",
+      "prereq": "Fighting Style feature",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ward Another._ While you wield a Shield, when an ally within 5 feet is hit by an attack, you can use your Reaction to add your Shield's AC bonus to that ally's Armor Class against the attack."
+        ],
+        [
+          "p",
+          "_Brace Shield._ While you wield a Shield, you have Advantage on saving throws against effects that push you or knock you Prone."
+        ]
+      ],
+      "own": true,
+      "kind": "Fighting Style Feat (Prerequisite: Fighting Style feature)"
+    },
+    {
+      "name": "Thrower's Craft",
+      "category": "Fighting Style",
+      "prereq": "Fighting Style feature",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Throw Anything._ You can throw any melee weapon you are proficient with as a Thrown weapon with a range of 20/60."
+        ],
+        [
+          "p",
+          "_Ricochet._ Once per turn, when you hit with a Thrown weapon, you can make a ranged attack against another creature within 10 feet of the target, as if the weapon bounced."
+        ]
+      ],
+      "own": true,
+      "kind": "Fighting Style Feat (Prerequisite: Fighting Style feature)"
+    },
+    {
+      "name": "Brawler’s Grip",
+      "category": "Fighting Style",
+      "prereq": "Fighting Style feature",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Grip Lock._ Once per turn, when you hit a creature with an Unarmed Strike, you can grapple it without a check."
+        ],
+        [
+          "p",
+          "_Hold Fast._ Creatures you have Grappled have Disadvantage on checks to escape."
+        ]
+      ],
+      "own": true,
+      "kind": "Fighting Style Feat (Prerequisite: Fighting Style feature)"
+    },
+    {
+      "name": "Boon of the Warded Soul",
+      "category": "Epic Boon",
+      "prereq": "Level 19+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase one ability score of your choice by 1, to a maximum of 30."
+        ],
+        [
+          "p",
+          "_Chosen Resistance._ When you finish a Long Rest, choose one of Acid, Cold, Fire, Lightning, Necrotic, Poison, Psychic, Radiant or Thunder. You have Resistance to it until your next Long Rest."
+        ],
+        [
+          "p",
+          "_Absorb._ When you take damage of the chosen type, you can use your Reaction to regain Hit Points equal to half the damage you took. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ]
+      ],
+      "own": true,
+      "kind": "Epic Boon Feat (Prerequisite: Level 19+)"
+    },
+    {
+      "name": "Stoneheart",
+      "category": "Epic Boon",
+      "prereq": "Level 19+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase one ability score of your choice by 1, to a maximum of 30."
+        ],
+        [
+          "p",
+          "_Stone Skin._ You have Resistance to Bludgeoning, Piercing and Slashing damage from nonmagical attacks."
+        ],
+        [
+          "p",
+          "_Rooted Strength._ You can't be moved or knocked Prone against your will."
+        ]
+      ],
+      "own": true,
+      "kind": "Epic Boon Feat (Prerequisite: Level 19+)"
+    },
+    {
+      "name": "Restful Mend",
+      "category": "Epic Boon",
+      "prereq": "Level 19+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase one ability score of your choice by 1, to a maximum of 30."
+        ],
+        [
+          "p",
+          "_Mending Nap._ A Short Rest takes you only 30 minutes. When you finish one, you regain all your expended Hit Dice."
+        ],
+        [
+          "p",
+          "_Gentle Dawn._ When you finish a Long Rest, you can end one curse, disease or level of Exhaustion affecting you, and you gain Temporary Hit Points equal to your character level."
+        ]
+      ],
+      "own": true,
+      "kind": "Epic Boon Feat (Prerequisite: Level 19+)"
+    },
+    {
+      "name": "Quick Study",
+      "category": "Epic Boon",
+      "prereq": "Level 19+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase one ability score of your choice by 1, to a maximum of 30."
+        ],
+        [
+          "p",
+          "_Mind Library._ You gain Expertise in three skills of your choice in which you have proficiency."
+        ],
+        [
+          "p",
+          "_Speed Read._ You can read and copy any book or scroll in 1 hour and recall it perfectly."
+        ]
+      ],
+      "own": true,
+      "kind": "Epic Boon Feat (Prerequisite: Level 19+)"
+    },
+    {
+      "name": "Swift Stride",
+      "category": "Epic Boon",
+      "prereq": "Level 19+",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase one ability score of your choice by 1, to a maximum of 30."
+        ],
+        [
+          "p",
+          "_Fleet._ Your Speed increases by 20 feet."
+        ],
+        [
+          "p",
+          "_Blink Step._ As a Bonus Action, you can teleport up to 30 feet to an unoccupied space you can see. You can use this benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest."
+        ],
+        [
+          "p",
+          "_Never Caught._ Opportunity Attacks against you have Disadvantage."
+        ]
+      ],
+      "own": true,
+      "kind": "Epic Boon Feat (Prerequisite: Level 19+)"
+    }
+  ],
+  "backgrounds": {
+    "Artisan": {
+      "book": "Avarenth",
+      "abilities": "Strength, Dexterity, Intelligence",
+      "feat": "Artisan's Hand",
+      "skills": "Arcana and Investigation",
+      "skillList": [
+        "Arcana",
+        "Investigation"
+      ],
+      "tool": "Choose one kind of Artisan’s Tools",
+      "equipment": "Choose A or B: (A) Artisan’s Tools (same as above), 2 Pouches, Traveler’s Clothes, 32 GP; or (B) 50 GP",
+      "about": "You learned a trade in a workshop, sweeping floors and carrying tools before you were ever trusted with the bench. Your hands know materials the way other people know faces, and you still judge a person by the work they’ve made.",
+      "feature": "Trade Hands: In downtime your crafting earns double, and any workshop of your trade lets you use its bench for free.",
+      "own": true,
+      "trades": [
+        {
+          "tool": "Alchemist’s Supplies",
+          "name": "Alchemist",
+          "perk": "Nose for Brews: You can identify a potion or poison by smell and taste."
+        },
+        {
+          "tool": "Brewer’s Supplies",
+          "name": "Brewer",
+          "perk": "Good Round: A drink you brewed loosens tongues: Advantage on Persuasion with anyone who shares it with you."
+        },
+        {
+          "tool": "Calligrapher’s Supplies",
+          "name": "Calligrapher",
+          "perk": "Steady Hand: You can spot forged writing and copy any script you have seen."
+        },
+        {
+          "tool": "Carpenter’s Tools",
+          "name": "Carpenter",
+          "perk": "Frame Sense: You can tell whether a structure is sound, and you raise a simple shelter for up to 6 in an hour."
+        },
+        {
+          "tool": "Cartographer’s Tools",
+          "name": "Cartographer",
+          "perk": "Map in the Head: You recall any map or place you have studied exactly, and you keep your bearings."
+        },
+        {
+          "tool": "Cobbler’s Tools",
+          "name": "Cobbler",
+          "perk": "Good Soles: Boots you tend let you and up to 4 companions ignore the first 4 extra hours of a forced march."
+        },
+        {
+          "tool": "Cook’s Utensils",
+          "name": "Cook",
+          "perk": "Camp Meal: Creatures who eat a meal you cook during a Short Rest can add 1d4 to one Hit Die roll that rest."
+        },
+        {
+          "tool": "Glassblower’s Tools",
+          "name": "Glassblower",
+          "perk": "Clear Eye: You judge glass, lenses and gems at a glance, and you blow a simple lens or vial in an hour."
+        },
+        {
+          "tool": "Jeweler’s Tools",
+          "name": "Jeweler",
+          "perk": "True Weight: You appraise gems and metals exactly and spot a fake on sight."
+        },
+        {
+          "tool": "Leatherworker’s Tools",
+          "name": "Leatherworker",
+          "perk": "Hide Sense: You name any hide and the creature it came from, and you patch armour or a bag in 10 minutes."
+        },
+        {
+          "tool": "Mason’s Tools",
+          "name": "Mason",
+          "perk": "Stone Sense: You tell by sound how a wall, arch or tunnel will hold, and you find its weak point."
+        },
+        {
+          "tool": "Painter’s Supplies",
+          "name": "Painter",
+          "perk": "Quick Likeness: You sketch anyone you have seen in 10 minutes well enough for others to know them, and you spot a forged painting."
+        },
+        {
+          "tool": "Potter’s Tools",
+          "name": "Potter",
+          "perk": "Fired Clay: You make jars, lamps and crude vessels in an hour, and you name the region and maker of any pot."
+        },
+        {
+          "tool": "Smith’s Tools",
+          "name": "Smith",
+          "perk": "Reforge: At a forge you restore a broken weapon or suit of armour in 1 hour."
+        },
+        {
+          "tool": "Tinker’s Tools",
+          "name": "Tinker",
+          "perk": "Rig: You build or fix a small mechanism, such as a lock, hinge or trap trigger, in 10 minutes."
+        },
+        {
+          "tool": "Weaver’s Tools",
+          "name": "Weaver",
+          "perk": "Fine Thread: You make or mend cloth and rope quickly, and you name the origin of any weave."
+        },
+        {
+          "tool": "Woodcarver’s Tools",
+          "name": "Woodcarver",
+          "perk": "Whittle: You carve a simple tool or token in 10 minutes, and you name any wood and its age."
+        }
+      ]
+    },
+    "Charlatan": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Constitution, Charisma",
+      "feat": "Skilled",
+      "skills": "Deception and Intimidation",
+      "skillList": [
+        "Deception",
+        "Intimidation"
+      ],
+      "tool": "Forgery Kit",
+      "equipment": "Choose A or B: (A) Forgery Kit, Costume, Fine Clothes, 15 GP; or (B) 50 GP",
+      "about": "Every crowd has a pocket and you have always known which one to reach for. You learned early that a good story sells faster than a good sword, and you never lie when a half-truth will do.",
+      "feature": "Rehearsed Lie: After a Long Rest, fix one cover story (a name, a trade, a patron). You have Advantage on Deception checks made to defend it, and you can drop it without anyone connecting it to you.",
+      "own": true
+    },
+    "Entertainer": {
+      "book": "Avarenth",
+      "abilities": "Strength, Dexterity, Charisma",
+      "feat": "Lyric Heart",
+      "skills": "Performance and Insight",
+      "skillList": [
+        "Performance",
+        "Insight"
+      ],
+      "tool": "Choose one kind of Musical Instrument",
+      "equipment": "Choose A or B: (A) Musical Instrument (same as above), 2 Costumes, Mirror, Perfume, Traveler’s Clothes, 18 GP; or (B) 50 GP",
+      "about": "You have sung, juggled and played for coins in taverns, markets and the courts of minor lords. A crowd is a living thing to you, and you can read its mood like a sailor reads the sky.",
+      "feature": "House Draw: A night’s performance in an inn or square earns your lodging and meals, and one rumour the DM picks from the crowd.",
+      "own": true
+    },
+    "Farmer": {
+      "book": "Avarenth",
+      "abilities": "Strength, Constitution, Wisdom",
+      "feat": "Hardy Body",
+      "skills": "Nature and Athletics",
+      "skillList": [
+        "Nature",
+        "Athletics"
+      ],
+      "tool": "Carpenter’s Tools",
+      "equipment": "Choose A or B: (A) Sickle, Carpenter’s Tools, Healer’s Kit, Iron Pot, Shovel, Traveler’s Clothes, 30 GP; or (B) 50 GP",
+      "about": "You grew up on the land, raising grain, animals or orchards and rising before the sun to tend them. You know weather, soil and the moods of livestock better than most folk know their own family.",
+      "feature": "Strong Back: You count as one size larger for carrying, pushing and dragging, and you can wake before dawn and read the next day’s weather from the sky.",
+      "own": true
+    },
+    "Guard": {
+      "book": "Avarenth",
+      "abilities": "Strength, Intelligence, Wisdom",
+      "feat": "Alert",
+      "skills": "Intimidation and Perception",
+      "skillList": [
+        "Intimidation",
+        "Perception"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Spear, Light Crossbow, 20 Bolts, Gaming Set (same as above), Hooded Lantern, Manacles, Quiver, Traveler’s Clothes, 12 GP; or (B) 50 GP",
+      "about": "You kept the peace at a gate, a warehouse or a lord’s door. You learned to spot trouble before it came through, and to tell a real threat from a drunk looking for a fight.",
+      "feature": "Post Sense: After 10 minutes watching a gate, building or room, the DM tells you its best way in and its weakest watch.",
+      "own": true
+    },
+    "Guide": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Constitution, Wisdom",
+      "feat": "Magic Initiate (Druid)",
+      "skills": "Survival and Insight",
+      "skillList": [
+        "Survival",
+        "Insight"
+      ],
+      "tool": "Cartographer’s Tools",
+      "equipment": "Choose A or B: (A) Shortbow, 20 Arrows, Cartographer’s Tools, Bedroll, Quiver, Tent, Traveler’s Clothes, 3 GP; or (B) 50 GP",
+      "about": "You have led caravans, pilgrims and lost lords through wild country and crowded roads. You know which paths are safe and which are a trap, and where the inns that won’t rob you are.",
+      "feature": "Pathfinder: Difficult terrain does not slow you or the allies following your lead, and you cannot become lost on foot.",
+      "own": true
+    },
+    "Hermit": {
+      "book": "Avarenth",
+      "abilities": "Constitution, Wisdom, Charisma",
+      "feat": "Field Medic",
+      "skills": "Medicine and Arcana",
+      "skillList": [
+        "Medicine",
+        "Arcana"
+      ],
+      "tool": "Herbalism Kit",
+      "equipment": "Choose A or B: (A) Quarterstaff, Herbalism Kit, Bedroll, Book (philosophy), Lamp, Oil, Traveler’s Clothes, 16 GP; or (B) 50 GP",
+      "about": "You lived alone for a long while, in a cave, a hut or a forgotten shrine, and came back to the world with new eyes. Silence taught you to listen, and you have learned to speak only when you have something to say.",
+      "feature": "Alone With It: Once per adventure, ask the DM one question about the history of a place where you have spent a night alone. You get a true answer if the place has one.",
+      "own": true
+    },
+    "Merchant": {
+      "book": "Avarenth",
+      "abilities": "Constitution, Intelligence, Charisma",
+      "feat": "Fortune Pool",
+      "skills": "Persuasion and Perception",
+      "skillList": [
+        "Persuasion",
+        "Perception"
+      ],
+      "tool": "Navigator’s Tools",
+      "equipment": "Choose A or B: (A) Navigator’s Tools, 2 Pouches, Traveler’s Clothes, 22 GP; or (B) 50 GP",
+      "about": "You bought and sold goods across the isles, arguing over prices from the docks to the great markets. You know what things are worth, and you know how to make a deal stick.",
+      "feature": "Keen Appraisal: You know the true worth of any mundane or minor item at a glance, and you buy goods for 10 percent less.",
+      "own": true
+    },
+    "Noble": {
+      "book": "Avarenth",
+      "abilities": "Strength, Intelligence, Charisma",
+      "feat": "Skilled",
+      "skills": "History and Intimidation",
+      "skillList": [
+        "History",
+        "Intimidation"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Gaming Set (same as above), Fine Clothes, Perfume, 29 GP; or (B) 50 GP",
+      "about": "You were born into a family of rank and privilege, and you learned early that a name opens more doors than a sword. You are used to having people listen when you speak, and to having them expect something in return.",
+      "feature": "Well-Born Voice: Once per Long Rest, add your Proficiency Bonus to a Charisma check made to command, impress or reassure someone of lower station.",
+      "own": true
+    },
+    "Sailor": {
+      "book": "Avarenth",
+      "abilities": "Strength, Dexterity, Wisdom",
+      "feat": "Alehouse Fists",
+      "skills": "Acrobatics and Survival",
+      "skillList": [
+        "Acrobatics",
+        "Survival"
+      ],
+      "tool": "Navigator’s Tools",
+      "equipment": "Choose A or B: (A) Dagger, Navigator’s Tools, Rope, Traveler’s Clothes, 20 GP; or (B) 50 GP",
+      "about": "You worked the decks of trading ships and fishing boats, hauling rope and reading the sky. You know the sea’s temper, and you still walk a little unsteady on dry land.",
+      "feature": "Sea Legs: You have Advantage on Strength (Athletics) and Dexterity (Acrobatics) checks made on ships, rigging, docks and slick footing, and you can hold your breath twice as long.",
+      "own": true
+    },
+    "Scribe": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Intelligence, Wisdom",
+      "feat": "Skilled",
+      "skills": "History and Investigation",
+      "skillList": [
+        "History",
+        "Investigation"
+      ],
+      "tool": "Calligrapher’s Supplies",
+      "equipment": "Choose A or B: (A) Calligrapher’s Supplies, Fine Clothes, Lamp, Oil, Parchment (12 sheets), 23 GP; or (B) 50 GP",
+      "about": "You copied books, wrote letters and kept accounts for people who could not do it themselves. Your hand is clean, your memory for names is sharp, and you know more secrets than anyone who ever paid you.",
+      "feature": "Fair Copy: You copy any document in half the time, in a hand that passes for the original unless it is closely examined, and archives let you read their common records.",
+      "own": true
+    },
+    "Wayfarer": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Wisdom, Charisma",
+      "feat": "Fortune Pool",
+      "skills": "Stealth and Survival",
+      "skillList": [
+        "Stealth",
+        "Survival"
+      ],
+      "tool": "Thieves’ Tools",
+      "equipment": "Choose A or B: (A) 2 Daggers, Thieves’ Tools, Gaming Set (same as above), Bedroll, 2 Pouches, Traveler’s Clothes, 16 GP; or (B) 50 GP",
+      "about": "You have travelled the roads for years with no fixed home, working for food and a bed in every town along the way. You know how to make yourself useful and how to leave before you wear out your welcome.",
+      "feature": "Road Debt: Once per settlement, someone you once helped on the road gives you a bed, a meal and a rumour.",
+      "own": true
+    },
+    "Local Hero": {
+      "book": "Avarenth",
+      "abilities": "Strength, Constitution, Wisdom",
+      "feat": "Hardy Body",
+      "skills": "Animal Handling and Insight",
+      "skillList": [
+        "Animal Handling",
+        "Insight"
+      ],
+      "tool": "Choose one kind of Artisan’s Tools",
+      "equipment": "Choose A or B: (A) Artisan’s Tools (same as above), Shovel, Iron Pot, Traveler’s Clothes, 29 GP; or (B) 50 GP",
+      "about": "You are remembered in a village for something you did: a flood held back, a lord defied, a child saved from the wolves. The people there still ask after you when you come back, and they expect you to act like the hero they told stories about.",
+      "feature": "Village Song: Common folk in a settlement may know your deed. Once per settlement, one of them will guide you, hide you for a night, or carry a message to the next village.",
+      "own": true
+    },
+    "Guild Artisan": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Intelligence, Charisma",
+      "feat": "Artisan's Hand",
+      "skills": "Insight and History",
+      "skillList": [
+        "Insight",
+        "History"
+      ],
+      "tool": "Choose one kind of Artisan’s Tools",
+      "equipment": "Choose A or B: (A) Artisan’s Tools (same as above), Letter of Introduction from Your Guild, Traveler’s Clothes, 32 GP; or (B) 50 GP",
+      "about": "You belong to a craft guild in one of the cities, with dues paid, rules kept and a reputation to protect. Your guild is your family and your insurance, and it expects you to hold its name with pride.",
+      "feature": "Guild Letter: You carry a sealed letter from your guild. At any chapter it sells what you craft at full list price instead of half, houses you for a night, and lends you a workbench.",
+      "own": true,
+      "trades": [
+        {
+          "tool": "Alchemist’s Supplies",
+          "name": "Alchemist",
+          "perk": "Nose for Brews: You can identify a potion or poison by smell and taste."
+        },
+        {
+          "tool": "Brewer’s Supplies",
+          "name": "Brewer",
+          "perk": "Good Round: A drink you brewed loosens tongues: Advantage on Persuasion with anyone who shares it with you."
+        },
+        {
+          "tool": "Calligrapher’s Supplies",
+          "name": "Calligrapher",
+          "perk": "Steady Hand: You can spot forged writing and copy any script you have seen."
+        },
+        {
+          "tool": "Carpenter’s Tools",
+          "name": "Carpenter",
+          "perk": "Frame Sense: You can tell whether a structure is sound, and you raise a simple shelter for up to 6 in an hour."
+        },
+        {
+          "tool": "Cartographer’s Tools",
+          "name": "Cartographer",
+          "perk": "Map in the Head: You recall any map or place you have studied exactly, and you keep your bearings."
+        },
+        {
+          "tool": "Cobbler’s Tools",
+          "name": "Cobbler",
+          "perk": "Good Soles: Boots you tend let you and up to 4 companions ignore the first 4 extra hours of a forced march."
+        },
+        {
+          "tool": "Cook’s Utensils",
+          "name": "Cook",
+          "perk": "Camp Meal: Creatures who eat a meal you cook during a Short Rest can add 1d4 to one Hit Die roll that rest."
+        },
+        {
+          "tool": "Glassblower’s Tools",
+          "name": "Glassblower",
+          "perk": "Clear Eye: You judge glass, lenses and gems at a glance, and you blow a simple lens or vial in an hour."
+        },
+        {
+          "tool": "Jeweler’s Tools",
+          "name": "Jeweler",
+          "perk": "True Weight: You appraise gems and metals exactly and spot a fake on sight."
+        },
+        {
+          "tool": "Leatherworker’s Tools",
+          "name": "Leatherworker",
+          "perk": "Hide Sense: You name any hide and the creature it came from, and you patch armour or a bag in 10 minutes."
+        },
+        {
+          "tool": "Mason’s Tools",
+          "name": "Mason",
+          "perk": "Stone Sense: You tell by sound how a wall, arch or tunnel will hold, and you find its weak point."
+        },
+        {
+          "tool": "Painter’s Supplies",
+          "name": "Painter",
+          "perk": "Quick Likeness: You sketch anyone you have seen in 10 minutes well enough for others to know them, and you spot a forged painting."
+        },
+        {
+          "tool": "Potter’s Tools",
+          "name": "Potter",
+          "perk": "Fired Clay: You make jars, lamps and crude vessels in an hour, and you name the region and maker of any pot."
+        },
+        {
+          "tool": "Smith’s Tools",
+          "name": "Smith",
+          "perk": "Reforge: At a forge you restore a broken weapon or suit of armour in 1 hour."
+        },
+        {
+          "tool": "Tinker’s Tools",
+          "name": "Tinker",
+          "perk": "Rig: You build or fix a small mechanism, such as a lock, hinge or trap trigger, in 10 minutes."
+        },
+        {
+          "tool": "Weaver’s Tools",
+          "name": "Weaver",
+          "perk": "Fine Thread: You make or mend cloth and rope quickly, and you name the origin of any weave."
+        },
+        {
+          "tool": "Woodcarver’s Tools",
+          "name": "Woodcarver",
+          "perk": "Whittle: You carve a simple tool or token in 10 minutes, and you name any wood and its age."
+        }
+      ]
+    },
+    "Wildlander": {
+      "book": "Avarenth",
+      "abilities": "Strength, Constitution, Wisdom",
+      "feat": "Hardy Body",
+      "skills": "Athletics and Animal Handling",
+      "skillList": [
+        "Athletics",
+        "Animal Handling"
+      ],
+      "tool": "Choose one kind of Musical Instrument",
+      "equipment": "Choose A or B: (A) Quarterstaff, Hunting Trap, Animal Trophy, Bedroll, 5 days of Rations, Waterskin, Traveler’s Clothes, 38 GP; or (B) 50 GP",
+      "about": "You were raised far from the towns, in the marshes, hills or open country where survival is a daily job. You trust your own judgement more than laws and lords, and you never feel more at home than under the open sky.",
+      "feature": "Wild Kin: Beasts with an Intelligence of 2 or less do not attack you unless provoked or starving, and you can calm a frightened or wounded beast without a check.",
+      "own": true
+    },
+    "City Dreg": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Constitution, Wisdom",
+      "feat": "Fortune Pool",
+      "skills": "Sleight of Hand and Perception",
+      "skillList": [
+        "Sleight of Hand",
+        "Perception"
+      ],
+      "tool": "Disguise Kit",
+      "equipment": "Choose A or B: (A) Dagger, Map, Disguise Kit, Token of Your Parents, Traveler’s Clothes, 20 GP; or (B) 50 GP",
+      "about": "You grew up in the streets, sleeping in doorways and stealing bread before you could read. The city taught you to watch, to run and to keep your secrets close, and you still find yourself counting exits in any room.",
+      "feature": "Gutter Network: Street children and beggars in any city pass you news for a coin and will hide you for a night.",
+      "own": true
+    },
+    "City Watch": {
+      "book": "Avarenth",
+      "abilities": "Strength, Constitution, Wisdom",
+      "feat": "Alert",
+      "skills": "Perception and Athletics",
+      "skillList": [
+        "Perception",
+        "Athletics"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Light Crossbow, 20 Bolts, Spear, Manacles, Signal Whistle, Watch Uniform, Gaming Set (same as above), 15 GP; or (B) 50 GP",
+      "about": "You patrolled the streets of a walled city, keeping the peace, chasing thieves and dragging drunks home. You know the town better than most people who live in it, and you know the quiet deals that keep it running.",
+      "feature": "Beat Knowledge: In a walled city you can tell the DM which gate, patrol route or watch house suits what you need, and the watch there treats you as a colleague.",
+      "own": true
+    },
+    "Clan Crafter": {
+      "book": "Avarenth",
+      "abilities": "Strength, Intelligence, Wisdom",
+      "feat": "Artisan's Hand",
+      "skills": "History and Arcana",
+      "skillList": [
+        "History",
+        "Arcana"
+      ],
+      "tool": "Choose one kind of Artisan’s Tools",
+      "equipment": "Choose A or B: (A) Artisan’s Tools (same as above), Maker’s Mark Chisel, Pouch, Traveler’s Clothes, 31 GP; or (B) 50 GP",
+      "about": "You were raised in a clan of crafters, where every child learns a trade and every trade is handed down through blood and tradition. The clan’s workshops are your first home, and their name is the only one that opens the right doors.",
+      "feature": "Maker’s Mark: Anything you craft carries your clan’s mark. Folk who know it pay 10 percent more, and a marked weapon or armour cannot be broken by nonmagical means.",
+      "own": true,
+      "trades": [
+        {
+          "tool": "Alchemist’s Supplies",
+          "name": "Alchemist",
+          "perk": "Nose for Brews: You can identify a potion or poison by smell and taste."
+        },
+        {
+          "tool": "Brewer’s Supplies",
+          "name": "Brewer",
+          "perk": "Good Round: A drink you brewed loosens tongues: Advantage on Persuasion with anyone who shares it with you."
+        },
+        {
+          "tool": "Calligrapher’s Supplies",
+          "name": "Calligrapher",
+          "perk": "Steady Hand: You can spot forged writing and copy any script you have seen."
+        },
+        {
+          "tool": "Carpenter’s Tools",
+          "name": "Carpenter",
+          "perk": "Frame Sense: You can tell whether a structure is sound, and you raise a simple shelter for up to 6 in an hour."
+        },
+        {
+          "tool": "Cartographer’s Tools",
+          "name": "Cartographer",
+          "perk": "Map in the Head: You recall any map or place you have studied exactly, and you keep your bearings."
+        },
+        {
+          "tool": "Cobbler’s Tools",
+          "name": "Cobbler",
+          "perk": "Good Soles: Boots you tend let you and up to 4 companions ignore the first 4 extra hours of a forced march."
+        },
+        {
+          "tool": "Cook’s Utensils",
+          "name": "Cook",
+          "perk": "Camp Meal: Creatures who eat a meal you cook during a Short Rest can add 1d4 to one Hit Die roll that rest."
+        },
+        {
+          "tool": "Glassblower’s Tools",
+          "name": "Glassblower",
+          "perk": "Clear Eye: You judge glass, lenses and gems at a glance, and you blow a simple lens or vial in an hour."
+        },
+        {
+          "tool": "Jeweler’s Tools",
+          "name": "Jeweler",
+          "perk": "True Weight: You appraise gems and metals exactly and spot a fake on sight."
+        },
+        {
+          "tool": "Leatherworker’s Tools",
+          "name": "Leatherworker",
+          "perk": "Hide Sense: You name any hide and the creature it came from, and you patch armour or a bag in 10 minutes."
+        },
+        {
+          "tool": "Mason’s Tools",
+          "name": "Mason",
+          "perk": "Stone Sense: You tell by sound how a wall, arch or tunnel will hold, and you find its weak point."
+        },
+        {
+          "tool": "Painter’s Supplies",
+          "name": "Painter",
+          "perk": "Quick Likeness: You sketch anyone you have seen in 10 minutes well enough for others to know them, and you spot a forged painting."
+        },
+        {
+          "tool": "Potter’s Tools",
+          "name": "Potter",
+          "perk": "Fired Clay: You make jars, lamps and crude vessels in an hour, and you name the region and maker of any pot."
+        },
+        {
+          "tool": "Smith’s Tools",
+          "name": "Smith",
+          "perk": "Reforge: At a forge you restore a broken weapon or suit of armour in 1 hour."
+        },
+        {
+          "tool": "Tinker’s Tools",
+          "name": "Tinker",
+          "perk": "Rig: You build or fix a small mechanism, such as a lock, hinge or trap trigger, in 10 minutes."
+        },
+        {
+          "tool": "Weaver’s Tools",
+          "name": "Weaver",
+          "perk": "Fine Thread: You make or mend cloth and rope quickly, and you name the origin of any weave."
+        },
+        {
+          "tool": "Woodcarver’s Tools",
+          "name": "Woodcarver",
+          "perk": "Whittle: You carve a simple tool or token in 10 minutes, and you name any wood and its age."
+        }
+      ]
+    },
+    "Arrogant Scholar": {
+      "book": "Avarenth",
+      "abilities": "Intelligence, Wisdom, Charisma",
+      "feat": "Magic Initiate (Wizard)",
+      "skills": "Arcana and Religion",
+      "skillList": [
+        "Arcana",
+        "Religion"
+      ],
+      "tool": "Calligrapher’s Supplies",
+      "equipment": "Choose A or B: (A) Quarterstaff, Calligrapher’s Supplies, Book (history), Parchment (8 sheets), Robe, 13 GP; or (B) 50 GP",
+      "about": "You spent your youth in a library, a monastery or a university, reading everything you could reach and arguing with the masters who taught you. You know the old texts well, and you are shy when the world does not come to you through a book.",
+      "feature": "Well, Actually: Once per Short Rest, when you see a creature, ask the DM what it is resistant, vulnerable and immune to. You say it aloud, and everyone nearby is annoyed.",
+      "own": true
+    },
+    "Courtier": {
+      "book": "Avarenth",
+      "abilities": "Intelligence, Wisdom, Charisma",
+      "feat": "Skilled",
+      "skills": "Insight and Deception",
+      "skillList": [
+        "Insight",
+        "Deception"
+      ],
+      "tool": "Choose one kind of Musical Instrument",
+      "equipment": "Choose A or B: (A) Musical Instrument (same as above), Fine Clothes, Perfume, Pouch, 20 GP; or (B) 50 GP",
+      "about": "You lived in the halls of a lord or king, learning the rules of who speaks, who listens and who smiles while they plot. You can carry a conversation through three rooms of enemies, and you still keep a list of favours owed.",
+      "feature": "Read the Room: After 1 minute of conversation with someone, the DM tells you one thing they want and one thing they fear. Once per Long Rest.",
+      "own": true
+    },
+    "Faction Agent": {
+      "book": "Avarenth",
+      "abilities": "Intelligence, Wisdom, Charisma",
+      "feat": "Skilled",
+      "skills": "Investigation and Persuasion",
+      "skillList": [
+        "Investigation",
+        "Persuasion"
+      ],
+      "tool": "Disguise Kit",
+      "equipment": "Choose A or B: (A) Disguise Kit, Faction Badge, Ink, Paper (5 sheets), Traveler’s Clothes, 11 GP; or (B) 50 GP",
+      "about": "You work for one of the factions or houses that run the isles, carrying messages, making deals and finding the things their enemies would rather keep hidden. You are loyal to your house, but you are never sure which of your fellows will sell you out.",
+      "feature": "Courier Call: You and allies who learn your cipher can write messages no one else can read. Once per Long Rest, your faction sends a courier within a day to carry a message or bring a small item (worth up to 50 GP).",
+      "own": true
+    },
+    "Stranger from Afar": {
+      "book": "Avarenth",
+      "abilities": "Constitution, Wisdom, Charisma",
+      "feat": "Skilled",
+      "skills": "Survival and Perception",
+      "skillList": [
+        "Survival",
+        "Perception"
+      ],
+      "tool": "Choose one kind of Musical Instrument",
+      "equipment": "Choose A or B: (A) Musical Instrument (same as above), 2 Maps of Your Homeland, Jewellery from Home, Backpack, Bedroll, 5 days of Rations, Waterskin, Traveler’s Clothes, 25 GP; or (B) 50 GP",
+      "about": "You come from across the sea, from a land far beyond the empire, and you have the marks of that journey in your speech and your habits. The isles see you as a curiosity, but your home holds memories and knowledge that few here have seen.",
+      "feature": "Foreign Eye: You notice what locals take for granted, and you have Advantage on Insight and Investigation checks about local customs, hidden rules and secrets.",
+      "own": true
+    },
+    "Inheritor": {
+      "book": "Avarenth",
+      "abilities": "Constitution, Wisdom, Charisma",
+      "feat": "Fortune Pool",
+      "skills": "History and Persuasion",
+      "skillList": [
+        "History",
+        "Persuasion"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Gaming Set (same as above), Book (family history), Fine Clothes, Pouch, 9 GP; or (B) 50 GP",
+      "about": "You were left a legacy you did not ask for: a house, a debt, a grudge or an oath passed down from someone who died too soon. You are still learning what it means to be the one who carries it.",
+      "feature": "Heirloom: You carry a family heirloom with a minor magic, chosen with the DM: it casts Light, Mending or Prestidigitation at will, and once per adventure it opens a door in the story.",
+      "own": true
+    },
+    "Knight of an Order": {
+      "book": "Avarenth",
+      "abilities": "Strength, Wisdom, Charisma",
+      "feat": "Skilled",
+      "skills": "Religion and Insight",
+      "skillList": [
+        "Religion",
+        "Insight"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Gaming Set (same as above), Signet or Banner, Holy Symbol (Emblem), Fine Clothes, 24 GP; or (B) 50 GP",
+      "about": "You were trained in one of the knightly orders, an oath sworn before a shrine and kept through every hardship. The order gave you armour, a horse and a purpose, and it expects you to remember both.",
+      "feature": "Chapter Shelter: Your order houses and feeds you in its keeps, and once per season its knights will vouch for you at court.",
+      "own": true
+    },
+    "Mercenary Veteran": {
+      "book": "Avarenth",
+      "abilities": "Strength, Dexterity, Constitution",
+      "feat": "Savage Attacker",
+      "skills": "Athletics and Survival",
+      "skillList": [
+        "Athletics",
+        "Survival"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Shortsword, Light Crossbow, 20 Bolts, Gaming Set (same as above), Company Insignia, Traveler’s Clothes, 10 GP; or (B) 50 GP",
+      "about": "You have fought for coin in too many wars and sold your sword to too many banners. You know the price of a life and the value of a good contract, and you keep old friends from the company you cannot easily forget.",
+      "feature": "Old Contract: Once per Long Rest in a settlement, you can hire a Guard (stat block) for a day at standard rates. They will not walk into obvious death.",
+      "own": true
+    },
+    "Bounty Hunter": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Wisdom, Charisma",
+      "feat": "Alert",
+      "skills": "Stealth and Insight",
+      "skillList": [
+        "Stealth",
+        "Insight"
+      ],
+      "tool": "Thieves’ Tools",
+      "equipment": "Choose A or B: (A) Thieves’ Tools, 2 Manacles, Net, Rope, Dagger, Traveler’s Clothes, 15 GP; or (B) 50 GP",
+      "about": "You hunt people for money in the cities, tracking debtors, deserters and fugitives who thought they had got away. You know the law well enough to bend it, and you have learned that a live prisoner pays better than a dead one.",
+      "feature": "Mark Your Quarry: As a Bonus Action, mark a creature you can see. For 24 hours you know its direction and distance, and you have Advantage on Survival checks to track it. Once per Short Rest.",
+      "own": true
+    },
+    "Haunted": {
+      "book": "Avarenth",
+      "abilities": "Constitution, Wisdom, Charisma",
+      "feat": "Alert",
+      "skills": "Religion and Medicine",
+      "skillList": [
+        "Religion",
+        "Medicine"
+      ],
+      "tool": "Herbalism Kit",
+      "equipment": "Choose A or B: (A) Herbalism Kit, Holy Water, Holy Symbol (Amulet), 5 Torches, Traveler’s Clothes, 13 GP; or (B) 50 GP",
+      "about": "Something terrible happened to you once, in the dark where you did not expect it, and it has never fully let go. You keep the memory close, and you have learned to read the signs of the unnatural before others can.",
+      "feature": "Dread Sense: When a place or person within 30 feet is touched by death, madness or the fiendish, you feel it as a chill. The DM tells you which.",
+      "own": true
+    },
+    "Investigator": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Intelligence, Wisdom",
+      "feat": "Alert",
+      "skills": "Insight and Perception",
+      "skillList": [
+        "Insight",
+        "Perception"
+      ],
+      "tool": "Disguise Kit",
+      "equipment": "Choose A or B: (A) Disguise Kit, Bullseye Lantern, Paper (5 sheets), Ink Pen, Traveler’s Clothes, 12 GP; or (B) 50 GP",
+      "about": "You solve crimes for a living, for a city, a lord or a private client who cannot trust the watch. You are patient, observant and suspicious of every story, and you have learned to find the truth in the gaps between what people say.",
+      "feature": "Scene Read: After 1 minute examining a scene, ask the DM one question about what happened there or what has been moved. You get a true answer.",
+      "own": true
+    },
+    "Pirate": {
+      "book": "Avarenth",
+      "abilities": "Strength, Dexterity, Wisdom",
+      "feat": "Alehouse Fists",
+      "skills": "Athletics and Acrobatics",
+      "skillList": [
+        "Athletics",
+        "Acrobatics"
+      ],
+      "tool": "Navigator’s Tools",
+      "equipment": "Choose A or B: (A) Navigator’s Tools, Club (belaying pin), Dagger, Rope, Lucky Charm, Traveler’s Clothes, 19 GP; or (B) 50 GP",
+      "about": "You sailed under a black flag or a letter of marque, taking ships and sacking ports for gold and glory. You know the ocean’s dark corners and the harbours that do not ask questions, and you still wonder whether the sea will ever forgive you.",
+      "feature": "Black Flag Harbour: In most port towns you can find a hidden harbour or a fence, and pirate crews will shelter you and trade rumours if you pay your share.",
+      "own": true
+    },
+    "Spy": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Intelligence, Charisma",
+      "feat": "Alert",
+      "skills": "Deception and Investigation",
+      "skillList": [
+        "Deception",
+        "Investigation"
+      ],
+      "tool": "Thieves’ Tools",
+      "equipment": "Choose A or B: (A) Thieves’ Tools, Crowbar, Dagger, Gaming Set (same as above), Traveler’s Clothes, 18 GP; or (B) 50 GP",
+      "about": "You worked in the shadows for a house, a kingdom or a guild, gathering secrets and passing them to the people who paid for them. You are good at being unseen, and you have learned to trust no one who has not earned it.",
+      "feature": "Lip Reader: You can read lips in any language you know, and you have Advantage on checks to overhear a conversation or hide while listening. Once per Long Rest you can mimic a voice you have heard for 1 minute.",
+      "own": true
+    },
+    "Gladiator": {
+      "book": "Avarenth",
+      "abilities": "Strength, Dexterity, Charisma",
+      "feat": "Savage Attacker",
+      "skills": "Athletics and Intimidation",
+      "skillList": [
+        "Athletics",
+        "Intimidation"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Disguise Kit, Trident, Net, Costume, Admirer’s Favour, 14 GP; or (B) 50 GP",
+      "about": "You fought in the arenas for crowds and purses, a name in the sand and a bloody rope tied to your wrist. The fans remember your fights, and so do the men you beat, and both have their own use.",
+      "feature": "Arena Name: Wherever fights are held, the ring master will pay you to fight or train, and the crowd will sometimes forgive a brawl.",
+      "own": true
+    },
+    "Knight": {
+      "book": "Avarenth",
+      "abilities": "Strength, Wisdom, Charisma",
+      "feat": "Skilled",
+      "skills": "Athletics and History",
+      "skillList": [
+        "Athletics",
+        "History"
+      ],
+      "tool": "Choose one kind of Gaming Set",
+      "equipment": "Choose A or B: (A) Gaming Set (same as above), Fine Clothes, Signet Ring, Scroll of Pedigree, 28 GP; or (B) 50 GP",
+      "about": "You were raised as a knight of a lord, sworn to a banner and an oath of service. You learned to ride, to fight and to speak to nobles, and you still keep the oath when it is hard to keep.",
+      "feature": "Squire and Colours: A squire (commoner) follows you, carries your gear and, once per Long Rest, hands you a weapon, shield or item without costing your action. A lord vouches for you at court.",
+      "own": true
+    },
+    "Shipwright": {
+      "book": "Avarenth",
+      "abilities": "Strength, Dexterity, Intelligence",
+      "feat": "Artisan's Hand",
+      "skills": "Athletics and Investigation",
+      "skillList": [
+        "Athletics",
+        "Investigation"
+      ],
+      "tool": "Carpenter’s Tools",
+      "equipment": "Choose A or B: (A) Carpenter’s Tools, Light Hammer, Rope, Block and Tackle, Hooded Lantern, Traveler’s Clothes, 31 GP; or (B) 50 GP",
+      "about": "You built and repaired ships in a yard along the coast, shaping timber and tar into things that float. You know how a hull fails and how to make it last, and you judge a crew by the state of its boat.",
+      "feature": "Yard Knowledge: Any yard lends you a dock and tools, and you can judge a vessel’s condition at a glance.",
+      "own": true
+    },
+    "Smuggler": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Wisdom, Charisma",
+      "feat": "Fortune Pool",
+      "skills": "Stealth and Deception",
+      "skillList": [
+        "Stealth",
+        "Deception"
+      ],
+      "tool": "Navigator’s Tools",
+      "equipment": "Choose A or B: (A) Navigator’s Tools, Rope, Hooded Lantern, Backpack, Pouch, Traveler’s Clothes, 15 GP; or (B) 50 GP",
+      "about": "You moved goods past the customs houses and the watch, running cargo in the dark on fast boats and hidden carts. You know the coves, the tides and the men who will look the other way for the right price.",
+      "feature": "False Bottom: You can hide a Small item on your person or in cargo so that searches miss it unless the searcher beats a DC of 8 plus your Proficiency Bonus plus your Wisdom modifier.",
+      "own": true
+    },
+    "Archaeologist": {
+      "book": "Avarenth",
+      "abilities": "Strength, Intelligence, Wisdom",
+      "feat": "Alert",
+      "skills": "History and Medicine",
+      "skillList": [
+        "History",
+        "Medicine"
+      ],
+      "tool": "Cartographer’s Tools",
+      "equipment": "Choose A or B: (A) Cartographer’s Tools, Map or Scroll Case, Hooded Lantern, Shovel, Tent, Miner’s Pick, Trinket from a Dig, 22 GP; or (B) 50 GP",
+      "about": "You dug through ruins, tombs and forgotten cities, looking for the lost things of the old world. You are careful with what you find, and you have learned that some of it is better left buried.",
+      "feature": "Delver’s Instinct: You have Advantage on Investigation checks to find traps and hidden doors, and on saving throws against traps.",
+      "own": true
+    },
+    "Fey Stray": {
+      "book": "Avarenth",
+      "abilities": "Dexterity, Wisdom, Charisma",
+      "feat": "Magic Initiate (Druid)",
+      "skills": "Nature and Perception",
+      "skillList": [
+        "Nature",
+        "Perception"
+      ],
+      "tool": "Choose one kind of Musical Instrument",
+      "equipment": "Choose A or B: (A) Musical Instrument (same as above), 3 Trinkets from the Fey Realm, Sprig of Mistletoe, Bedroll, 5 days of Rations, Waterskin, Traveler’s Clothes, 30 GP; or (B) 50 GP",
+      "about": "You were taken into the fey woods as a child, or walked into them once and came out changed. You remember the world on the other side in dreams, and you still notice when the fey are watching.",
+      "feature": "Fey Notice: You can tell when a fey creature is near or a bargain was struck in the woods, and once a season you can find a fey creature willing to hear you.",
+      "own": true
+    },
+    "Dishonored Orc": {
+      "book": "Avarenth",
+      "abilities": "Strength, Constitution, Wisdom",
+      "feat": "Savage Attacker",
+      "skills": "Intimidation and Survival",
+      "skillList": [
+        "Intimidation",
+        "Survival"
+      ],
+      "tool": "Smith’s Tools",
+      "equipment": "Choose A or B: (A) Smith’s Tools, Handaxe, Broken Clan Token, Traveler’s Clothes, 23 GP; or (B) 50 GP",
+      "about": "You were blooded once, and then you weren't. Whatever you did, or were said to have done, cost you your clan's name and your tusks, and every orc who sees the filed stumps knows it. You learned to hunt alone, mend your own gear and keep walking, and you are still deciding whether to prove them wrong or stop caring.",
+      "feature": "Marked: Any orc who sees your filed tusks knows you were unblooded, so clan hospitality is closed to you. In return you owe no clan anything, and an orc who respects a fight will still hear you out in a challenge.",
+      "own": true,
+      "species": [
+        "Orc",
+        "Half-Orc"
+      ]
+    },
+    "Black Lizardfolk": {
+      "book": "Avarenth",
+      "abilities": "Strength, Constitution, Wisdom",
+      "feat": "Alert",
+      "skills": "Stealth and Survival",
+      "skillList": [
+        "Stealth",
+        "Survival"
+      ],
+      "tool": "Herbalism Kit",
+      "equipment": "Choose A or B: (A) Herbalism Kit, Spear, Bone Charm, Traveler’s Clothes, 21 GP; or (B) 50 GP",
+      "about": "You hatched black-scaled, one of the Bonecrown’s own children, and the hunters drove you out before your scales hardened. You grew up on the edge of other people’s marshes, learning to hide, forage and trust no tribe, and you carry a king’s blood that no lizardfolk will name.",
+      "feature": "Outcast Royal: Lizardfolk know your black scales on sight and will not take you in, but none of them dares harm you openly. Other scaled folk and hermits of the wild treat you as someone with a story, and may hear you out.",
+      "own": true,
+      "species": [
+        "Lizardfolk"
+      ]
+    }
+  },
+  "options": {
+    "Tinkering": [
+      {
+        "name": "Brawn Springs",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "Armor fitted with tensioned springs. Add your Intelligence modifier to Strength checks and saves, and a few times per day you can refuse to be knocked prone."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Backstep Gears",
+        "prereq": "6th level",
+        "text": [
+          [
+            "p",
+            "Boots with a ticking heel-wheel that remembers your steps. As a bonus action, snap back to a spot you stood on since your last turn, up to 15 feet away."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Tuned Focus",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "A rod, staff or wand with a brass tuning coil. +1 to spell attack rolls, and your spells ignore half cover. +2 at 10th level."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Riveted Guard",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "Armor or a shield with clockwork plating. +1 AC (+2 at 10th level)."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Balanced Blade",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "A simple or martial weapon with a weighted gear in the hilt becomes a +1 weapon (+2 at 10th level)."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Ticking Helm",
+        "prereq": "10th level",
+        "text": [
+          [
+            "p",
+            "A helmet with a quiet alarm-spring. You have advantage on initiative and can't be surprised while awake."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Brass Familiar",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "A tiny clockwork creature, a beetle, finch or rat, that obeys you, scouts, fights beside you, and can deliver your touch spells."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Steadying Weights",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "Armor or robes with a gyroscope sewn in. A few times per day, turn a failed concentration save into a success."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Lantern Blade",
+        "prereq": "6th level",
+        "text": [
+          [
+            "p",
+            "A +1 weapon with a shuttered lamp in the guard. It sheds light on command, and as a reaction a few times per day it flashes to blind a creature that hits you."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Self-Loading Crossbow",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "A ranged weapon with a winding magazine. It becomes +1, ignores the loading property, and forges its own bolts or bullets."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Guild Pattern",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "Build a common or uncommon magic item from the Guild's pattern books, such as a bag of holding, goggles of night or a rope of climbing, with finer patterns at higher levels."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Spring Shield",
+        "prereq": "6th level",
+        "text": [
+          [
+            "p",
+            "A +1 shield with a coiled ram. As a reaction a few times per day, it punches an attacker 15 feet away."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Insulated Plating",
+        "prereq": "6th level",
+        "text": [
+          [
+            "p",
+            "Armor lined with treated copper. Resistance to one damage type: acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Recoil Chain",
+        "prereq": "",
+        "text": [
+          [
+            "p",
+            "A thrown weapon with a retracting chain becomes +1 and snaps back to your hand after the attack."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Mana Coil",
+        "prereq": "6th level",
+        "text": [
+          [
+            "p",
+            "A ring with a wound copper coil. Once per day, it gives back the mana of a spell of 3rd level or lower (up to 18 mana)."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Piston Armor",
+        "prereq": "14th level",
+        "text": [
+          [
+            "p",
+            "Armor with leg pistons and powered gauntlets: +5 feet of speed, gauntlets that strike for 1d8 force and can be thrown 20/60 feet and return, and clockwork that replaces missing limbs."
+          ]
+        ],
+        "own": true
+      }
+    ]
+  }
+}
