@@ -47,7 +47,7 @@
    "where": "Only a handful of old shards remain, kept in vaults and by collectors. Sold as dust by those who know where to look.",
    "look": "A silver-black glass that shows a reflection a heartbeat late, or a little wrong. Held to the light, it shows places that are not in the room.",
    "use": "Ground to dust for Illusion, Divination and Abjuration work.",
-   "lore": "Mirrorglass is what remains of the Long Glass, a mirror of a size and clarity no one has matched. A guild of glassmakers in Loreaon built it to look across the island and to see things before they happened. It worked. The glass began showing the owners their own deaths, then the deaths of rooms of people at once, and then it showed something looking back. The mirror shattered the night it was first uncovered in public. Some say it broke itself. Every shard, however small, still reflects, and dust from it is said to remember what it saw. The guild is gone, and the shards were gathered by those who would not say why. A few were sold, and the buyers were not always living.",
+   "lore": "Before there were mirrors, there was a lake of perfect stillness, and the gods bent over it to see themselves. Each saw something different, and none of them agreed which was true. When they turned to leave, the reflection would not follow. It hardened where it lay into a single sheet of silver-black glass, wide as a sea. The heavens cracked it in grief, and the pieces fell across the world. Every shard, however small, still holds what the gods saw: not what is, but what is true. That is why it shows things a heartbeat late, or a little wrong. Mortals who look too long see what they were meant to be, or what they will become.",
    "gather": "Not found, only bought or inherited. Buyers do well to ask where a shard has been.",
    "danger": "Staring into a shard for more than a minute shows the viewer one true thing they did not want to know. DM's call. Treat as a DC 13 Wisdom save or Frightened."
   },
@@ -58,7 +58,7 @@
    "where": "The bottom of a crater, after a star has fallen. The island has had a few, and each is known to those who live near it.",
    "look": "A fist-sized lump of dense dark metal, warm to the touch, that glows faintly from the inside, like an ember in a stone.",
    "use": "Used in Evocation, Abjuration and Transmutation work. A core can charge a mage's focus, and smiths pay whatever they must for a sliver.",
-   "lore": "Not every falling star is a rock. Some come down hollow, with a core that is still burning the way it burned in the sky. It cools over years, never fully. The cores hum when more than one is nearby.",
+   "lore": "Stars are the first fires, lit before the gods had names. The old tales disagree about why one falls. Some say a god's attention left it, some say it chose to come down, and some say it was called. What lands is never ordinary stone. It is the heart the star kept to the very end, still burning the way it burned in the sky, and it cools over years, never fully. Cores hum when more than one is near, like a choir that remembers a song.",
    "gather": "A crater is dangerous for weeks after a fall. Finding a core takes DC 15 Investigation or Survival, and digging it out takes a day. It is warm enough to burn bare hands for the first week.",
    "danger": "Carried close to the skin, it deals 1d4 Fire damage per hour until it cools."
   },
@@ -66,10 +66,10 @@
    "name": "Thread of Spun Dream",
    "kind": "Thread",
    "reagent": "Thread of Spun Dream",
-   "where": "Spun by the Dream-Weavers, creatures said to live between sleeping and waking. Found sometimes in the beds of the long-sleeping, and in the hair of children who dream well.",
+   "where": "Found on the pillows of the long-sleeping, and in the hair of children who dream well. It does not come from any creature, and no one can say when it will appear.",
    "look": "A strand finer than spider silk, the color of whatever the viewer last dreamed. It does not hold a color when looked at directly.",
    "use": "Used in Illusion, Enchantment and Divination work, and in the finest dreamweaving and charms against nightmares.",
-   "lore": "Dream does not stay in the mind. In some places, on some nights, it leaks out and hardens into thread. The people who sleep there wake with a strange tired calm, and a strand coiled on the pillow. It is gathered by those who sit up with the sleeping and know to take it before the dreamer wakes.",
+   "lore": "Sleep is a country, and everything that lives goes there to rest. Some say the god of rest spins dreams there. Others say the dead do it, and others say no one does. A dream is a thread that runs from the sleeper into the dark and back. On some nights, in some places, the thread slips its end and lies on the pillow in the morning, with the sleeper calm and unable to say why. It is gathered by those who sit up with the sleeping and know to take it before the dreamer wakes.",
    "gather": "DC 15 Perception check while the sleeper dreams, and a gentle hand. Taken at the wrong time, the dreamer wakes shaken and the thread dissolves.",
    "danger": "A thread kept under a pillow gives vivid dreams that are not always one's own."
   },
@@ -80,7 +80,7 @@
    "where": "Deep in old forests, in the rotted heartwood of trees that stood where blood was spilled. Rare and old.",
    "look": "A deep red amber that is clear as wine in the light. Small things are trapped in it, and they are never insects. They are the last thing the dead looked at.",
    "use": "Used in Necromancy, Divination and Abjuration work. A shard held to the eye shows a glimpse of the last thing the dead saw.",
-   "lore": "Where a great deal of blood soaked into a tree, the sap turned and hardened around it. It remembers what happened near it. The oldest pieces are fought over, and collectors disagree whether it is the blood or the tree that does the remembering.",
+   "lore": "When the first blood was spilled by a god's hand, the nearest tree stood witness and could not look away. It wept, and the weeping set into amber, red as the wound. Ever since, wherever a great wrong was done beside an old tree, the sap has turned the same way. It remembers what happened. The oldest pieces hold more than a death. They hold the moment of it, and sometimes the one who watched. Collectors disagree whether it is the blood or the tree that does the remembering.",
    "gather": "DC 15 Investigation check in a known grove, a day of work with a chisel. Selling it often calls on honest people to ask where it came from.",
    "danger": "Held for too long, it shows the viewer a death that is not theirs. DC 12 Wisdom save or Frightened for 1 minute."
   }
