@@ -3609,6 +3609,12 @@
     });
     return { items: items, coins: coins };
   }
+  // Spell reagents that come off creatures: [name pattern, reagent, chance]. Rare ones are less likely to come away intact.
+  var REAGENT_DROPS = [
+    [/rift moth/i, 'Rift-Moth Wing', 0.7], [/^siren\b/i, 'Siren Pearl', 0.6], [/glowfly/i, 'Glowfly Gland', 0.8], [/banshee/i, 'Banshee’s Veil', 0.4],
+    [/thunderhead/i, 'Bottled Thunderhead', 0.3], [/^chimera/i, 'Chimera’s Heart', 0.5], [/^kraken/i, 'Kraken Ink-Sac', 0.5], [/basilisk/i, 'Basilisk Eye', 0.5],
+    [/^(young|adult|ancient) .*dragon/i, 'Wyrm-Scale Flake', 0.3]
+  ];
   function lootFor(m) {
     if (m.loot) return lootCustom(m);
     var kind = lootKind(m), T = LOOT_TYPES[kind] || LOOT_TYPES.Monstrosity, items = [], n = m.name.toLowerCase().replace(/^giant /, 'giant '), c = crNum(m.cr), size = LOOT_SIZE[m.size] || 1;
@@ -3623,6 +3629,11 @@
       if (poisonous(m) && !(hit && hit[1].some(function (x) { return /venom/.test(x[0]); }))) add(['a vial of {n} venom', 15, 0.7, 'a dose of poison, if you can bottle it'], false);
     }
     (T.parts || []).forEach(function (p) { add(p, false); });
+    REAGENT_DROPS.forEach(function (d) {
+      if (!d[0].test(m.name) || Math.random() >= d[2]) return;
+      var cat = ITEMS.items.filter(function (x) { return x.name === d[1].replace('’', "'"); })[0];
+      items.push({ name: d[1].replace('’', "'"), qty: 1, val: cat ? cat.price : 0, note: 'spell reagent' });
+    });
     if (kind === 'Humanoid') { items = items.concat(lootGear(m)); if (Math.random() < 0.6) items.push({ name: rpick(LOOT_LISTS.pockets), qty: 1, val: 0, note: 'in a pocket' }); }
     if (T.list) for (var i = 0; i < (T.listRolls || 1); i++) if (Math.random() < T.listChance) items.push({ name: rpick(LOOT_LISTS[T.list]), qty: 1, val: 0, note: '' });
     var gemRolls = Math.floor(T.gems || 0) + (Math.random() < ((T.gems || 0) % 1) ? 1 : 0);
@@ -3638,20 +3649,23 @@
   var LAIR_TIERS = { minor: { label: 'Minor', passes: 1, cr: 2, magic: 0 }, big: { label: 'Big', passes: 2, cr: 8, magic: 0.1 }, major: { label: 'Major', passes: 3, cr: 14, magic: 0.25 } };
   var LAIRS = {
     spider: { label: 'Spider den', coin: 0.3, items: [['a clutch of giant spider eggs', 40, 0.9, 'contraband in most towns'], ['spools of spider silk', 20, 0.8, 'weavers and rope-makers buy it'], ['a venom gland', 25, 0.5, 'handle with gloves'], ['a cocooned traveller, long dead', 0, 0.6, 'search them: see the purse']], list: 'victims', listChance: 0.8, about: 'Eggs, silk and whatever got caught in the webs.' },
-    spidercult: { label: 'Spider cult enclave', coin: 1, magic: 0.25, items: [['a clutch of giant spider eggs', 40, 1, 'contraband in most towns'], ['Idol of Sytha', 50, 0.7], ['Cultist Dagger', 15, 0.8, 'squiggly blade, adds venom damage'], ['Cultist robes', 5, 0.8], ['a ledger of the faithful', 0, 0.6, 'names worth a lot to the right people'], ['Spider venom (vial)', 30, 0.6], ['Giant spider hatchlings (crate)', 60, 0.3]], list: 'victims', listChance: 0.6, about: 'Eggs, idols, ritual blades and the names of the faithful.' },
+    spidercult: { label: 'Spider cult enclave', coin: 1, magic: 0.25, items: [['a clutch of giant spider eggs', 40, 1, 'contraband in most towns'], ['Idol of Sytha', 50, 0.7], ['Blood-Amber', 800, 0.1, 'a spell reagent'], ['Cultist Dagger', 15, 0.8, 'squiggly blade, adds venom damage'], ['Cultist robes', 5, 0.8], ['a ledger of the faithful', 0, 0.6, 'names worth a lot to the right people'], ['Spider venom (vial)', 30, 0.6], ['Giant spider hatchlings (crate)', 60, 0.3]], list: 'victims', listChance: 0.6, about: 'Eggs, idols, ritual blades and the names of the faithful.' },
     bandits: { label: 'Bandit camp', coin: 1.5, items: [['crates of stolen trade goods', 30, 0.8, 'someone will want these back'], ['a cask of good wine', 10, 0.6], ['a rack of scimitars', 25, 0.5], ['stolen horses', 75, 0.4], ['a map with the next ambush marked', 0, 0.5], ['a ransom note, unsent', 0, 0.3], ['Forged papers', 25, 0.15], ['Stolen crown livery', 30, 0.12], ['Dreamsmoke (twist)', 5, 0.25]], about: 'Coin, stolen goods and plans.' },
     goblins: { label: 'Goblin warren', coin: 0.6, items: [['a heap of shiny junk', 2, 0.9], ['stolen chickens', 1, 0.6], ['crude spears', 1, 0.6], ['the boss’s tin crown', 5, 0.5], ['a captive farmer, who would like to go home', 0, 0.3]], about: 'Junk, stolen livestock and a bit of coin.' },
     kobolds: { label: 'Kobold warren', coin: 0.5, items: [['traps, still armed', 0, 0.8, 'careful'], ['mining picks', 2, 0.6], ['a shrine to a dragon, with offerings', 30, 0.5], ['a large cracked eggshell', 10, 0.3, 'whose?']], gems: 0.5, about: 'Traps, tools and dragon-shrine offerings.' },
     orcs: { label: 'Orc war camp', coin: 1, items: [['war trophies', 10, 0.8], ['a war banner', 15, 0.6], ['greataxes', 20, 0.6], ['stolen cattle', 50, 0.4]], about: 'Trophies, weapons and plunder.' },
     cult: { label: 'Cult hideout', coin: 1, magic: 0.2, items: [['Cultist Dagger', 15, 0.8, 'squiggly blade, adds venom damage'], ['black candles', 1, 0.9], ['an idol', 100, 0.6], ['robes', 1, 0.8], ['letters from a patron', 0, 0.5, 'someone is paying for this'], ['Demonic idol', 75, 0.25], ['Cult holy symbol', 10, 0.5], ['Cult memorabilia', 20, 0.4], ['a list of members', 0, 0.5, 'worth more to the right people']], about: 'Ritual gear, an idol and who’s involved.' },
-    crypt: { label: 'Crypt or tomb', coin: 0.8, magic: 0.2, items: [['burial jewellery', 50, 0.7], ['an old sword in a dead knight’s hands', 25, 0.4], ['funeral urns', 10, 0.5], ['Draconic Imperium relic', 100, 0.2]], list: 'grave', listChance: 1, about: 'Grave goods and old coin.' },
-    dragon: { label: 'Dragon lair', coin: 6, gems: 6, magic: 0.8, items: [['a mountain of mixed coin', 0, 1, 'see the coin'], ['art objects', 250, 0.9, 'statuettes, goblets, crowns'], ['a dead adventurer’s gear', 50, 0.5], ['Draconic Imperium relic', 100, 0.6]], about: 'The hoard.' },
+    crypt: { label: 'Crypt or tomb', coin: 0.8, magic: 0.2, items: [['burial jewellery', 50, 0.7], ['an old sword in a dead knight’s hands', 25, 0.4], ['funeral urns', 10, 0.5], ['Draconic Imperium relic', 100, 0.2], ['Ghostcap Mushroom', 12, 0.6, 'a spell reagent'], ['Grave Lotus Petal', 20, 0.4, 'a spell reagent']], list: 'grave', listChance: 1, about: 'Grave goods and old coin.' },
+    dragon: { label: 'Dragon lair', coin: 6, gems: 6, magic: 0.8, items: [['a mountain of mixed coin', 0, 1, 'see the coin'], ['art objects', 250, 0.9, 'statuettes, goblets, crowns'], ['Wyrm-Scale Flake', 1000, 0.6, 'shed scales, a spell reagent'], ['a dead adventurer’s gear', 50, 0.5], ['Draconic Imperium relic', 100, 0.6]], about: 'The hoard.' },
+    crater: { label: 'Fallen star crater', coin: 0, gems: 1, magic: 0.1, items: [['a fused glass ring in the soil', 20, 0.8, 'melted sand'], ['Fallen Star Core', 1500, 0.35, 'warm to the touch'], ['strange black iron nuggets', 60, 0.7]], about: 'Glass, black iron and maybe a core.' },
+    sirenrocks: { label: 'Siren rocks', coin: 0.8, gems: 1, items: [['bones of drowned sailors', 0, 1], ['Siren Pearl', 60, 0.5], ['a ship’s figurehead, scraped bare', 40, 0.5], ['a drowned captain’s strongbox', 0, 0.4, 'see the coin']], about: 'Bones, pearls and wreckage.' },
+    mothglade: { label: 'Moth glade', coin: 0, items: [['shimmering wing-dust on every leaf', 5, 0.9], ['Rift-Moth Wing', 40, 0.7], ['Glowfly Gland', 15, 0.6], ['a lost traveller’s pack, seams of light running through it', 10, 0.4]], about: 'Wings, glands and a lost pack.' },
     beast: { label: 'Beast den', coin: 0.3, items: [['gnawed bones', 0, 1], ['a dead hunter’s bow', 25, 0.4], ['a purse among the bones', 0, 0.4, 'see the coin']], about: 'Bones, and what the last victims carried.' },
     mine: { label: 'Abandoned mine', coin: 0.4, gems: 1.5, items: [['raw ore', 5, 0.9, 'by the cartload'], ['miners’ picks', 2, 0.7], ['a forgotten payroll chest', 0, 0.3, 'see the coin']], about: 'Ore, stones and forgotten pay.' },
     smugglers: { label: 'Smugglers’ cave', coin: 1.2, items: [['barrels of untaxed brandy', 25, 0.8], ['bolts of silk', 40, 0.6], ['a crate of giant spider eggs', 40, 0.3, 'contraband in most towns'], ['a ledger of bribes', 0, 0.6, 'names who’s paid whom'], ['Unmarked Dornish steel (ingot)', 80, 0.3, 'no Stonehelm forge mark'], ['Unmarked Emberwood timber (cartload)', 30, 0.3], ['Poached Crownmere pearl', 100, 0.25], ['Unstamped silver (bar)', 50, 0.25], ['Forged strait toll writ', 15, 0.3], ['Delvecap (pouch)', 25, 0.25], ['Dreamsmoke (twist)', 5, 0.4], ['Pirate plunder (crate)', 40, 0.35], ['Dwarven rune fragment', 150, 0.1], ['Live giant spider (caged)', 150, 0.08], ['Drake hatchling', 300, 0.05], ['Counterfeit coins (pouch)', 10, 0.25], ['Forged bank note', 20, 0.25], ['Forged papers', 25, 0.25]], about: 'Contraband and who’s on the take.' },
     manor: { label: 'Noble manor or vault', coin: 3, gems: 2, magic: 0.2, items: [['family silver', 150, 0.8], ['a portrait', 50, 0.5, 'worth more to the family'], ['deeds to land', 0, 0.4], ['fine wine', 30, 0.6], ['Dornish Steel Longsword', 45, 0.3, 'dwarf-forged: +1 damage']], about: 'Silver, jewels and papers.' },
     warehouse: { label: 'Merchant warehouse', coin: 0.5, items: [['crates of trade goods', 50, 0.9], ['spices', 30, 0.6], ['bolts of cloth', 20, 0.7], ['a strongbox', 0, 0.4, 'see the coin']], about: 'Trade goods.' },
-    wizard: { label: 'Wizard’s tower', coin: 0.6, magic: 0.6, items: [['a spellbook', 0, 0.6, 'spells to learn from'], ['alchemy supplies', 50, 0.8], ['a jar of something still alive', 10, 0.4], ['strange components', 25, 0.7]], about: 'Books, supplies and magic.' },
+    wizard: { label: 'Wizard’s tower', coin: 0.6, magic: 0.6, items: [['a spellbook', 0, 0.6, 'spells to learn from'], ['alchemy supplies', 50, 0.8], ['a jar of something still alive', 10, 0.4], ['strange components', 25, 0.7], ['Spellsalt', 5, 0.8, 'a spell reagent'], ['Mirrorglass Dust', 50, 0.3, 'a spell reagent'], ['Thread of Spun Dream', 1200, 0.1, 'a spell reagent']], about: 'Books, supplies and magic.' },
     shipwreck: { label: 'Shipwreck', coin: 1, gems: 1, items: [['waterlogged cargo', 10, 0.8], ['the ship’s bell', 30, 0.5], ['the captain’s log', 0, 0.6], ['a sea chest', 0, 0.4, 'see the coin']], about: 'Sea-soaked cargo and coin.' },
     temple: { label: 'Ruined temple', coin: 0.7, magic: 0.2, items: [['a holy relic', 100, 0.4], ['silver candlesticks', 25, 0.7], ['an offering bowl', 5, 0.7], ['Draconic Imperium relic', 100, 0.25]], about: 'Relics and offerings.' },
     fort: { label: 'Abandoned fort or watchtower', coin: 0.3, items: [['an old armory: spears and shields', 20, 0.7], ['old orders, sealed', 0, 0.5], ['Draconic Imperium relic', 100, 0.15], ['a rusted portcullis winch', 0, 0.2]], about: 'Old arms and old orders.' }
@@ -3976,6 +3990,11 @@
   }
   // Small, silly jobs for when the party has a spare afternoon. {g} is who's asking, {p} is where.
   var SMALL_QUESTS = [
+    ['Petals for the wake', '{g} needs a few grave-lotus petals for a funeral. They only bloom by night, over still black water.'],
+    ['Brimstone for the forge', '{g} runs the forge in {p} and needs three brimstone blooms from the hot ground. Wear gloves.'],
+    ['Light in a jar', '{g} wants glowfly glands for a lamp that never needs oil. They are in the swarms by the marsh.'],
+    ['The pale mushroom', '{g} wants a ghostcap, picked at dusk from the old graveyard. They say it helps one see the dead.'],
+    ['Salt for the old mage', '{g} is down to the last of a rare spellsalt and wants someone to carry a fresh sack from a trader.'],
     ['Find Biscuit', '{g} has lost a goat called Biscuit. It was last seen eating a fence on the edge of {p}.'],
     ['Deliver the pie', '{g} needs a pie taken to their mother across {p}, still warm. Do not eat the pie.'],
     ['Something in the cellar', '{g}’s cellar has rats. Possibly one very big rat. Possibly something wearing a rat.'],
@@ -4032,6 +4051,11 @@
     ['Kobold traps', 'Kobolds have trapped the pass to {p}. Wagons are losing wheels and drivers. {g} wants it open.', 'kobolds'],
     ['The stolen relic', 'A relic was stolen from the temple in {p}. {g} wants it back, quietly.', 'temple'],
     ['The warehouse fire', 'Someone set fire to {g}’s warehouse in {p}. The guards have stopped asking questions. {g} hasn’t.', 'warehouse'],
+    ['The singing rocks', 'Ships keep wrecking on the rocks off {p}, and the survivors all say they heard a woman singing. {g} wants it stopped, and wants the cargo.', 'sirenrocks'],
+    ['The star that fell', 'Something fell from the sky near {p} and left a crater that glows at night. {g} wants it looked at before the wrong people get there.', 'crater'],
+    ['The glade of lights', 'A glade near {p} has turned strange: lights in the trees, a shimmer in the air, and a woodcutter who walked in and came out a week later. {g} wants answers.', 'mothglade'],
+    ['The weeping at {p}', 'Every family in {p} that loses someone hears a wailing the night before. {g} wants the cause found and put to rest.', 'crypt'],
+    ['The stone-still herd', 'Cattle outside {p} have been found turned to stone, and a farmhand with them. {g} wants to know what did it.', 'beast'],
     ['The wreck on the rocks', 'A merchant ship broke up off {p}. {g} wants the cargo before the scavengers get it.', 'shipwreck']
   ];
   var MAJOR_QUESTS = [
@@ -4046,6 +4070,9 @@
     ['Rot in the household', 'A cult has members inside {g}’s own household. Root them out without starting a panic.', 'cult'],
     ['The rebel baron', 'A baron near {p} has stopped paying taxes and started hiring swords. {g} wants it ended, by talk or by steel.', 'manor'],
     ['The cult’s brood', 'The spider cult has a breeding pit somewhere under {p}. If the eggs hatch, the town falls. {g} is out of time.', 'spidercult'],
+    ['The storm that stays', 'A storm has sat over {p} for nine days, moving only to follow people, and it has begun to strike them down. {g} wants it dealt with.', ''],
+    ['The thing in the deep', 'Something huge has pulled three ships under near {p}. {g} wants the sea lanes open before trade dies.', 'shipwreck'],
+    ['A heart for the Crown', '{g} needs the heart of a chimera, fresh, for a rite the Crown will not describe. The reward is as large as the secrecy.', 'beast'],
     ['The plague barge', 'Barges from upriver arrive in {p} full of the dead, who don’t stay dead. {g} wants the source found.', 'crypt']
   ];
   var QUEST_GIVERS = {
@@ -4054,8 +4081,8 @@
   };
   var QUEST_PAY = {
     minor: QUEST_REWARDS,
-    big: ['50 gp', '100 gp', '150 gp', '200 gp and a letter of thanks', 'a fine horse each', 'a suit of chain mail', 'a favour owed by {g}', 'a plot of land outside town', 'a Potion of Healing each', 'free lodging in the district for a year', '100 gp and first pick of the loot'],
-    major: ['1,000 gp', '2,500 gp', '5,000 gp, half up front', 'a knighthood', 'a minor title and land', 'an uncommon or rare magic item each', 'a seat at court', 'a royal pardon for one crime', 'a keep of their own, in need of repair']
+    big: ['50 gp', '100 gp', '150 gp', '200 gp and a letter of thanks', 'a fine horse each', 'a suit of chain mail', 'a favour owed by {g}', 'a plot of land outside town', 'a Potion of Healing each', 'free lodging in the district for a year', '100 gp and first pick of the loot', 'a sack of spellsalt and a Rift-Moth Wing', 'a Siren Pearl and 50 gp', 'a vial of Ironbark Sap, from far away'],
+    major: ['1,000 gp', '2,500 gp', '5,000 gp, half up front', 'a knighthood', 'a minor title and land', 'an uncommon or rare magic item each', 'a seat at court', 'a royal pardon for one crime', 'a keep of their own, in need of repair', 'a rare spell reagent of the DM’s choice', 'a Fallen Star Core', 'a Bottled Thunderhead, sealed']
   };
   var QUEST_BIG_TWISTS = ['The one asking is behind it.', 'The target has a good reason.', 'A rival is paying someone to make it fail.', 'It’s far bigger than they said.', 'The reward will be “forgotten” unless they push.', 'Someone on their side is feeding the enemy.', 'One of the party is recognised.', 'Nothing. It’s just dangerous.'];
   function randomQuest(dk, tier) {
@@ -6167,8 +6194,8 @@
   // The DM opens a shop when the party walks in, picks who's buying, and the app does the money, the stock and the sheet.
   var ITEMS = window.AVARENTH_ITEMS || { items: [], shopKinds: {}, placeTags: {}, sizes: ['Hamlet', 'Village', 'Town', 'City', 'Capital'] };
   var SIZES = ITEMS.sizes;
-  var KIND_LABEL = { sw: 'Simple weapons', mw: 'Martial weapons', rw: 'Ranged weapons', am: 'Ammunition', la: 'Light armor', ma: 'Medium armor', ha: 'Heavy armor', sh: 'Shields', g: 'Gear', c: 'Clothing', f: 'Food & drink', s: 'Services', t: 'Artisan’s tools', k: 'Kits', gm: 'Games', i: 'Instruments', p: 'Potions & alchemy', fo: 'Spellcasting', h: 'Holy goods', m: 'Mounts & animals', tk: 'Tack', v: 'Vehicles', b: 'Boats', x: 'Contraband', z: 'Oddities & other' };
-  var KIND_ORDER = ['s', 'f', 'g', 'mm', 'c', 'sw', 'mw', 'rw', 'am', 'la', 'ma', 'ha', 'sh', 'p', 'fo', 'h', 't', 'k', 'gm', 'i', 'm', 'tk', 'v', 'b', 'hc', 'hp', 'cw', 'ch', 'bg', 'art', 'bk', 'co', 'va', 'hd', 'mt', 'an', 'cu', 'j', 'x', 'z'];
+  var KIND_LABEL = { sw: 'Simple weapons', mw: 'Martial weapons', rw: 'Ranged weapons', am: 'Ammunition', la: 'Light armor', ma: 'Medium armor', ha: 'Heavy armor', sh: 'Shields', g: 'Gear', c: 'Clothing', f: 'Food & drink', s: 'Services', t: 'Artisan’s tools', k: 'Kits', gm: 'Games', i: 'Instruments', p: 'Potions & alchemy', fo: 'Spellcasting', rg: 'Spell reagents', h: 'Holy goods', m: 'Mounts & animals', tk: 'Tack', v: 'Vehicles', b: 'Boats', x: 'Contraband', z: 'Oddities & other' };
+  var KIND_ORDER = ['s', 'f', 'g', 'mm', 'c', 'sw', 'mw', 'rw', 'am', 'la', 'ma', 'ha', 'sh', 'p', 'fo', 'rg', 'h', 't', 'k', 'gm', 'i', 'm', 'tk', 'v', 'b', 'hc', 'hp', 'cw', 'ch', 'bg', 'art', 'bk', 'co', 'va', 'hd', 'mt', 'an', 'cu', 'j', 'x', 'z'];
   KIND_LABEL.j = 'Odds & ends'; KIND_LABEL.an = 'Live animals & eggs'; KIND_LABEL.cu = 'Curios';
   KIND_LABEL.hp = 'Clockwork labourers'; KIND_LABEL.hc = 'Clockwork companions'; KIND_LABEL.cw = 'Clockwork parts'; KIND_LABEL.va = 'Tableware & valuables'; KIND_LABEL.hd = 'Hides & animal parts'; KIND_LABEL.mt = 'Materials'; KIND_LABEL.mm = 'Everyday magic'; KIND_LABEL.bk = 'Books'; KIND_LABEL.co = 'Collectibles & trophies'; KIND_LABEL.bg = 'Bugs'; KIND_LABEL.ch = 'Cheese'; KIND_LABEL.art = 'Art';
   var WEAPON_ARMOR = ['sw', 'mw', 'rw', 'am', 'la', 'ma', 'ha', 'sh'];
@@ -6782,6 +6809,7 @@
       if (hasTag(p, 'military') && WEAPON_ARMOR.indexOf(it.kind) >= 0) chance *= 1.5;
       if (hasTag(p, 'trade')) chance *= 1.15;
       if (it.size === eff && it.size > 0) chance *= 0.6;   // the best a place can carry is rarer
+      if (it.tags.indexOf('rare') >= 0) chance *= 0.2;   // rare reagents: seldom on any shelf
       if (it.tags.indexOf('dornish') >= 0) chance *= hasTag(p, 'forge') ? 0.8 : 0.25;   // dwarf steel: common at the forges, rare elsewhere
       if (Math.random() > chance) return;
       var price = it.price * [1.3, 1.15, 1, 0.95, 0.9][size] * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);

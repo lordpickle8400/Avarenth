@@ -2,7 +2,7 @@
    Place sizes: 0 hamlet, 1 village, 2 town, 3 city, 4 capital.
    Kinds: sw simple weapon, mw martial weapon, rw ranged weapon, am ammo, la/ma/ha light/medium/heavy armor, sh shield,
    g gear, c clothing, f food and drink, s service, t artisan's tools, k kit, gm game, i instrument, p potion or alchemy,
-   fo spellcasting focus, h holy, m mount or animal, tk tack, v vehicle, b boat, x contraband, z oddity.
+   fo spellcasting focus, rg spell reagent, h holy, m mount or animal, tk tack, v vehicle, b boat, x contraband, z oddity.
    Tags: metal, mining, nautical, survival, farm, luxury, holy, river, sea, shady, lodging, magic. */
 (function () {
   var RAW = [
@@ -42,6 +42,11 @@
     // Spellcasting focuses and components
     'Component pouch|fo|25|2|magic', 'Arcane focus: crystal|fo|10|2|magic', 'Arcane focus: orb|fo|20|2|magic', 'Arcane focus: rod|fo|10|2|magic',
     'Arcane focus: staff|fo|5|2|magic', 'Arcane focus: wand|fo|10|2|magic', 'Druidic focus: sprig of mistletoe|fo|1|1|magic', 'Druidic focus: yew wand|fo|10|1|magic',
+    // Spell reagents. Common ones are on shop shelves; the rare ones are tagged "rare" and kept back for good customers.
+    'Spellsalt|rg|5|1|magic', 'Brimstone Bloom|rg|8|1|magic,survival', 'Ghostcap Mushroom|rg|12|1|magic,survival', 'Grave Lotus Petal|rg|20|2|magic', 'Glowfly Gland|rg|15|1|magic',
+    'Rift-Moth Wing|rg|40|2|magic', 'Siren Pearl|rg|60|2|magic', 'Mirrorglass Dust|rg|50|3|magic', 'Ironbark Sap|rg|80|3|magic,luxury',
+    'Fallen Star Core|rg|1500|3|magic,rare', 'Thread of Spun Dream|rg|1200|3|magic,rare', 'Chimera\'s Heart|rg|900|3|magic,rare', 'Wyrm-Scale Flake|rg|1000|3|magic,rare',
+    'Bottled Thunderhead|rg|1100|3|magic,rare', 'Blood-Amber|rg|800|3|magic,rare', 'Kraken Ink-Sac|rg|900|3|magic,rare', 'Banshee\'s Veil|rg|1000|3|magic,rare', 'Basilisk Eye|rg|850|3|magic,rare',
     // Holy
     'Holy symbol: amulet|h|5|0|holy', 'Holy symbol: emblem|h|5|0|holy', 'Holy symbol: reliquary|h|5|1|holy', 'Holy water (flask)|h|25|1|holy', 'Prayer beads|h|1|0|holy',
     // Alchemy and potions
@@ -114,13 +119,13 @@
     'Blacksmith': { kinds: ['sw', 'mw'], tags: ['metal'], extra: ['Smith\'s tools'], skipKinds: ['la', 'ma', 'ha', 'sh', 'rw', 'am'], about: 'Blades, axes, hammers and ironwork.' },
     'Armorer': { kinds: ['la', 'ma', 'ha', 'sh'], about: 'Armor and shields.' },
     'Bowyer & fletcher': { kinds: ['rw', 'am'], extra: ['Quiver'], about: 'Bows, crossbows and ammunition.' },
-    'Alchemist': { kinds: ['p'], skipTags: ['magic'], extra: ['Alchemist\'s supplies', 'Herbalism kit', 'Healer\'s kit', 'Vial', 'Glass bottle', 'Oil (flask)'], magicFrom: 3, about: 'Acids, fires, cures and potions.' },
+    'Alchemist': { kinds: ['p'], skipTags: ['magic'], extra: ['Alchemist\'s supplies', 'Herbalism kit', 'Healer\'s kit', 'Vial', 'Glass bottle', 'Oil (flask)', 'Spellsalt', 'Brimstone Bloom', 'Ghostcap Mushroom', 'Grave Lotus Petal', 'Glowfly Gland'], magicFrom: 3, about: 'Acids, fires, cures and potions.' },
     'Tailor & outfitter': { kinds: ['c'], extra: ['Backpack', 'Pouch', 'Sack', 'Bedroll', 'Blanket', 'Two-person tent', 'Saddlebags', 'Weaver\'s tools', 'Leatherworker\'s tools', 'Cobbler\'s tools'], about: 'Clothes, packs and camping cloth.' },
     'Stables': { kinds: ['m', 'tk', 'v'], about: 'Mounts, tack, carts and wagons.' },
     'Shipwright & chandler': { kinds: ['b'], tags: ['nautical'], about: 'Boats and ship\'s supplies.' },
     'Tavern & inn': { kinds: ['f'], tags: ['lodging'], skipKinds: ['p'], about: 'Food, drink and a bed.' },
     'Temple': { kinds: ['h'], tags: ['holy'], extra: ['Potion of healing', 'Healer\'s kit', 'Candle'], skipKinds: ['c'], about: 'Holy goods, healing and rites.' },
-    'Magic shop': { kinds: ['fo'], tags: ['magic'], extra: ['Ink (1 ounce bottle)', 'Ink pen', 'Parchment (one sheet)', 'Book'], about: 'Foci, components and potions.' },
+    'Magic shop': { kinds: ['fo', 'rg'], tags: ['magic'], extra: ['Ink (1 ounce bottle)', 'Ink pen', 'Parchment (one sheet)', 'Book'], about: 'Foci, components and potions.' },
     'Tinker & toolmaker': { kinds: ['t', 'k', 'gm', 'i'], extra: ['Lock', 'Abacus', 'Hourglass', 'Magnifying glass', 'Merchant\'s scale'], about: 'Tools, kits, locks and instruments.' },
     'Wandering merchant': { wander: true, about: 'On the road with whatever he picked up: oddities, curiosities and a few useful things. Different every time you meet him.' },
     'Fence': { kinds: ['x', 'sw', 'mw', 'rw', 'la', 'ma', 'ha', 'sh'], fence: true, about: 'Stolen goods and things the law won\'t sell. Never asks your name.' },
@@ -157,7 +162,7 @@
     'Wandering blacksmith': { base: 'Blacksmith', odd: [0, 1], about: 'A forge on wheels: blades, tools and repairs.' },
     'Roving armorer': { base: 'Armorer', odd: [0, 1], about: 'Armor and shields, a little worn from the road.' },
     'Traveling alchemist': { base: 'Alchemist', odd: [1, 2], about: 'Potions, acids and things that bubble.' },
-    'Herbalist': { extra: ['Herbalism kit', 'Healer\'s kit', 'Antitoxin (vial)', 'Potion of healing', 'Glowing mushroom', 'Vial', 'Glass bottle', 'Soap', 'Perfume (vial)', 'Rations (1 day)'], odd: [0, 2], about: 'Herbs, poultices and cures, some of them real.' },
+    'Herbalist': { extra: ['Brimstone Bloom', 'Ghostcap Mushroom', 'Grave Lotus Petal', 'Herbalism kit', 'Healer\'s kit', 'Antitoxin (vial)', 'Potion of healing', 'Glowing mushroom', 'Vial', 'Glass bottle', 'Soap', 'Perfume (vial)', 'Rations (1 day)'], odd: [0, 2], about: 'Herbs, poultices and cures, some of them real.' },
     'Tinker': { base: 'Tinker & toolmaker', odd: [1, 3], about: 'Tools, locks, gadgets and repairs.' },
     'Relic peddler': { base: 'Temple', odd: [1, 3], about: 'Holy symbols, blessed water and "genuine" relics.' },
     'Animal trader': { base: 'Stables', odd: [0, 2], about: 'Mounts, pack animals and tack.' },
