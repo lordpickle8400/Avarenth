@@ -1342,12 +1342,23 @@
   // A rite lists its own fixed reagents. Each need is { any: [names that will do], n: how many, label }.
   function spellNeeds(name, lv) {
     var M = RULES.magic, rt = (M.rites || {})[name], out = [];
-    if (rt) { Object.keys(rt.reagents || {}).forEach(function (k) { out.push({ any: [k], n: rt.reagents[k], label: k }); }); return out; }
+    var schoolList = function (nm) {
+      var sch = (spellByName(nm) || {}).school, list = [];
+      Object.keys(M.reagentList).forEach(function (r) { if (!sch || M.reagentList[r].schools.indexOf(sch) >= 0) list.push(r); });
+      list.sort(function (x, y) { return (M.reagentList[x].tier === 'high' ? 1 : 0) - (M.reagentList[y].tier === 'high' ? 1 : 0); });
+      return { sch: sch, list: list };
+    };
+    if (rt) {
+      var keys = Object.keys(rt.reagents || {}), special = keys.some(function (k) { return k !== M.universal && k !== M.binder; });
+      keys.forEach(function (k) {
+        if (k === M.universal && !special) { var sl = schoolList(name); out.push({ any: sl.list.concat([M.universal]), n: rt.reagents[k], label: (sl.sch ? sl.sch + ' reagent' : 'reagent') }); }
+        else out.push({ any: [k], n: rt.reagents[k], label: k });
+      });
+      return out;
+    }
     if (lv < 6 || lv > 9) return out;
-    var sch = (spellByName(name) || {}).school, hi = lv === 9, list = [];
-    if (M.reagentMarquee[name]) list.push(M.reagentMarquee[name]);
-    Object.keys(M.reagentList).forEach(function (r) { var d = M.reagentList[r]; if ((!sch || d.schools.indexOf(sch) >= 0) && (!hi || d.tier === 'high')) list.push(r); });
-    list.sort(function (a, b) { return (M.reagentList[a] && M.reagentList[a].tier === 'high' ? 1 : 0) - (M.reagentList[b] && M.reagentList[b].tier === 'high' ? 1 : 0); });
+    var sl = schoolList(name), sch = sl.sch, hi = lv === 9, list = sl.list.slice();
+    if (M.reagentMarquee[name]) list.unshift(M.reagentMarquee[name]);
     if (hi) list.push(M.universal);
     out.push({ any: [M.binder], n: 1, label: M.binder });
     out.push({ any: list, n: 1, label: (sch ? sch + ' reagent' : 'reagent') });
