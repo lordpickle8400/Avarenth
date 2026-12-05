@@ -24965,7 +24965,7 @@
    "src": "Avarenth"
   },
   {
-   "name": "Grumblebark",
+   "name": "Eldent",
    "group": "Avarenth Folk of the Wild",
    "size": "Large",
    "type": "Plant",
@@ -25014,21 +25014,21 @@
     "Traits": [
      [
       "False Appearance",
-      "While the grumblebark stays motionless, it is indistinguishable from an ordinary tree."
+      "While the eldent stays motionless, it is indistinguishable from an ordinary tree."
      ],
      [
       "Ironbark Hide",
-      "Damage the grumblebark takes from a nonmagical attack is reduced by 3. If it takes Fire damage, this trait stops working until the end of its next turn."
+      "Damage the eldent takes from a nonmagical attack is reduced by 3. If it takes Fire damage, this trait stops working until the end of its next turn."
      ],
      [
       "Slow to Anger",
-      "The grumblebark does not attack first unless something harms its grove. It will answer a question, give a warning, and only then act."
+      "The eldent does not attack first unless something harms its grove. It will answer a question, give a warning, and only then act."
      ]
     ],
     "Actions": [
      [
       "Multiattack",
-      "The grumblebark makes two Slam attacks."
+      "The eldent makes two Slam attacks."
      ],
      [
       "Slam",
@@ -25036,17 +25036,17 @@
      ],
      [
       "Grasping Roots (Recharge 5–6)",
-      "«Strength Saving Throw:» DC 16, each creature on the ground in a 20-foot Emanation. «Failure:» The target has the Restrained condition until the grumblebark dies or uses this again. A restrained creature can repeat the save at the end of each of its turns, ending the effect on a success. «Success:» Nothing."
+      "«Strength Saving Throw:» DC 16, each creature on the ground in a 20-foot Emanation. «Failure:» The target has the Restrained condition until the eldent dies or uses this again. A restrained creature can repeat the save at the end of each of its turns, ending the effect on a success. «Success:» Nothing."
      ],
      [
       "Wake the Grove",
-      "The grumblebark magically awakens one tree within 60 feet. It acts as a Treant-sized shambling tree with the Slam attack only, obeys the grumblebark, and goes still after 1 hour."
+      "The eldent magically awakens one tree within 60 feet. It acts as a Treant-sized shambling tree with the Slam attack only, obeys the eldent, and goes still after 1 hour."
      ]
     ],
     "Harvest": [
      [
       "Ironbark Sap",
-      "A grumblebark will give sap willingly to someone it trusts, one vial per season. Taking it by force is possible (DC 15 Medicine check, 10 minutes, and it hurts), but every grumblebark in the forest learns of it. Used for Abjuration and Transmutation rites and spells."
+      "A eldent will give sap willingly to someone it trusts, one vial per season. Taking it by force is possible (DC 15 Medicine check, 10 minutes, and it hurts), but every eldent in the forest learns of it. Used for Abjuration and Transmutation rites and spells."
      ]
     ]
    },
@@ -25055,7 +25055,7 @@
    "src": "Avarenth"
   },
   {
-   "name": "Puffkin",
+   "name": "Capfolk",
    "group": "Avarenth Folk of the Wild",
    "size": "Small",
    "type": "Plant",
@@ -25104,11 +25104,11 @@
     "Traits": [
      [
       "Mycelial Link",
-      "A puffkin can speak mind to mind with any other puffkin within 1 mile, as long as both stand on bare soil or rotting wood."
+      "A capfolk can speak mind to mind with any other capfolk within 1 mile, as long as both stand on bare soil or rotting wood."
      ],
      [
       "Shade-Kin",
-      "In direct sunlight, the puffkin has Disadvantage on ability checks and attack rolls."
+      "In direct sunlight, the capfolk has Disadvantage on ability checks and attack rolls."
      ]
     ],
     "Actions": [
@@ -25124,7 +25124,7 @@
     "Harvest": [
      [
       "Ghostcap Mushroom",
-      "Puffkins tend ghostcap beds in cemeteries, barrows and old battlefields, and they trade the caps. Never harvest from the folk themselves. Gathered from a tended bed, a ghostcap takes 10 minutes and a DC 10 Nature check. Used for Necromancy, Illusion and Divination rites and spells."
+      "Capfolk tend ghostcap beds in cemeteries, barrows and old battlefields, and they trade the caps. Never harvest from the folk themselves. Gathered from a tended bed, a ghostcap takes 10 minutes and a DC 10 Nature check. Used for Necromancy, Illusion and Divination rites and spells."
      ]
     ]
    },
