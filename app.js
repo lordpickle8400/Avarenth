@@ -2078,6 +2078,7 @@
     s.mana.max = s.mana.cur = manaMax(s) || 0;
     cd.saves.forEach(function (k) { s.saves[k] = true; });
     buildFixedSkills(b).concat(b.skills).forEach(function (k) { s.skills[k] = 1; });
+    buildViews(b).forEach(function (v) { ((v.choices || {})['sp-lore'] || []).forEach(function (k) { if (!s.skills[k]) s.skills[k] = 1; }); });
     buildViews(b).forEach(function (v) { ['cp-expert', 'cp-scholar'].forEach(function (id) { ((v.choices || {})[id] || []).forEach(function (k) { if (s.skills[k]) s.skills[k] = 2; }); }); });
     var pv = b.profs || {}, pLang = [], pTool = [], pNote = [];
     buildProfSlots(b).forEach(function (o) {
@@ -12982,7 +12983,22 @@
     if (cls === 'Cogwright') out.push({ id: 'cp-tool', label: 'Artisan’s tool', one: 'Artisan’s tool', cls: true, grants: { 1: 1 }, options: ARTISAN_TOOLS.filter(function (t) { return t !== "Tinker's Tools" && t !== "Smith's Tools"; }).map(function (i) { return [i, 'You are proficient with these tools, on top of tinker’s and smith’s tools.']; }) });
     return (CLASS_PICK_CACHE[cls] = out);
   }
-  function choiceDefs(s) { var n = subNote(s.cls, s.subclass); return classPickDefs(s.cls).concat(n && n.choices ? n.choices : []); }
+  // Picks that belong to the free-rules subclasses (their own text says "choose one").
+  var DMG_ALL = ['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Lightning', 'Necrotic', 'Piercing', 'Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder'];
+  function srdSubPicks(cls, sub) {
+    if (!SRD || !sub || !srdSub(cls, sub)) return [];
+    var o = function (a) { return a.map(function (x) { return [x[0], x[1] || '']; }); };
+    var d = function (id, label, grants, opts) { return { id: id, label: label, one: label, cls: true, grants: grants, options: o(opts) }; };
+    if (cls === 'Bard') return [d('sp-lore', 'Bonus Proficiencies (skills)', { 3: 3 }, SKILLS.map(function (k) { return [k[0], 'Gain proficiency in this skill.']; }))];
+    if (cls === 'Druid') return [d('sp-land', 'Land type', { 3: 1 }, [['Arid', 'Blur, Burning Hands, Fire Bolt, then Fireball, Blight, Wall of Stone.'], ['Polar', 'Fog Cloud, Hold Person, Ray of Frost, then Sleet Storm, Ice Storm, Cone of Cold.'], ['Temperate', 'Misty Step, Shocking Grasp, Sleep, then Lightning Bolt, Freedom of Movement, Tree Stride.'], ['Tropical', 'Acid Splash, Ray of Sickness, Web, then Stinking Cloud, Polymorph, Insect Plague.']])];
+    if (cls === 'Fighter') { var fsd = classPickDefs('Fighter').filter(function (x) { return x.id === 'cp-style'; })[0]; return fsd ? [{ id: 'sp-style2', label: 'Additional Fighting Style', one: 'Fighting Style', cls: true, grants: { 7: 1 }, options: fsd.options }] : []; }
+    if (cls === 'Ranger') return [d('sp-prey', "Hunter's Prey", { 3: 1 }, [['Colossus Slayer', 'Extra 1d8 once per turn against a creature missing Hit Points.'], ['Horde Breaker', 'Once per turn, a free extra attack on a different creature within 5 feet of the first.']]),
+      d('sp-defense', 'Defensive Tactics', { 7: 1 }, [['Escape the Horde', 'Opportunity Attacks against you have Disadvantage.'], ['Multiattack Defense', 'After a creature hits you, it has Disadvantage on its other attacks against you this turn.']])];
+    if (cls === 'Sorcerer') return [d('sp-affinity', 'Elemental Affinity', { 6: 1 }, ['Acid', 'Cold', 'Fire', 'Lightning', 'Poison'].map(function (x) { return [x, 'Resistance to ' + x.toLowerCase() + ' damage; add your Charisma modifier to spells of that type.']; }))];
+    if (cls === 'Warlock') return [d('sp-resist', 'Fiendish Resilience', { 10: 1 }, DMG_ALL.map(function (x) { return [x, 'Resistance to ' + x.toLowerCase() + ' damage until you choose again after a rest.']; }))];
+    return [];
+  }
+  function choiceDefs(s) { var n = subNote(s.cls, s.subclass); return classPickDefs(s.cls).concat(srdSubPicks(s.cls, s.subclass), n && n.choices ? n.choices : []); }
   function choiceSlots(d, lvl) { var t = 0; Object.keys(d.grants || {}).forEach(function (k) { if (num(k, 99) <= lvl) t += d.grants[k]; }); return t; }
   function choiceOpen(o, s) { return !o[2] || o[2].indexOf(s.species) >= 0; }
   function choiceOptsHtml(d, s, taken, v) {
