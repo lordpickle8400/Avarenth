@@ -2151,6 +2151,36 @@
       ],
       "own": true,
       "kind": "Epic Boon Feat (Prerequisite: Level 19+)"
+    },
+    {
+      "name": "Unspoken Art",
+      "category": "General",
+      "prereq": "Level 4+, Spellcasting or Pact Magic",
+      "book": "Avarenth",
+      "text": [
+        [
+          "p",
+          "You gain the following benefits."
+        ],
+        [
+          "p",
+          "_Ability Score Increase._ Increase your Intelligence, Wisdom or Charisma score by 1, to a maximum of 20."
+        ],
+        [
+          "p",
+          "_Hands Alone._ When you cast a spell that has a spoken component, you can cast it using hand movements alone, without speaking. You must have a hand free to gesture. This works while you are gagged, under a Silence effect, or underwater. The cost is 1 extra mana per cast."
+        ],
+        [
+          "p",
+          "_Quiet Casting._ No one hears you cast. Creatures that can see your hands can still tell that you are casting."
+        ],
+        [
+          "p",
+          "_Rituals Excepted._ A ritual still needs its full spoken words."
+        ]
+      ],
+      "own": true,
+      "kind": "General Feat (Prerequisite: Level 4+, Intelligence or Wisdom 13+)"
     }
   ],
   "backgrounds": {

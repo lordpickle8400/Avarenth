@@ -1338,6 +1338,22 @@
   function manaDiceText(cls) { var d = (RULES.magic.manaDice || {})[cls]; return d ? d[0] + 'd' + d[1] + (d[2] ? '+' + d[2] : '') : ''; }
   function manaMax(s) { var a = null; classLevels(s).forEach(function (c) { var m = autoMana(c.cls, c.level, c.rolls); if (m !== null) a = (a || 0) + m; }); return (s.mana.override || a === null) ? num(s.mana.max, 0) : a; }
   function hmMax(cls, level) { var c = RULES.magic.charges[cls]; return c ? c[0].filter(function (l) { return num(level, 1) >= l; }).length : 0; }
+  // Reagents: spells of 6th to 8th level use up one Spellsalt, 9th level one Starglass Shard. Rituals list their own.
+  function spellNeeds(name, lv) {
+    var rt = (RULES.magic.rites || {})[name];
+    if (rt) return rt.reagents || {};
+    var o = {}; if (lv >= 6 && lv <= 8) o[RULES.magic.reagents.low] = 1; else if (lv === 9) o[RULES.magic.reagents.high] = 1; return o;
+  }
+  function itemHave(s, nm) { return (s.items || []).filter(function (o) { return String(o.name).toLowerCase() === nm.toLowerCase(); }).reduce(function (t, o) { return t + num(o.qty, 1); }, 0); }
+  function reagentGap(s, name, lv) { var need = spellNeeds(name, lv), out = []; Object.keys(need).forEach(function (k) { if (itemHave(s, k) < need[k]) out.push(need[k] + ' ' + k); }); return out; }
+  function reagentSpend(s, name, lv) {
+    var need = spellNeeds(name, lv);
+    Object.keys(need).forEach(function (k) {
+      var left = need[k];
+      s.items.forEach(function (o) { if (left > 0 && String(o.name).toLowerCase() === k.toLowerCase()) { var take = Math.min(left, num(o.qty, 1)); o.qty = num(o.qty, 1) - take; left -= take; } });
+      s.items = s.items.filter(function (o) { return num(o.qty, 1) > 0; });
+    });
+  }
   function rcMax(cls, level) { var c = RULES.magic.charges[cls]; return c && c[1] && num(level, 1) >= c[1] ? 1 : 0; }
   function learnableLevel(s) {
     var lvl = num(s.level, 1), top = 0;
@@ -4818,7 +4834,7 @@
           '<div class="act-table sp-table" role="table"><div class="act-th" role="row"><span></span><span>Name</span><span>Time</span><span>Range</span><span>Hit / DC</span><span>Effect</span></div>';
         lastLv = lv;
       }
-      var blocked = num(s.mana.cur, 0) < cost || (lv >= 6 && lv <= 8 && hmMax(s.cls, s.level) - num(s.charges.hm, 0) <= 0) || (lv === 9 && rcMax(s.cls, s.level) - num(s.charges.rc, 0) <= 0);
+      var blocked = num(s.mana.cur, 0) < cost || (lv >= 6 && lv <= 8 && hmMax(s.cls, s.level) - num(s.charges.hm, 0) <= 0) || (lv === 9 && rcMax(s.cls, s.level) - num(s.charges.rc, 0) <= 0) || reagentGap(s, sp.name, lv).length > 0;
       var tags = [cb.conc ? 'C' : '', sp.ritual || (spellByName(sp.name) || {}).ritual ? 'R' : ''].filter(Boolean);
       html += '<div class="act-tr" role="row"><span class="cast">' + (edit ? '<button type="button" class="btn small danger" data-act="rm" data-list="spells" data-i="' + o.i + '" aria-label="Remove ' + esc(sp.name) + '">✕</button>'
           : can ? '<button type="button" class="btn small' + (lv > 0 ? ' primary' : '') + '" data-act="cast" data-i="' + o.i + '"' + (blocked ? ' disabled' : '') + '>' + (lv > 0 ? 'Cast' : 'At will') + '</button>' : '') + '</span>' +
@@ -4885,8 +4901,10 @@
     if (!sp) return;
     var cost = spellCost(sp), lv = sp.level != null && sp.level !== '' ? num(sp.level, 0) : 0;
     if (num(s.mana.cur, 0) < cost) return toast('Not enough mana.');
+    var gap = reagentGap(s, sp.name, lv); if (gap.length) return toast('You need ' + gap.join(' and ') + ' in your inventory.');
     if (lv >= 6 && lv <= 8) { if (hmMax(s.cls, s.level) - num(s.charges.hm, 0) <= 0) return toast('No High Magic Charges left. They come back on a long rest.'); s.charges.hm = num(s.charges.hm, 0) + 1; }
     if (lv === 9) { if (rcMax(s.cls, s.level) - num(s.charges.rc, 0) <= 0) return toast('Your Reality Channel is spent until your next long rest.'); s.charges.rc = num(s.charges.rc, 0) + 1; }
+    reagentSpend(s, sp.name, lv);
     s.mana.cur = num(s.mana.cur, 0) - cost;
     toast('Cast ' + sp.name + (cost ? ' (−' + cost + ' mana)' : ''));
     render(); saveCharSoon(c);
@@ -12915,15 +12933,20 @@
     return { src: 'none' };
   }
   var ORDN = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
-  function spellCostLine(lv) {
+  function spellCostLine(lv, name) {
     lv = num(lv, 0);
     if (!lv) return 'Cantrip: free to cast.';
-    return 'Costs ' + RULES.magic.manaCost[lv] + ' mana' + (lv >= 6 && lv <= 8 ? ' and a High Magic Charge' : lv === 9 ? ' and a Reality Channel (once a day)' : '') + '.';
+    var need = spellNeeds(name, lv), rg = Object.keys(need).map(function (k) { return need[k] > 1 ? need[k] + ' ' + k + 's' : 'a ' + k; });
+    return 'Costs ' + RULES.magic.manaCost[lv] + ' mana' + (lv >= 6 && lv <= 8 ? ', a High Magic Charge' : lv === 9 ? ', a Reality Channel (once a day)' : '') + (rg.length ? ' and ' + rg.join(' and ') + ' (used up)' : '') + '.';
+  }
+  function riteHtml(name) {
+    var rt = (RULES.magic.rites || {})[name];
+    return rt ? '<p><b>Ritual only.</b> This is planned magic, not a cast on the whim. It takes ' + esc(rt.time) + ' and a prepared place. Ingredients: ' + esc(rt.text) + '</p>' : '';
   }
   function spellMoreLine(lv, more) {
     var steps = [];
     for (var l = num(lv, 0) + 1; l <= 9; l++) steps.push(ORDN[l] + ' ' + RULES.magic.manaCost[l]);
-    return 'Spending More Mana. You can cast this as a higher-level spell by paying that level’s cost (' + steps.join(', ') + '). 6th to 8th level also needs a High Magic Charge, 9th a Reality Channel. ' + more;
+    return 'Spending More Mana. You can cast this as a higher-level spell by paying that level’s cost (' + steps.join(', ') + '). 6th to 8th level also needs a High Magic Charge and a Spellsalt, 9th a Reality Channel and a Starglass Shard. ' + more;
   }
   function spellParas(t) {
     return String(t || '').split(/\n\n+/).map(function (p) {
@@ -12949,7 +12972,7 @@
     } else {
       var bits = [['Casting time', t.casting_time], ['Range', t.range], ['Components', t.components], ['Duration', t.duration]].filter(function (x) { return x[1]; });
       body = (bits.length ? '<dl class="sp-facts">' + bits.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
-        '<p class="sp-cost">' + esc(spellCostLine(lv)) + '</p>' + spellParas(t.description) +
+        '<p class="sp-cost">' + esc(spellCostLine(lv, sp.name)) + '</p>' + riteHtml(sp.name) + spellParas(t.description) +
         (t.src === 'notes' && t.more && lv < 9 ? spellParas(spellMoreLine(lv, t.more)) : '') +
         (t.src === 'notes' ? '<p class="note sub-sum">' + esc(t.idea ? 'The idea of the spell, not the book’s numbers. Check the book, or ask the DM.' : SUMMARY_NOTE) + '</p>' : t.src === 'srd' ? '<p class="note sub-sum">From the free SRD 5.2.1 (CC-BY-4.0), spell slots rewritten as mana.</p>' : '');
     }
