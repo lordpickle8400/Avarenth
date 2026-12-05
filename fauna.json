@@ -34,7 +34,7 @@
    "name": "Ghostcap",
    "kind": "Fungus",
    "reagent": "Ghostcap Mushroom",
-   "where": "Cemeteries, barrows, battlefields and the dark floors of old forests. Mooncap tend beds of them.",
+   "where": "Cemeteries, barrows, battlefields and the dark floors of old forests. Mooncaps tend beds of them.",
    "look": "A pale, faintly glowing cap on a slim stalk. It is only visible at dusk or in the dark and fades to nothing by day.",
    "use": "Used in Necromancy, Illusion and Divination work. A tincture lets a person see ghosts for a minute, and cooks have been known to poison guests with the wrong one.",
    "gather": "DC 10 Nature check, 10 minutes, at dusk or in the dark. Wild ones are rare; tended beds yield more.",
