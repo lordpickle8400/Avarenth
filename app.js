@@ -1338,32 +1338,32 @@
   function manaDiceText(cls) { var d = (RULES.magic.manaDice || {})[cls]; return d ? d[0] + 'd' + d[1] + (d[2] ? '+' + d[2] : '') : ''; }
   function manaMax(s) { var a = null; classLevels(s).forEach(function (c) { var m = autoMana(c.cls, c.level, c.rolls); if (m !== null) a = (a || 0) + m; }); return (s.mana.override || a === null) ? num(s.mana.max, 0) : a; }
   function hmMax(cls, level) { var c = RULES.magic.charges[cls]; return c ? c[0].filter(function (l) { return num(level, 1) >= l; }).length : 0; }
-  // Reagents: spells of 6th to 8th level use up one Spellsalt, 9th level one Starglass Shard. Rituals list their own.
+  // Reagents: every spell of 6th level and up uses up one Spellsalt (the binder) and one reagent that carries its school.
+  // A rite lists its own fixed reagents. Each need is { any: [names that will do], n: how many, label }.
   function spellNeeds(name, lv) {
-    var M = RULES.magic, rt = (M.rites || {})[name];
-    if (rt) return rt.reagents || {};
-    var o = {}; if (lv < 6 || lv > 9) return o;
-    var sch = (spellByName(name) || {}).school, hi = lv === 9, k = M.reagentSpell[name] || (M.reagentSchool[sch] || {})[hi ? 'high' : 'low'] || (hi ? M.reagents.high : M.reagents.low);
-    o[k] = 1; return o;
-  }
-  // The plain Spellsalt (6th to 8th level) or Starglass Shard (9th) can stand in for a school's own reagent.
-  var HIGH_SPECIAL = ["Death's Silver Coin", 'Dusk Sand', 'Phoenix Feather'];
-  function reagentStand(k) { var M = RULES.magic, hi = HIGH_SPECIAL.indexOf(k) >= 0; Object.keys(M.reagentSchool).forEach(function (sc) { if (M.reagentSchool[sc].high === k) hi = true; }); return k === M.reagents.low || k === M.reagents.high ? '' : (hi ? M.reagents.high : M.reagents.low); }
-  function itemHave(s, nm) { return (s.items || []).filter(function (o) { return String(o.name).toLowerCase() === nm.toLowerCase(); }).reduce(function (t, o) { return t + num(o.qty, 1); }, 0); }
-  function reagentGap(s, name, lv) {
-    var need = spellNeeds(name, lv), out = [];
-    Object.keys(need).forEach(function (k) { var st = reagentStand(k); if (itemHave(s, k) + (st ? itemHave(s, st) : 0) < need[k]) out.push(need[k] + ' ' + k + (st ? ' (or ' + st + ')' : '')); });
+    var M = RULES.magic, rt = (M.rites || {})[name], out = [];
+    if (rt) { Object.keys(rt.reagents || {}).forEach(function (k) { out.push({ any: [k], n: rt.reagents[k], label: k }); }); return out; }
+    if (lv < 6 || lv > 9) return out;
+    var sch = (spellByName(name) || {}).school, hi = lv === 9, list = [];
+    if (M.reagentMarquee[name]) list.push(M.reagentMarquee[name]);
+    Object.keys(M.reagentList).forEach(function (r) { var d = M.reagentList[r]; if ((!sch || d.schools.indexOf(sch) >= 0) && (!hi || d.tier === 'high')) list.push(r); });
+    list.sort(function (a, b) { return (M.reagentList[a] && M.reagentList[a].tier === 'high' ? 1 : 0) - (M.reagentList[b] && M.reagentList[b].tier === 'high' ? 1 : 0); });
+    if (hi) list.push(M.universal);
+    out.push({ any: [M.binder], n: 1, label: M.binder });
+    out.push({ any: list, n: 1, label: (sch ? sch + ' reagent' : 'reagent') });
     return out;
   }
+  function itemHave(s, nm) { return (s.items || []).filter(function (o) { return String(o.name).toLowerCase() === nm.toLowerCase(); }).reduce(function (t, o) { return t + num(o.qty, 1); }, 0); }
+  function needHave(s, nd) { return nd.any.reduce(function (t, k) { return t + itemHave(s, k); }, 0); }
+  function reagentGap(s, name, lv) {
+    return spellNeeds(name, lv).filter(function (nd) { return needHave(s, nd) < nd.n; }).map(function (nd) { return nd.any.length > 1 ? 'a ' + nd.label + ' (' + nd.any.join(', ') + ')' : nd.n + ' ' + nd.any[0]; });
+  }
   function reagentSpend(s, name, lv) {
-    var need = spellNeeds(name, lv);
-    Object.keys(need).forEach(function (k) {
-      var left = need[k];
-      [k, reagentStand(k)].filter(Boolean).forEach(function (nm) {
-        s.items.forEach(function (o) { if (left > 0 && String(o.name).toLowerCase() === nm.toLowerCase()) { var take = Math.min(left, num(o.qty, 1)); o.qty = num(o.qty, 1) - take; left -= take; } });
-      });
-      s.items = s.items.filter(function (o) { return num(o.qty, 1) > 0; });
+    spellNeeds(name, lv).forEach(function (nd) {
+      var left = nd.n;
+      nd.any.forEach(function (nm) { s.items.forEach(function (o) { if (left > 0 && String(o.name).toLowerCase() === nm.toLowerCase()) { var take = Math.min(left, num(o.qty, 1)); o.qty = num(o.qty, 1) - take; left -= take; } }); });
     });
+    s.items = s.items.filter(function (o) { return num(o.qty, 1) > 0; });
   }
   function rcMax(cls, level) { var c = RULES.magic.charges[cls]; return c && c[1] && num(level, 1) >= c[1] ? 1 : 0; }
   function learnableLevel(s) {
@@ -12947,7 +12947,7 @@
   function spellCostLine(lv, name) {
     lv = num(lv, 0);
     if (!lv) return 'Cantrip: free to cast.';
-    var need = spellNeeds(name, lv), rg = Object.keys(need).map(function (k) { return need[k] > 1 ? need[k] + ' ' + k + 's' : 'a ' + k; });
+    var rg = spellNeeds(name, lv).map(function (nd) { return nd.any.length > 1 ? 'a ' + nd.label + ' (' + nd.any.join(' or ') + ')' : (nd.n > 1 ? nd.n + ' ' + nd.any[0] : 'a ' + nd.any[0]); });
     return 'Costs ' + RULES.magic.manaCost[lv] + ' mana' + (lv >= 6 && lv <= 8 ? ', a High Magic Charge' : lv === 9 ? ', a Reality Channel (once a day)' : '') + (rg.length ? ' and ' + rg.join(' and ') + ' (used up)' : '') + '.';
   }
   function riteHtml(name) {
@@ -12957,7 +12957,7 @@
   function spellMoreLine(lv, more) {
     var steps = [];
     for (var l = num(lv, 0) + 1; l <= 9; l++) steps.push(ORDN[l] + ' ' + RULES.magic.manaCost[l]);
-    return 'Spending More Mana. You can cast this as a higher-level spell by paying that level’s cost (' + steps.join(', ') + '). 6th to 8th level also needs a High Magic Charge and a reagent (Spellsalt or the spell’s own), 9th a Reality Channel and a Starglass Shard or its own. ' + more;
+    return 'Spending More Mana. You can cast this as a higher-level spell by paying that level’s cost (' + steps.join(', ') + '). 6th to 8th level also needs a High Magic Charge, 9th a Reality Channel, and both need a Spellsalt and a reagent for the spell’s school. ' + more;
   }
   function spellParas(t) {
     return String(t || '').split(/\n\n+/).map(function (p) {
