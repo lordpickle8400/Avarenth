@@ -44,7 +44,7 @@
     'Arcane focus: staff|fo|5|2|magic', 'Arcane focus: wand|fo|10|2|magic', 'Druidic focus: sprig of mistletoe|fo|1|1|magic', 'Druidic focus: yew wand|fo|10|1|magic',
     // Spell reagents. Common ones are on shop shelves; the rare ones are tagged "rare" and kept back for good customers.
     'Spellsalt|rg|5|1|magic', 'Brimstone Bloom|rg|8|1|magic,survival', 'Ghostcap Mushroom|rg|12|1|magic,survival', 'Grave Lotus Petal|rg|20|2|magic', 'Glowfly Gland|rg|15|1|magic',
-    'Rift-Moth Wing|rg|40|2|magic', 'Siren Pearl|rg|60|2|magic', 'Mirrorglass Dust|rg|50|3|magic', 'Ironbark Sap|rg|80|3|magic,luxury',
+    'Rift-Moth Wing|rg|40|2|magic', 'Siren Pearl|rg|60|2|magic', 'Mirrorglass Dust|rg|30|2|magic', 'Ironbark Sap|rg|80|3|magic,luxury',
     'Fallen Star Core|rg|1500|3|magic,rare', 'Thread of Spun Dream|rg|1200|3|magic,rare', 'Chimera\'s Heart|rg|900|3|magic,rare', 'Wyrm-Scale Flake|rg|1000|3|magic,rare',
     'Bottled Thunderhead|rg|1100|3|magic,rare', 'Blood-Amber|rg|800|3|magic,rare', 'Kraken Ink-Sac|rg|900|3|magic,rare', 'Banshee\'s Veil|rg|1000|3|magic,rare', 'Basilisk Eye|rg|850|3|magic,rare',
     // Holy

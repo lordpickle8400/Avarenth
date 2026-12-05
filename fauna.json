@@ -44,11 +44,11 @@
    "name": "Mirrorglass",
    "kind": "Mineral",
    "reagent": "Mirrorglass Dust",
-   "where": "Only a handful of old shards remain, kept in vaults and by collectors. Sold as dust by those who know where to look.",
+   "where": "Riverbeds, cave roofs, and ground a lightning bolt has fused. Bought as dust from any magic shop or alchemist.",
    "look": "A silver-black glass that shows a reflection a heartbeat late, or a little wrong. Held to the light, it shows places that are not in the room.",
    "use": "Ground to dust for Illusion, Divination and Abjuration work.",
-   "lore": "The world has a twin, a copy where everything is the same but not yet, and the two are held apart by a skin thinner than breath. The gods cross it freely and leave no mark. Great things that are not gods cannot, and when one tries, the skin tears. The torn edges harden into black glass, and every shard is a piece of that skin. That is why it shows a reflection a heartbeat late, or a little wrong. It is not showing the room. It is showing the room on the other side.",
-   "gather": "Not found, only bought or inherited. Buyers do well to ask where a shard has been.",
+   "lore": "The world has a twin, a copy where everything is the same but not yet, and the two are held apart by a skin thinner than breath. The gods cross it freely and leave no mark. Great things that are not gods cannot, and when one tries, the skin tears. The torn edges harden into black glass, and every shard is a piece of that skin. That is why it shows a reflection a heartbeat late, or a little wrong. It is not showing the room. It is showing the room on the other side. Small tears happen all the time, in every land, so slivers of it turn up in riverbeds, cave roofs and the glassy ash of lightning-struck ground. Only the great shards are rare. The dust is everywhere, if you know what to look for.",
+   "gather": "DC 12 Investigation or Nature check, 10 minutes, in a cave or dry riverbed. Great shards are another matter and only turn up in collectors' hands.",
    "danger": "Staring into a shard for more than a minute shows the viewer one true thing they did not want to know. DM's call. Treat as a DC 13 Wisdom save or Frightened."
   },
   {
