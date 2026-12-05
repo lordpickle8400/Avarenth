@@ -1474,7 +1474,7 @@
   }
 
   /* ---------- Character builder ---------- */
-  var BUILD_STEPS = ['Name', 'Class', 'Species', 'Background', 'Abilities', 'Skills', 'Spells', 'Equipment', 'Details', 'Review'];
+  var BUILD_STEPS = ['Name', 'Class', 'Species', 'Background', 'Abilities', 'Skills', 'Proficiencies', 'Spells', 'Equipment', 'Details', 'Review'];
   function buildSteps(b) {
     var out = BUILD_STEPS.slice(), at = 2;
     if (devotionLabel(b.cls)) { out.splice(at, 0, devotionLabel(b.cls)); at++; }
@@ -1483,7 +1483,7 @@
   }
   function buildTarget(b) { var c = b.campaign ? campaignById(b.campaign) : null; return c ? Math.max(1, Math.min(20, num(c.start_level, 1))) : 0; }
   function newBuild() {
-    return { choices: {}, asi: {}, manaRolls: {}, multi: [], details: {}, step: 0, level: Math.max(1, num(((myCampaigns()[0] || {}).start_level), 1)), patron: '', sub: '', oath: '', drawbacks: '', name: '', campaign: (myCampaigns()[0] || {}).id || '', cls: '', species: '', lineage: '', lskill: '', bg: '', method: 'roll', assign: {}, rolls: [], pb: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }, manual: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, plus2: '', plus1: '', skills: [], extra: [], spells: [], buy: [], shopQ: '', shopCat: 'Gear' };
+    return { profs: {}, choices: {}, asi: {}, manaRolls: {}, multi: [], details: {}, step: 0, level: Math.max(1, num(((myCampaigns()[0] || {}).start_level), 1)), patron: '', sub: '', oath: '', drawbacks: '', name: '', campaign: (myCampaigns()[0] || {}).id || '', cls: '', species: '', lineage: '', lskill: '', bg: '', method: 'roll', assign: {}, rolls: [], pb: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }, manual: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, plus2: '', plus1: '', skills: [], extra: [], spells: [], buy: [], shopQ: '', shopCat: 'Gear' };
   }
   function buildBase(b) {
     var out = {};
@@ -1504,7 +1504,65 @@
     return out;
   }
   function buildFixedSkills(b) { var sp = spData(b.species, b.lineage) || {}; return uniq((RULES.backgrounds[b.bg] || []).concat(sp.skill ? [sp.skill] : [], sp.skillExtra ? [sp.skillExtra] : [], sp.skillPick && b.lskill && sp.skillPick.indexOf(b.lskill) >= 0 ? [b.lskill] : [])); }
-  function buildSpellNeeds(b) { var p = RULES.magic.startPicks[casterKind(b.cls)] || [0, 0]; return { cantrips: p[0], first: p[1] }; }
+  function buildSpellNeeds(b) { var p = RULES.magic.startPicks[casterKind(b.cls)] || [0, 0], od = ((b.choices || {})['cp-order'] || [])[0]; return { cantrips: p[0] + (od === 'Thaumaturge' || od === 'Magician' ? 1 : 0), first: p[1] }; }
+
+  // Proficiency picks: languages, tool kinds, instruments, weapons and feat sub-picks. Stored in b.profs[slotId].
+  var KITS = ['Disguise Kit', 'Forgery Kit', 'Herbalism Kit', "Navigator's Tools", "Poisoner's Kit", "Thieves' Tools"];
+  var DAMAGE_PICKS = ['Acid', 'Cold', 'Fire', 'Lightning', 'Thunder'];
+  function buildFeatNames(b) {
+    var out = [];
+    if (b.ofeat) { var of = srdFeat(b.ofeat); if (of) out.push(of.name); }
+    buildViews(b).forEach(function (v) { buildAsiLevels(v).forEach(function (l) {
+      var x = (v.asi || {})[l] || {}; if (x.mode !== 'feat') return;
+      var fp = x.pick ? srdFeat(x.pick) : null; if (fp) out.push(fp.name);
+    }); });
+    return out;
+  }
+  function buildProfSlots(b) {
+    var out = [], spc = spData(b.species, b.lineage) || {}, sbg = SRD && b.bg ? SRD.backgrounds[b.bg] : null;
+    var skillOpts = SKILLS.map(function (k) { return k[0]; });
+    if (b.species && !spc.langs) [1, 2].forEach(function (i) { out.push({ id: 'sp-lang' + i, label: 'Species language ' + i, kind: 'lang', opts: LANGUAGES }); });
+    if (b.species === 'Hobgoblin' && GEAR) out.push({ id: 'sp-weapon', label: 'Martial weapon (species)', kind: 'weapon', opts: GEAR.weapons.filter(function (w) { return /^Martial/.test(w.cat); }).map(function (w) { return w.name; }) });
+    var tools = [];
+    if (sbg && sbg.tool) tools.push(['bg-tool', sbg.tool]);
+    if (b.trade && sbg && sbg.trades) { var tr = sbg.trades.filter(function (t) { return t.name === b.trade; })[0]; if (tr && tr.tool) tools.push(['bg-trade', tr.tool]); }
+    tools.forEach(function (t) {
+      var m = /Gaming Set/.test(t[1]) ? GAMING_SETS : /Musical Instrument/.test(t[1]) ? INSTRUMENTS : /Artisan/.test(t[1]) ? ARTISAN_TOOLS : null;
+      if (m) out.push({ id: t[0], label: 'Background tool', kind: 'tool', opts: m });
+    });
+    var count = {};
+    buildFeatNames(b).forEach(function (f) {
+      var n = (count[f] = (count[f] || 0) + 1), id = f + '#' + n;
+      var add = function (suffix, label, kind, opts) { out.push({ id: id + suffix, label: f + ': ' + label, kind: kind, opts: opts }); };
+      if (f === 'Skilled') [1, 2, 3].forEach(function (i) { add(':' + i, 'proficiency ' + i, 'any', skillOpts.concat(ARTISAN_TOOLS, GAMING_SETS, INSTRUMENTS, KITS)); });
+      else if (f === "Artisan's Hand" || f === 'Cogwright Initiate') add(':t', 'artisan tools', 'tool', ARTISAN_TOOLS);
+      else if (f === 'Lyric Heart') add(':t', 'instrument', 'tool', INSTRUMENTS);
+      else if (f === 'Savant') [1, 2].forEach(function (i) { add(':' + i, 'skill ' + i, 'skill', ['Arcana', 'History', 'Nature', 'Religion']); });
+      else if (f === 'Polyglot') [1, 2].forEach(function (i) { add(':' + i, 'language ' + i, 'lang', LANGUAGES); });
+      else if (f === 'Attuned Casting') add(':d', 'resistance', 'note', DAMAGE_PICKS);
+      else if (f === 'Magic Initiate') add(':l', 'spell list', 'note', ['Cleric', 'Druid', 'Wizard']);
+    });
+    return out;
+  }
+  // What a slot may still offer: not already taken by another slot of the same kind, nor a skill the character already has.
+  function buildProfOpts(b, slot) {
+    var taken = {}, fixed = buildFixedSkills(b).concat(b.skills || []);
+    buildProfSlots(b).forEach(function (o) { var v = profVal(b, o); if (v && o.id !== slot.id) taken[v] = 1; });
+    var open = slot.opts.filter(function (x) { return !taken[x] && !((slot.kind === 'skill' || slot.kind === 'any') && fixed.indexOf(x) >= 0); });
+    return open.length ? open : slot.opts.filter(function (x) { return !taken[x]; });   // every skill already known: let them pick any (the DM can swap it)
+  }
+  function profVal(b, o) { var v = (b.profs || {})[o.id]; return v && o.opts.indexOf(v) >= 0 ? v : ''; }
+  function buildProfsLeft(b) { return buildProfSlots(b).filter(function (o) { return !profVal(b, o); }).length; }
+  function buildProfsHtml(b) {
+    var slots = buildProfSlots(b), spc = spData(b.species, b.lineage) || {};
+    if (!slots.length) return '<p class="guide">Nothing to pick here: your species, background and feats give you fixed proficiencies. Tap Next.</p>';
+    return '<p class="guide">Pick the languages, tools and other proficiencies your species, background and feats let you choose. You always speak Common' + (spc.langs ? '; your species fixes the rest (' + esc(spc.langs) + ')' : '') + '.</p>' +
+      '<div class="group-box">' + slots.map(function (o, i) {
+        var cur = profVal(b, o);
+        return '<label class="field"><span>' + esc(o.label) + '</span><select class="input" data-bprof="' + esc(o.id) + '" aria-label="' + esc(o.label) + '"><option value="">Choose…</option>' +
+          buildProfOpts(b, o).map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>';
+      }).join('') + '</div>';
+  }
   function buildStepError(b) {
     switch (buildSteps(b)[b.step]) {
       case 'Deity': case 'Patron':
@@ -1534,6 +1592,7 @@
       case 'Skills':
         var cd = RULES.classes[b.cls], need = cd.skills.n + ((RULES.species[b.species] || {}).extraSkill || 0);
         return b.skills.length === need ? '' : 'Pick ' + need + ' skills (' + b.skills.length + ' chosen).';
+      case 'Proficiencies': var pl = buildProfsLeft(b); return pl ? 'Choose ' + pl + ' more proficienc' + (pl > 1 ? 'ies' : 'y') + '.' : '';
       case 'Spells':
         var n = buildSpellNeeds(b), have = buildSpellCounts(b);
         return have.cantrips <= n.cantrips && have.first <= n.first ? '' : 'Too many spells picked.';
@@ -1880,6 +1939,8 @@
           var on = b.skills.indexOf(k) >= 0;
           return '<button type="button" class="chip pick" data-act="bd-skill" data-val="' + esc(k) + '" aria-pressed="' + on + '">' + esc(k) + '</button>';
         }).join('') + '</div>';
+    } else if (step === 'Proficiencies') {
+      html += buildProfsHtml(b);
     } else if (step === 'Spells') {
       html += buildSpellsHtml(b);
     } else if (step === 'Equipment') {
@@ -2017,6 +2078,20 @@
     s.mana.max = s.mana.cur = manaMax(s) || 0;
     cd.saves.forEach(function (k) { s.saves[k] = true; });
     buildFixedSkills(b).concat(b.skills).forEach(function (k) { s.skills[k] = 1; });
+    buildViews(b).forEach(function (v) { ['cp-expert', 'cp-scholar'].forEach(function (id) { ((v.choices || {})[id] || []).forEach(function (k) { if (s.skills[k]) s.skills[k] = 2; }); }); });
+    var pv = b.profs || {}, pLang = [], pTool = [], pNote = [];
+    buildProfSlots(b).forEach(function (o) {
+      var v = profVal(b, o); if (!v) return;
+      if (o.kind === 'lang') pLang.push(v);
+      else if (o.kind === 'tool') pTool.push(v);
+      else if (o.kind === 'weapon') pNote.push('Martial weapon proficiency: ' + v);
+      else if (o.kind === 'skill') s.skills[v] = s.skills[v] || 1;
+      else if (o.kind === 'any') { if (SKILLS.some(function (k) { return k[0] === v; })) s.skills[v] = s.skills[v] || 1; else pTool.push(v); }
+      else pNote.push(o.label + ' — ' + v);
+    });
+    if (pLang.length) s.langs = (s.langs ? s.langs + ', ' : 'Common, ') + pLang.join(', ');
+    if (pTool.length) s.profTools = pTool.join(', ');
+    if (pNote.length) s.features.push({ name: 'Proficiency picks', text: pNote.join('; ') + '.' });
     s.spells = b.spells.map(function (n) { var sp = spellByName(n); return { name: n, level: sp ? sp.level : 0, school: sp ? sp.school : '', source: 'Class' }; });
     s.picks = 0;
     bviews.forEach(function (v) {
@@ -2569,7 +2644,7 @@
   }
   function csProfsHtml(s, cd, sp0) {
     var bg = SRD && s.background ? SRD.backgrounds[s.background] : null;
-    var rows = [['Armor', cd ? cd.armor : ''], ['Weapons', cd ? cd.weapons : ''], ['Tools', [cd && cd.tools, bg && bg.tool].filter(Boolean).join(', ')], ['Languages', s.langs || 'Common, and any others your DM allows']];
+    var rows = [['Armor', cd ? cd.armor : ''], ['Weapons', cd ? cd.weapons : ''], ['Tools', [cd && cd.tools, bg && bg.tool, s.profTools].filter(Boolean).join(', ')], ['Languages', s.langs || 'Common, and any others your DM allows']];
     return '<section class="cs-box"><h2 class="cs-h">Proficiencies &amp; training</h2>' + rows.map(function (r) { return '<div class="cs-prof"><span class="k">' + r[0] + '</span><span>' + esc(r[1] || 'None') + '</span></div>'; }).join('') + '</section>';
   }
   function csSkillsHtml(s, abil, pb, can) {
@@ -11649,6 +11724,7 @@
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-dp')) dayPromptInput(t); });
   document.addEventListener('change', function (e) {
     var t = e.target;
+    if (t.hasAttribute && t.hasAttribute('data-bprof')) { ui.build.profs = ui.build.profs || {}; ui.build.profs[t.getAttribute('data-bprof')] = t.value; return render(); }
     if (t.hasAttribute && t.hasAttribute('data-pet')) {
       var pc = currentChar(), pp = pc && (pc.sheet.pets || [])[num(t.getAttribute('data-pet'), -1)]; if (!pp) return;
       var pk = t.getAttribute('data-pfield'); pp[pk] = pk === 'max' ? Math.max(0, num(t.value, 0)) : t.value.trim();
@@ -12869,17 +12945,41 @@
 
   // Our own short summaries of the subclasses in the paid books (not the book text).
   // Pick slots: a subclass can list choices (Plays, runes, a companion) with how many you hold at each level.
+  var LANGUAGES = ['Common Sign Language', 'Draconic', 'Dwarvish', 'Elvish', 'Giant', 'Gnomish', 'Goblin', 'Halfling', 'Orc', 'Abyssal', 'Celestial', 'Deep Speech', 'Druidic', 'Infernal', 'Primordial', 'Sylvan', 'Undercommon'];
+  var INSTRUMENTS = ['Bagpipes', 'Drum', 'Dulcimer', 'Flute', 'Horn', 'Lute', 'Lyre', 'Pan Flute', 'Shawm', 'Viol'];
+  var ARTISAN_TOOLS = ["Alchemist's Supplies", "Brewer's Supplies", "Calligrapher's Supplies", "Carpenter's Tools", "Cartographer's Tools", "Cobbler's Tools", "Cook's Utensils", "Glassblower's Tools", "Jeweler's Tools", "Leatherworker's Tools", "Mason's Tools", "Painter's Supplies", "Potter's Tools", "Smith's Tools", "Tinker's Tools", "Weaver's Tools", "Woodcarver's Tools"];
+  var GAMING_SETS = ['Dice Set', 'Dragonchess Set', 'Playing Card Set', 'Three-Dragon Ante Set'];
   var CLASS_PICK_CACHE = {};
   function optText(o) { return (o.text || []).filter(function (b) { return b[0] === 'p'; }).map(function (b) { return String(b[1]).replace(/_/g, ''); }).join(' '); }
   // Choices every class makes at set levels (Fighting Style, Expertise, Metamagic, Invocations), shown with the same pickers as a subclass's.
   function classPickDefs(cls) {
     if (!SRD || !cls) return [];
     if (CLASS_PICK_CACHE[cls]) return CLASS_PICK_CACHE[cls];
-    var out = [], fs = ({ Fighter: { 1: 1 }, Paladin: { 2: 1 }, Ranger: { 2: 1 } })[cls], ex = ({ Rogue: { 1: 2, 6: 2 }, Bard: { 2: 2, 9: 2 }, Ranger: { 9: 2 } })[cls];
+    var out = [], fs = ({ Fighter: { 1: 1 }, Paladin: { 2: 1 }, Ranger: { 2: 1 } })[cls], ex = ({ Rogue: { 1: 2, 6: 2 }, Bard: { 2: 2, 9: 2 }, Ranger: { 2: 1, 9: 2 } })[cls];
     if (fs) out.push({ id: 'cp-style', label: 'Fighting Style', one: 'Fighting Style', cls: true, grants: fs, options: SRD.feats.filter(function (f) { return f.category === 'Fighting Style'; }).map(function (f) { return [f.name, srdFirst(f.text)]; }) });
     if (ex) out.push({ id: 'cp-expert', label: 'Expertise', one: 'Expertise skill', cls: true, grants: ex, options: SKILLS.map(function (k) { return [k[0], 'Double your proficiency bonus on this skill. You must already be proficient in it.']; }) });
     if (cls === 'Sorcerer' && SRD.options.Metamagic) out.push({ id: 'cp-meta', label: 'Metamagic', one: 'Metamagic option', cls: true, grants: { 2: 2, 10: 2, 17: 2 }, options: SRD.options.Metamagic.map(function (o) { return [o.name, optText(o)]; }) });
     if (cls === 'Warlock' && SRD.options['Eldritch Invocation']) out.push({ id: 'cp-invoc', label: 'Eldritch Invocations', one: 'Invocation', cls: true, grants: { 1: 1, 2: 2, 5: 1, 7: 1, 9: 1, 12: 1, 15: 1, 18: 1 }, options: SRD.options['Eldritch Invocation'].map(function (o) { return [o.name, optText(o)]; }) });
+    var wm = ({ Barbarian: { 1: 2, 4: 1, 10: 1 }, Fighter: { 1: 3, 4: 1, 10: 1, 16: 1 }, Paladin: { 1: 2 }, Ranger: { 1: 2 }, Rogue: { 1: 2 } })[cls];
+    if (wm && !GEAR) return out;   // the weapon list isn't loaded yet; don't cache a half-built list
+    if (wm) {
+      var wopts = GEAR.weapons.filter(function (w) {
+        var melee = /Melee/.test(w.cat), simple = /Simple/.test(w.cat);
+        if (cls === 'Barbarian') return melee;
+        if (cls === 'Rogue') return simple || (w.props || []).some(function (p) { return p === 'Finesse' || p === 'Light'; });
+        return true;
+      }).map(function (w) { return [w.name, w.mastery + '. ' + (GEAR.mastery[w.mastery] || '') + ' (' + w.cat + ', ' + w.dmg + ' ' + String(w.type || '').toLowerCase() + ')']; });
+      out.push({ id: 'cp-weapon', label: 'Weapon Mastery', one: 'Weapon', cls: true, grants: wm, options: wopts });
+    }
+    var ord = SRD.classes[cls] && SRD.classes[cls].filter(function (f) { return f[1] === 'Divine Order' || f[1] === 'Primal Order'; })[0];
+    if (cls === 'Cleric') out.push({ id: 'cp-order', label: 'Divine Order', one: 'Divine Order', cls: true, grants: { 1: 1 }, options: [['Protector', 'Trained for battle: you gain proficiency with Martial weapons and training with Heavy armor.'], ['Thaumaturge', 'You know one extra Cleric cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks.']] });
+    if (cls === 'Druid') out.push({ id: 'cp-order', label: 'Primal Order', one: 'Primal Order', cls: true, grants: { 1: 1 }, options: [['Magician', 'You know one extra Druid cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks.'], ['Warden', 'Trained for battle: you gain proficiency with Martial weapons and training with Medium armor.']] });
+    if (cls === 'Wizard') out.push({ id: 'cp-scholar', label: 'Scholar', one: 'Scholar skill', cls: true, grants: { 2: 1 }, options: ['Arcana', 'History', 'Investigation', 'Medicine', 'Nature', 'Religion'].map(function (k) { return [k, 'You gain Expertise in this skill. You must already be proficient in it.']; }) });
+    var LANG_OPT = LANGUAGES.map(function (l) { return [l, 'You can speak, read and write ' + l + '.']; });
+    if (cls === 'Rogue') out.push({ id: 'cp-lang', label: 'Thieves’ Cant language', one: 'Language (you also know Thieves’ Cant)', cls: true, grants: { 1: 1 }, options: LANG_OPT });
+    if (cls === 'Ranger') out.push({ id: 'cp-lang', label: 'Deft Explorer languages', one: 'Language', cls: true, grants: { 2: 2 }, options: LANG_OPT });
+    if (cls === 'Bard') out.push({ id: 'cp-instr', label: 'Musical Instruments', one: 'Instrument', cls: true, grants: { 1: 3 }, options: INSTRUMENTS.map(function (i) { return [i, 'You are proficient with this instrument.']; }) });
+    if (cls === 'Cogwright') out.push({ id: 'cp-tool', label: 'Artisan’s tool', one: 'Artisan’s tool', cls: true, grants: { 1: 1 }, options: ARTISAN_TOOLS.filter(function (t) { return t !== "Tinker's Tools" && t !== "Smith's Tools"; }).map(function (i) { return [i, 'You are proficient with these tools, on top of tinker’s and smith’s tools.']; }) });
     return (CLASS_PICK_CACHE[cls] = out);
   }
   function choiceDefs(s) { var n = subNote(s.cls, s.subclass); return classPickDefs(s.cls).concat(n && n.choices ? n.choices : []); }
