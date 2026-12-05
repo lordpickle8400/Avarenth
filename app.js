@@ -1501,6 +1501,11 @@
       if (x.mode === 'one' && x.a) out[x.a] = Math.min(20, out[x.a] + 2);
       else if (x.mode === 'two' && x.a && x.b && x.a !== x.b) { out[x.a] = Math.min(20, out[x.a] + 1); out[x.b] = Math.min(20, out[x.b] + 1); }
     }); });
+    buildProfSlots(b).forEach(function (o) {
+      if (o.kind !== 'ab') return;
+      var nm = o.fixed ? o.opts[0] : profVal(b, o), ab = ABILITIES.filter(function (a) { return a[1] === nm; })[0], ft = srdFeat(o.label.split(':')[0]);
+      if (ab) out[ab[0]] = Math.min(ft && ft.category === 'Epic Boon' ? 30 : 20, out[ab[0]] + 1);
+    });
     return out;
   }
   function buildFixedSkills(b) { var sp = spData(b.species, b.lineage) || {}; return uniq((RULES.backgrounds[b.bg] || []).concat(sp.skill ? [sp.skill] : [], sp.skillExtra ? [sp.skillExtra] : [], sp.skillPick && b.lskill && sp.skillPick.indexOf(b.lskill) >= 0 ? [b.lskill] : [])); }
@@ -1534,30 +1539,48 @@
     buildFeatNames(b).forEach(function (f) {
       var n = (count[f] = (count[f] || 0) + 1), id = f + '#' + n;
       var add = function (suffix, label, kind, opts) { out.push({ id: id + suffix, label: f + ': ' + label, kind: kind, opts: opts }); };
+      var ft = srdFeat(f), ftx = ft ? JSON.stringify(ft.text) : '', am = /Increase (?:your )?([^.]*?) score by 1/.exec(ftx);
+      if (am) {
+        var abl = /one ability score|any ability/i.test(am[1]) ? ABILITIES.map(function (a) { return a[1]; }) : ABILITIES.map(function (a) { return a[1]; }).filter(function (n) { return am[1].indexOf(n) >= 0; });
+        if (abl.length > 1) add(':ab', '+1 ability', 'ab', abl);
+        else if (abl.length === 1) out.push({ id: id + ':ab', label: f + ': +1 ability', kind: 'ab', opts: abl, fixed: true });
+      }
+      var spl = function (list, lvl) { return (spells || []).filter(function (sp) { return sp.status === 'approved' && sp.level === lvl && (Array.isArray(list) ? list : [list]).some(function (c) { return (sp.classes || []).indexOf(c) >= 0; }); }).map(function (sp) { return sp.name; }); };
+      if (f === 'Magic Initiate') {
+        add(':l', 'spell list', 'note', ['Cleric', 'Druid', 'Wizard']);
+        var ml = profVal(b, { id: id + ':l', opts: ['Cleric', 'Druid', 'Wizard'] });
+        if (ml) { [1, 2].forEach(function (i) { add(':c' + i, 'cantrip ' + i, 'spell', spl(ml, 0)); }); add(':s', 'level 1 spell', 'spell', spl(ml, 1)); }
+        else out.push({ id: id + ':hold', label: f + ': pick the list first', kind: 'hold', opts: [] });
+        add(':a', 'casting ability', 'note', ['Intelligence', 'Wisdom', 'Charisma']);
+      }
+      else if (f === 'Hedge-Blessed') [1, 2].forEach(function (i) { add(':c' + i, 'cantrip ' + i, 'spell', spl(['Druid', 'Sorcerer'], 0)); });
+      else if (f === 'Greenwood Magic') add(':c', 'Druid cantrip', 'spell', spl('Druid', 0));
+      else if (f === 'Cogwright Initiate') { add(':c', 'Cogwright cantrip', 'spell', spl('Cogwright', 0)); add(':s', 'level 1 Cogwright spell', 'spell', spl('Cogwright', 1)); }
       if (f === 'Skilled') [1, 2, 3].forEach(function (i) { add(':' + i, 'proficiency ' + i, 'any', skillOpts.concat(ARTISAN_TOOLS, GAMING_SETS, INSTRUMENTS, KITS)); });
       else if (f === "Artisan's Hand" || f === 'Cogwright Initiate') add(':t', 'artisan tools', 'tool', ARTISAN_TOOLS);
       else if (f === 'Lyric Heart') add(':t', 'instrument', 'tool', INSTRUMENTS);
       else if (f === 'Savant') [1, 2].forEach(function (i) { add(':' + i, 'skill ' + i, 'skill', ['Arcana', 'History', 'Nature', 'Religion']); });
       else if (f === 'Polyglot') [1, 2].forEach(function (i) { add(':' + i, 'language ' + i, 'lang', LANGUAGES); });
       else if (f === 'Attuned Casting') add(':d', 'resistance', 'note', DAMAGE_PICKS);
-      else if (f === 'Magic Initiate') add(':l', 'spell list', 'note', ['Cleric', 'Druid', 'Wizard']);
     });
     return out;
   }
   // What a slot may still offer: not already taken by another slot of the same kind, nor a skill the character already has.
   function buildProfOpts(b, slot) {
     var taken = {}, fixed = buildFixedSkills(b).concat(b.skills || []);
-    buildProfSlots(b).forEach(function (o) { var v = profVal(b, o); if (v && o.id !== slot.id) taken[v] = 1; });
+    if (slot.kind !== 'ab' && slot.kind !== 'note') buildProfSlots(b).forEach(function (o) { var v = profVal(b, o); if (v && o.id !== slot.id && o.kind !== 'ab' && o.kind !== 'note') taken[v] = 1; });
     var open = slot.opts.filter(function (x) { return !taken[x] && !((slot.kind === 'skill' || slot.kind === 'any') && fixed.indexOf(x) >= 0); });
     return open.length ? open : slot.opts.filter(function (x) { return !taken[x]; });   // every skill already known: let them pick any (the DM can swap it)
   }
   function profVal(b, o) { var v = (b.profs || {})[o.id]; return v && o.opts.indexOf(v) >= 0 ? v : ''; }
-  function buildProfsLeft(b) { return buildProfSlots(b).filter(function (o) { return !profVal(b, o); }).length; }
+  function buildProfsLeft(b) { return buildProfSlots(b).filter(function (o) { return o.kind !== 'hold' && !o.fixed && !profVal(b, o); }).length; }
   function buildProfsHtml(b) {
     var slots = buildProfSlots(b), spc = spData(b.species, b.lineage) || {};
     if (!slots.length) return '<p class="guide">Nothing to pick here: your species, background and feats give you fixed proficiencies. Tap Next.</p>';
     return '<p class="guide">Pick the languages, tools and other proficiencies your species, background and feats let you choose. You always speak Common' + (spc.langs ? '; your species fixes the rest (' + esc(spc.langs) + ')' : '') + '.</p>' +
       '<div class="group-box">' + slots.map(function (o, i) {
+        if (o.kind === 'hold') return '<p class="note">' + esc(o.label) + '.</p>';
+        if (o.fixed) return '<p class="note">' + esc(o.label) + ': <b>' + esc(o.opts[0]) + '</b> (the only choice).</p>';
         var cur = profVal(b, o);
         return '<label class="field"><span>' + esc(o.label) + '</span><select class="input" data-bprof="' + esc(o.id) + '" aria-label="' + esc(o.label) + '"><option value="">Choose…</option>' +
           buildProfOpts(b, o).map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>';
@@ -2080,11 +2103,13 @@
     buildFixedSkills(b).concat(b.skills).forEach(function (k) { s.skills[k] = 1; });
     buildViews(b).forEach(function (v) { ((v.choices || {})['sp-lore'] || []).forEach(function (k) { if (!s.skills[k]) s.skills[k] = 1; }); });
     buildViews(b).forEach(function (v) { ['cp-expert', 'cp-scholar'].forEach(function (id) { ((v.choices || {})[id] || []).forEach(function (k) { if (s.skills[k]) s.skills[k] = 2; }); }); });
-    var pv = b.profs || {}, pLang = [], pTool = [], pNote = [];
+    var pv = b.profs || {}, pLang = [], pTool = [], pNote = [], pSpells = [];
     buildProfSlots(b).forEach(function (o) {
       var v = profVal(b, o); if (!v) return;
       if (o.kind === 'lang') pLang.push(v);
       else if (o.kind === 'tool') pTool.push(v);
+      else if (o.kind === 'spell') { var sp0 = spellByName(v); pSpells.push({ name: v, level: sp0 ? sp0.level : 0, school: sp0 ? sp0.school : '', source: o.label.split(':')[0] }); }
+      else if (o.kind === 'ab' || o.kind === 'hold') return;
       else if (o.kind === 'weapon') pNote.push('Martial weapon proficiency: ' + v);
       else if (o.kind === 'skill') s.skills[v] = s.skills[v] || 1;
       else if (o.kind === 'any') { if (SKILLS.some(function (k) { return k[0] === v; })) s.skills[v] = s.skills[v] || 1; else pTool.push(v); }
@@ -2094,6 +2119,7 @@
     if (pTool.length) s.profTools = pTool.join(', ');
     if (pNote.length) s.features.push({ name: 'Proficiency picks', text: pNote.join('; ') + '.' });
     s.spells = b.spells.map(function (n) { var sp = spellByName(n); return { name: n, level: sp ? sp.level : 0, school: sp ? sp.school : '', source: 'Class' }; });
+    pSpells.forEach(function (x) { if (!s.spells.some(function (y) { return y.name === x.name; })) s.spells.push(x); });
     s.picks = 0;
     bviews.forEach(function (v) {
       buildAsiLevels(v).forEach(function (l) {
