@@ -445,7 +445,7 @@
       return;
     }
     $barRight.innerHTML = barClockHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
+    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
     var camp = activeCamp(), cs = camp ? '/' + encodeURIComponent(camp.slug) : '';
     $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
     $tabs.hidden = false;
@@ -506,6 +506,7 @@
       case 'spell-edit': return renderSpellForm(r.arg);
       case 'homebrew': return renderHomebrew(r.arg);
       case 'monsters': return renderMonsters(r.arg);
+      case 'fauna': return renderFauna(r.arg);
       case 'npcs': return renderNpcs();
       case 'screen': var lastTool = 'now'; try { lastTool = localStorage.getItem('av-dm-tool') || 'now'; } catch (e) { } location.replace('#/' + lastTool); return;
       case 'now': return renderTableNow();
@@ -3781,7 +3782,7 @@
   }
   function dmTabs(cur) {
     try { localStorage.setItem('av-dm-tool', cur); } catch (e) { }
-    return '<nav class="subtabs dm-tabs" role="tablist" aria-label="DM screen">' + [['now', 'At the table'], ['recap', 'Since last time'], ['combat', 'Combat'], ['loot', 'Loot'], ['quests', 'Quests'], ['npcs', 'NPCs'], ['monsters', 'Monsters']].map(function (t) {
+    return '<nav class="subtabs dm-tabs" role="tablist" aria-label="DM screen">' + [['now', 'At the table'], ['recap', 'Since last time'], ['combat', 'Combat'], ['loot', 'Loot'], ['quests', 'Quests'], ['npcs', 'NPCs'], ['monsters', 'Monsters'], ['fauna', 'Fauna']].map(function (t) {
       return '<a role="tab" href="#/' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + '</a>';
     }).join('') + '</nav>';
   }
@@ -4245,7 +4246,7 @@
 
   /* ---------- Monster appendix (DM only): the SRD 5.2.1 monsters and animals, plus homebrew monsters ---------- */
   var MONS = null;
-  var MON_SECS = ['Traits', 'Actions', 'Bonus Actions', 'Reactions', 'Legendary Actions'];
+  var MON_SECS = ['Traits', 'Actions', 'Bonus Actions', 'Reactions', 'Legendary Actions', 'Harvest'];
   var MON_SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
   var CR_XP = { '0': 10, '1/8': 25, '1/4': 50, '1/2': 100, '1': 200, '2': 450, '3': 700, '4': 1100, '5': 1800, '6': 2300, '7': 2900, '8': 3900, '9': 5000, '10': 5900, '11': 7200, '12': 8400, '13': 10000, '14': 11500, '15': 13000, '16': 15000, '17': 18000, '18': 20000, '19': 22000, '20': 25000, '21': 33000, '22': 41000, '23': 50000, '24': 62000, '25': 75000, '26': 90000, '27': 105000, '28': 120000, '29': 135000, '30': 155000 };
   function loadMonsters() {
@@ -4322,8 +4323,32 @@
     var html = '<div class="page narrow"><p class="crumbs"><a href="#/monsters">Monsters</a>' + (m.group && m.group !== m.name ? ' · ' + esc(m.group) : '') + '</p>' + monStatBlock(m) +
       '<div class="actions" style="margin-top:14px">' + (m.hb ? '<a class="btn" href="#/monsters/edit:' + m.id + '">Edit</a><button type="button" class="btn danger" data-act="hb-delete" data-id="' + m.id + '" data-back="#/monsters">Delete</button>' : '') +
       '<a class="btn quiet" href="#/monsters/copy:' + monSlug(m.name) + '">' + (m.hb ? 'Copy' : 'Make a homebrew version') + '</a></div>' +
-      (m.hb ? '' : '<p class="note">From the System Reference Document 5.2.1, CC-BY-4.0.</p>') + '</div>';
+      (m.hb ? '' : m.src === 'Avarenth' ? '<p class="note">Original Avarenth creature.</p>' : '<p class="note">From the System Reference Document 5.2.1, CC-BY-4.0.</p>') + '</div>';
     $view.innerHTML = html;
+  }
+  /* ---------- Fauna and flora (DM only): the plants, fungi and rare materials that feed the reagent system ---------- */
+  var FAUNA = null;
+  function loadFauna() {
+    if (FAUNA) return Promise.resolve(FAUNA);
+    if (loadFauna.p) return loadFauna.p;
+    loadFauna.p = fetch('fauna.json').then(function (r) { if (!r.ok) throw new Error('fauna'); return r.json(); })
+      .then(function (d) { FAUNA = d.entries || []; render(); return FAUNA; }).catch(function () { loadFauna.p = null; });
+    return loadFauna.p;
+  }
+  function renderFauna(arg) {
+    if (!isDM()) { location.replace('#/map'); return; }
+    if (!FAUNA) { loadFauna(); $view.innerHTML = '<div class="page"><div class="empty">Opening the field guide…</div></div>'; return; }
+    var rl = (RULES.magic && RULES.magic.reagentList) || {};
+    var info = function (f) { var r = rl[f.reagent] || {}; return (r.tier === 'high' ? 'Rare' : 'Common') + ' reagent · ' + (r.schools || []).join(', '); };
+    var e = arg ? FAUNA.filter(function (f) { return monSlug(f.name) === arg; })[0] : null;
+    if (e) {
+      var row = function (l, v) { return v ? '<p><b>' + l + '</b> ' + esc(v) + '</p>' : ''; };
+      $view.innerHTML = '<div class="page narrow"><p class="crumbs"><a href="#/fauna">Fauna</a> · ' + esc(e.kind) + '</p><div class="mon-block"><h2>' + esc(e.name) + '</h2><p class="mon-meta">' + esc(e.kind) + ' · ' + esc(info(e)) + '</p><hr>' +
+        row('Where', e.where) + row('Looks', e.look) + row('Used for', e.use) + (e.lore ? '<h3>Backstory</h3><p>' + esc(e.lore) + '</p>' : '') + row('Gathering', e.gather) + row('Danger', e.danger) + row('Reagent', e.reagent) + '</div></div>';
+      return;
+    }
+    $view.innerHTML = '<div class="page narrow">' + dmTabs('fauna') + '<p class="note" style="margin:8px 0">' + FAUNA.length + ' entries. Players never see this page.</p>' +
+      FAUNA.map(function (f) { return '<a class="mon-tr" href="#/fauna/' + monSlug(f.name) + '"><span class="nm"><b>' + esc(f.name) + '</b><small>' + esc(f.kind + ' · ' + info(f)) + '</small></span></a>'; }).join('') + '</div>';
   }
   function renderMonsterForm(mode, key) {
     var src = mode === 'edit' ? allMonsters().filter(function (m) { return m.id === key; })[0] : mode === 'copy' ? monBySlug(key) : null;

@@ -1088,6 +1088,12 @@
       "Petrifying Gaze (Recharge 4–6)",
       "«Constitution Saving Throw:» DC 12, each creature in a 30-foot Cone. If the basilisk sees its reflection in the Cone, the basilisk must make this save. «First Failure:» The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. «Second Failure:» The target has the Petrified condition instead of the Restrained condition."
      ]
+    ],
+    "Harvest": [
+     [
+      "Basilisk Eye",
+      "Cut out the eye and seal it in a lead box at once. DC 13 Medicine check, 10 minutes, and the cutter must not meet its gaze (the eye keeps its power for 1 hour after death, so it needs a blindfold). Used for Transmutation, Necromancy and Divination rites and spells."
+     ]
     ]
    }
   },
@@ -1438,6 +1444,12 @@
       "Acid Breath (Recharge 5–6)",
       "«Dexterity Saving Throw:» DC 14, each creature in a 30-foot-long, 5-foot-wide Line. «Failure:» 49 (14d6) Acid damage. «Success:» Half damage."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -1534,7 +1546,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -1630,7 +1648,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -1898,6 +1922,12 @@
       "Lightning Breath (Recharge 5–6)",
       "«Dexterity Saving Throw:» DC 16, each creature in a 60-foot-long, 5-foot-wide Line. «Failure:» 55 (10d10) Lightning damage. «Success:» Half damage."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -1990,7 +2020,13 @@
        "The dragon makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -2082,7 +2118,13 @@
        "The dragon makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -2292,6 +2334,12 @@
       "Sleep Breath",
       "«Constitution Saving Throw:» DC 14, each creature in a 30-foot Cone. «Failure:» The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. «Second Failure:» The target has the Unconscious condition for 1 minute. This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -2388,7 +2436,13 @@
        "«Dexterity Saving Throw:» DC 16, one creature the dragon can see within 120 feet. «Failure:» 27 (6d8) Fire damage, and the target's Speed is halved until the end of its next turn. «Failure or Success:» The dragon can't take this action again until the start of its next turn."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -2484,7 +2538,13 @@
        "«Dexterity Saving Throw:» DC 20, one creature the dragon can see within 120 feet. «Failure:» 36 (8d8) Fire damage, and the target's Speed is halved until the end of its next turn. «Failure or Success:» The dragon can't take this action again until the start of its next turn."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -2634,6 +2694,12 @@
       "Repulsion Breath",
       "«Strength Saving Throw:» DC 15, each creature in a 30-foot Cone. «Failure:» The target is pushed up to 40 feet straight away from the dragon and has the Prone condition."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -2734,7 +2800,13 @@
        "«Constitution Saving Throw:» DC 17, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within 90 feet. «Failure:» 10 (3d6) Thunder damage, and the target has the Deafened condition until the end of its next turn."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -2834,7 +2906,13 @@
        "«Constitution Saving Throw:» DC 22, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within 120 feet. «Failure:» 13 (3d8) Thunder damage, and the target has the Deafened condition until the end of its next turn."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -3271,6 +3349,12 @@
      [
       "Fire Breath (Recharge 5–6)",
       "«Dexterity Saving Throw:» DC 15, each creature in a 15-foot Cone. «Failure:» 31 (7d8) Fire damage. «Success:» Half damage."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Chimera's Heart",
+      "A chimera's heart keeps beating in a jar of brine for years. DC 14 Medicine check, 10 minutes, within a day of death. Used for Transmutation, Necromancy and Conjuration rites and spells."
      ]
     ]
    }
@@ -3839,6 +3923,12 @@
       "Slowing Breath",
       "«Constitution Saving Throw:» DC 14, each creature in a 30-foot Cone. «Failure:» The target can't take Reactions; its Speed is halved; and it can take either an action or a Bonus Action on its turn, not both. This effect lasts until the end of its next turn."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -3935,7 +4025,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -4031,7 +4127,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -6831,6 +6933,12 @@
       "Weakening Breath",
       "«Strength Saving Throw:» DC 17, each creature that isn't currently affected by this breath in a 30-foot Cone. «Failure:» The target has Disadvantage on Strength-based D20 Tests and subtracts 3 (1d6) from its damage rolls. It repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -6931,7 +7039,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -7031,7 +7145,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -7308,6 +7428,12 @@
       "Poison Breath (Recharge 5–6)",
       "«Constitution Saving Throw:» DC 14, each creature in a 30-foot Cone. «Failure:» 42 (12d6) Poison damage. «Success:» Half damage."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -7404,7 +7530,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -7500,7 +7632,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -9348,7 +9486,13 @@
        "«Constitution Saving Throw:» DC 23, each creature in a 15-foot Emanation originating from the kraken while it is underwater. «Failure:» The target has the Blinded and Poisoned conditions until the end of the kraken's next turn. The kraken then moves up to its Speed. «Failure or Success:» The kraken can't take this action again until the start of its next turn."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Kraken Ink-Sac",
+      "The kraken's ink-sac is the size of a barrel and stays potent for a month if kept cold. DC 15 Medicine check, 1 hour. Used for Illusion, Transmutation and Necromancy rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -12462,6 +12606,12 @@
       "Fire Breath (Recharge 5–6)",
       "«Dexterity Saving Throw:» DC 17, each creature in a 30-foot Cone. «Failure:» 56 (16d6) Fire damage. «Success:» Half damage."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -12554,7 +12704,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -12646,7 +12802,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -13662,6 +13824,12 @@
       "Paralyzing Breath",
       "«Constitution Saving Throw:» DC 17, each creature in a 30-foot Cone. «First Failure:» The target has the Incapacitated condition until the end of its next turn, when it repeats the save. «Second Failure:» The target has the Paralyzed condition, and it repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -13758,7 +13926,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -13854,7 +14028,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -16717,6 +16897,12 @@
       "Cold Breath (Recharge 5–6)",
       "«Constitution Saving Throw:» DC 15, each creature in a 30-foot Cone. «Failure:» 40 (9d8) Cold damage. «Success:» Half damage."
      ]
+    ],
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
     ]
    }
   },
@@ -16809,7 +16995,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -16901,7 +17093,13 @@
        "The dragon moves up to half its Speed, and it makes one Rend attack."
       ]
      ]
-    }
+    },
+    "Harvest": [
+     [
+      "Wyrm-Scale Flake",
+      "A dragon sheds scale flakes when it molts or when a scale cracks, and old lairs are littered with them. Collecting them from a lair takes 1 hour and a DC 15 Perception or Investigation check. A dragon that favors someone may gift one. Used for Abjuration, Evocation and Enchantment rites and spells."
+     ]
+    ]
    }
   },
   {
@@ -24354,6 +24552,584 @@
      ]
     ]
    },
+   "src": "Avarenth"
+  },
+  {
+   "name": "Rift Moth",
+   "group": "Avarenth Beasts",
+   "size": "Large",
+   "type": "Monstrosity",
+   "align": "Unaligned",
+   "ac": "14",
+   "init": "+3 (13)",
+   "hp": "52 (7d10 + 14)",
+   "speed": "10 ft., Fly 50 ft.",
+   "senses": "Darkvision 120 ft.; Passive Perception 13",
+   "langs": "None",
+   "cr": "3",
+   "xp": "XP 700; PB +2",
+   "abil": {
+    "str": [
+     12,
+     "+1",
+     "+1"
+    ],
+    "dex": [
+     16,
+     "+3",
+     "+3"
+    ],
+    "con": [
+     14,
+     "+2",
+     "+2"
+    ],
+    "int": [
+     3,
+     "-4",
+     "-4"
+    ],
+    "wis": [
+     13,
+     "+1",
+     "+1"
+    ],
+    "cha": [
+     8,
+     "-1",
+     "-1"
+    ]
+   },
+   "secs": {
+    "Traits": [
+     [
+      "Lamplight Lure",
+      "A creature that starts its turn within 30 feet of the moth and can see it makes a «Wisdom Saving Throw» (DC 12) or must use its movement to move toward the moth. A creature that succeeds is immune to this for 24 hours."
+     ],
+     [
+      "Rift Step",
+      "The moth can teleport up to 30 feet to an unoccupied space it can see, using no action, once per turn. Its wings leave a shimmering seam in the air that fades after 1 minute."
+     ]
+    ],
+    "Actions": [
+     [
+      "Multiattack",
+      "The moth makes one Bite attack and uses Dust of Elsewhere if available."
+     ],
+     [
+      "Bite",
+      "«Melee Attack Roll:» +5, reach 5 ft. «Hit:» 8 (1d10 + 3) Piercing damage."
+     ],
+     [
+      "Dust of Elsewhere (Recharge 5–6)",
+      "«Constitution Saving Throw:» DC 13, each creature in a 15-foot Cone. «Failure:» 13 (3d8) Psychic damage and the target has the Blinded condition until the end of its next turn. «Success:» Half damage only."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Rift-Moth Wing",
+      "A wing taken from a dead moth keeps its shimmer for about a month, then goes dull. DC 12 Survival or Nature check and a steady hand, 10 minutes. A living moth that is not hurt sheds a wing every few years, and its lairs are often littered with them. Used for Conjuration, Divination and Illusion rites and spells."
+     ]
+    ]
+   },
+   "src": "Avarenth"
+  },
+  {
+   "name": "Siren",
+   "group": "Avarenth Monstrosities",
+   "size": "Medium",
+   "type": "Monstrosity",
+   "align": "Chaotic Evil",
+   "ac": "13",
+   "init": "+3 (13)",
+   "hp": "58 (9d8 + 18)",
+   "speed": "30 ft., Swim 40 ft.",
+   "senses": "Darkvision 60 ft.; Passive Perception 14",
+   "langs": "Common, Aquan",
+   "cr": "3",
+   "xp": "XP 700; PB +2",
+   "abil": {
+    "str": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "dex": [
+     16,
+     "+3",
+     "+3"
+    ],
+    "con": [
+     14,
+     "+2",
+     "+2"
+    ],
+    "int": [
+     12,
+     "+1",
+     "+1"
+    ],
+    "wis": [
+     14,
+     "+2",
+     "+2"
+    ],
+    "cha": [
+     17,
+     "+3",
+     "+3"
+    ]
+   },
+   "secs": {
+    "Traits": [
+     [
+      "Amphibious",
+      "The siren can breathe air and water."
+     ],
+     [
+      "Song of the Deep",
+      "A creature within 300 feet that can hear the siren sing makes a «Wisdom Saving Throw» (DC 13) or has the Charmed condition for 1 minute, and must use its movement each turn to move toward the siren by the safest route. It repeats the save at the end of each of its turns and when it takes damage. On a success it is immune to the song for 24 hours. A creature that cannot hear the song is not affected."
+     ]
+    ],
+    "Actions": [
+     [
+      "Multiattack",
+      "The siren makes two Talon attacks."
+     ],
+     [
+      "Talon",
+      "«Melee Attack Roll:» +5, reach 5 ft. «Hit:» 7 (2d4 + 2) Slashing damage."
+     ],
+     [
+      "Drag Under",
+      "One Charmed creature within 5 feet makes a «Strength Saving Throw» (DC 13) or has the Grappled condition (escape DC 13) and is pulled up to 10 feet toward deep water. While the target is Grappled underwater, it begins to drown."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Siren Pearl",
+      "Found in the throat or just beneath the tongue of a dead siren, a pearl the size of a thumbnail. DC 12 Medicine or Nature check, 10 minutes. The pearl hums faintly when held near the sea. Used for Enchantment and Illusion rites and spells. A siren that wants to be rid of a pearl will sometimes trade it away for something it covets."
+     ]
+    ]
+   },
+   "src": "Avarenth"
+  },
+  {
+   "name": "Glowfly Swarm",
+   "group": "Avarenth Beasts",
+   "size": "Medium",
+   "type": "Swarm of Tiny Beasts",
+   "align": "Unaligned",
+   "ac": "12",
+   "init": "+2 (12)",
+   "hp": "22 (5d8)",
+   "speed": "5 ft., Fly 30 ft.",
+   "senses": "Darkvision 30 ft.; Passive Perception 10",
+   "langs": "None",
+   "cr": "1/2",
+   "xp": "XP 100; PB +2",
+   "abil": {
+    "str": [
+     3,
+     "-4",
+     "-4"
+    ],
+    "dex": [
+     14,
+     "+2",
+     "+2"
+    ],
+    "con": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "int": [
+     1,
+     "-5",
+     "-5"
+    ],
+    "wis": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "cha": [
+     2,
+     "-4",
+     "-4"
+    ]
+   },
+   "secs": {
+    "Traits": [
+     [
+      "Glow",
+      "The swarm sheds Bright Light in a 20-foot radius and Dim Light for another 20 feet. It cannot hide in the dark."
+     ],
+     [
+      "Swarm",
+      "The swarm can occupy another creature's space and vice versa, and it can move through any opening large enough for a Tiny insect. It can't regain Hit Points or gain Temporary Hit Points."
+     ]
+    ],
+    "Actions": [
+     [
+      "Bites",
+      "«Melee Attack Roll:» +4, reach 0 ft. «Hit:» 7 (2d6) Piercing damage, or 3 (1d6) if the swarm is Bloodied."
+     ],
+     [
+      "Dazzling Cloud (Recharge 6)",
+      "«Constitution Saving Throw:» DC 11, each creature in the swarm's space. «Failure:» The target has the Blinded condition until the end of its next turn."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Glowfly Gland",
+      "A swarm that is destroyed leaves 1d4 glands still glowing on the ground. DC 10 Nature check to tell them from ordinary bits, 1 minute. They keep their glow for about a week and are used for Evocation, Illusion and Divination rites and spells."
+     ]
+    ]
+   },
+   "res": "Bludgeoning, Piercing, Slashing",
+   "imm": "Charmed, Frightened, Grappled, Paralyzed, Petrified, Prone, Restrained, Stunned",
+   "src": "Avarenth"
+  },
+  {
+   "name": "Banshee",
+   "group": "Avarenth Undead",
+   "size": "Medium",
+   "type": "Undead",
+   "align": "Neutral Evil",
+   "ac": "12",
+   "init": "+2 (12)",
+   "hp": "58 (13d8)",
+   "speed": "0 ft., Fly 40 ft. (hover)",
+   "senses": "Darkvision 60 ft.; Passive Perception 12",
+   "langs": "The languages it knew in life",
+   "cr": "4",
+   "xp": "XP 1,100; PB +2",
+   "abil": {
+    "str": [
+     1,
+     "-5",
+     "-5"
+    ],
+    "dex": [
+     14,
+     "+2",
+     "+2"
+    ],
+    "con": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "int": [
+     12,
+     "+1",
+     "+1"
+    ],
+    "wis": [
+     12,
+     "+1",
+     "+1"
+    ],
+    "cha": [
+     17,
+     "+3",
+     "+3"
+    ]
+   },
+   "secs": {
+    "Traits": [
+     [
+      "Incorporeal Movement",
+      "The banshee can move through other creatures and objects as if they were Difficult Terrain. It takes 5 (1d10) Force damage if it ends its turn inside an object."
+     ],
+     [
+      "Bound to Grief",
+      "The banshee cannot move more than a mile from the place it died or from the family line it mourns. Its keening can be heard by that family, however far away they are."
+     ]
+    ],
+    "Actions": [
+     [
+      "Multiattack",
+      "The banshee makes one Withering Touch attack and uses Keen if available."
+     ],
+     [
+      "Withering Touch",
+      "«Melee Attack Roll:» +5, reach 5 ft. «Hit:» 12 (3d6 + 2) Necrotic damage."
+     ],
+     [
+      "Keen (Recharge 5–6)",
+      "«Constitution Saving Throw:» DC 13, each creature in a 30-foot Emanation that can hear the banshee. «Failure:» 14 (4d6) Psychic damage and the target has the Frightened condition until the end of its next turn. «Success:» Half damage only."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Banshee's Veil",
+      "When a banshee is put to rest, a pale, cold, weightless cloth is left floating where it fell, like a widow's veil that has never touched a body. Collect it by hand within 1 minute, or it fades. Anyone who touches it hears a faint cry; DC 12 Wisdom save or the Frightened condition for 1 minute. Used for Illusion, Necromancy and Enchantment rites and spells. A banshee that is given what it mourns for (the news, a grave tended, a name spoken) may leave its veil behind willingly."
+     ]
+    ]
+   },
+   "res": "Acid, Cold, Fire, Lightning, Thunder; Bludgeoning, Piercing, Slashing (from nonmagical attacks)",
+   "imm": "Necrotic, Poison; Charmed, Exhaustion, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained",
+   "src": "Avarenth"
+  },
+  {
+   "name": "Thunderhead",
+   "group": "Avarenth Elementals",
+   "size": "Huge",
+   "type": "Elemental",
+   "align": "Neutral",
+   "ac": "14",
+   "init": "+2 (12)",
+   "hp": "126 (12d12 + 48)",
+   "speed": "0 ft., Fly 60 ft. (hover)",
+   "senses": "Darkvision 60 ft.; Passive Perception 10",
+   "langs": "Primordial",
+   "cr": "7",
+   "xp": "XP 2,900; PB +3",
+   "abil": {
+    "str": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "dex": [
+     14,
+     "+2",
+     "+2"
+    ],
+    "con": [
+     18,
+     "+4",
+     "+4"
+    ],
+    "int": [
+     6,
+     "-2",
+     "-2"
+    ],
+    "wis": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "cha": [
+     6,
+     "-2",
+     "-2"
+    ]
+   },
+   "secs": {
+    "Traits": [
+     [
+      "Storm Body",
+      "A creature that touches the thunderhead or hits it with a melee attack while within 5 feet takes 5 (1d10) Lightning damage."
+     ],
+     [
+      "Air Form",
+      "The thunderhead can enter a hostile creature's space and stop there, and it can move through any opening that is not airtight."
+     ],
+     [
+      "Rain-Bound",
+      "If the thunderhead moves more than 300 feet from rain or storm clouds, it takes 10 (3d6) damage at the start of each of its turns."
+     ]
+    ],
+    "Actions": [
+     [
+      "Multiattack",
+      "The thunderhead makes two Lightning Lash attacks."
+     ],
+     [
+      "Lightning Lash",
+      "«Melee Attack Roll:» +6, reach 15 ft. «Hit:» 14 (2d8 + 5) Lightning damage."
+     ],
+     [
+      "Bolt",
+      "«Dexterity Saving Throw:» DC 15, one creature the thunderhead can see within 120 feet. «Failure:» 22 (4d10) Lightning damage. «Success:» Half damage."
+     ],
+     [
+      "Thunderclap (Recharge 5–6)",
+      "«Constitution Saving Throw:» DC 15, each creature in a 20-foot Emanation. «Failure:» 27 (6d8) Thunder damage and the target has the Deafened condition until the end of its next turn. «Success:» Half damage only."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Bottled Thunderhead",
+      "When a thunderhead is destroyed, a knot of its cloud-heart hangs in the air for 1 round. A creature that uses its reaction can snap a sealed glass or lead-glazed bottle over it, DC 15 Dexterity check, and keeps it. The bottle rumbles and flickers for years. Used for Evocation and Conjuration rites and spells. If the bottle breaks, it releases a Thunderclap on whoever carries it."
+     ]
+    ]
+   },
+   "res": "Lightning, Thunder; Bludgeoning, Piercing, Slashing (from nonmagical attacks)",
+   "imm": "Poison; Exhaustion, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained, Unconscious",
+   "src": "Avarenth"
+  },
+  {
+   "name": "Rootwarden",
+   "group": "Avarenth Folk of the Wild",
+   "size": "Large",
+   "type": "Plant",
+   "align": "Lawful Neutral",
+   "ac": "15",
+   "init": "-1 (9)",
+   "hp": "105 (10d10 + 50)",
+   "speed": "30 ft.",
+   "senses": "Darkvision 60 ft.; Passive Perception 14",
+   "langs": "Common, Sylvan",
+   "cr": "6",
+   "xp": "XP 2,300; PB +3",
+   "abil": {
+    "str": [
+     20,
+     "+5",
+     "+5"
+    ],
+    "dex": [
+     8,
+     "-1",
+     "-1"
+    ],
+    "con": [
+     20,
+     "+5",
+     "+5"
+    ],
+    "int": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "wis": [
+     16,
+     "+3",
+     "+3"
+    ],
+    "cha": [
+     12,
+     "+1",
+     "+1"
+    ]
+   },
+   "secs": {
+    "Traits": [
+     [
+      "False Appearance",
+      "While the rootwarden stays motionless, it is indistinguishable from an ordinary tree."
+     ],
+     [
+      "Ironbark Hide",
+      "Damage the rootwarden takes from a nonmagical attack is reduced by 3. If it takes Fire damage, this trait stops working until the end of its next turn."
+     ],
+     [
+      "Slow to Anger",
+      "The rootwarden does not attack first unless something harms its grove. It will answer a question, give a warning, and only then act."
+     ]
+    ],
+    "Actions": [
+     [
+      "Multiattack",
+      "The rootwarden makes two Slam attacks."
+     ],
+     [
+      "Slam",
+      "«Melee Attack Roll:» +8, reach 10 ft. «Hit:» 14 (3d6 + 4) Bludgeoning damage."
+     ],
+     [
+      "Grasping Roots (Recharge 5–6)",
+      "«Strength Saving Throw:» DC 16, each creature on the ground in a 20-foot Emanation. «Failure:» The target has the Restrained condition until the rootwarden dies or uses this again. A restrained creature can repeat the save at the end of each of its turns, ending the effect on a success. «Success:» Nothing."
+     ],
+     [
+      "Wake the Grove",
+      "The rootwarden magically awakens one tree within 60 feet. It acts as a Treant-sized shambling tree with the Slam attack only, obeys the rootwarden, and goes still after 1 hour."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Ironbark Sap",
+      "A rootwarden will give sap willingly to someone it trusts, one vial per season. Taking it by force is possible (DC 15 Medicine check, 10 minutes, and it hurts), but every rootwarden in the forest learns of it. Used for Abjuration and Transmutation rites and spells."
+     ]
+    ]
+   },
+   "res": "Bludgeoning, Piercing",
+   "vuln": "Fire",
+   "src": "Avarenth"
+  },
+  {
+   "name": "Capfolk",
+   "group": "Avarenth Folk of the Wild",
+   "size": "Small",
+   "type": "Plant",
+   "align": "Neutral",
+   "ac": "12",
+   "init": "+0 (10)",
+   "hp": "27 (6d6 + 6)",
+   "speed": "20 ft., Burrow 10 ft.",
+   "senses": "Darkvision 60 ft.; Passive Perception 12",
+   "langs": "Common, Sylvan",
+   "cr": "1/2",
+   "xp": "XP 100; PB +2",
+   "abil": {
+    "str": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "dex": [
+     10,
+     "+0",
+     "+0"
+    ],
+    "con": [
+     13,
+     "+1",
+     "+1"
+    ],
+    "int": [
+     12,
+     "+1",
+     "+1"
+    ],
+    "wis": [
+     14,
+     "+2",
+     "+2"
+    ],
+    "cha": [
+     9,
+     "-1",
+     "-1"
+    ]
+   },
+   "secs": {
+    "Traits": [
+     [
+      "Mycelial Link",
+      "A capfolk can speak mind to mind with any other capfolk within 1 mile, as long as both stand on bare soil or rotting wood."
+     ],
+     [
+      "Shade-Kin",
+      "In direct sunlight, the capfolk has Disadvantage on ability checks and attack rolls."
+     ]
+    ],
+    "Actions": [
+     [
+      "Slam",
+      "«Melee Attack Roll:» +2, reach 5 ft. «Hit:» 4 (1d6 + 1) Bludgeoning damage."
+     ],
+     [
+      "Rapport Spores (Recharge 5–6)",
+      "«Constitution Saving Throw:» DC 11, each creature in a 10-foot Emanation. «Failure:» The target has the Poisoned condition until the end of its next turn. «Success:» Nothing."
+     ]
+    ],
+    "Harvest": [
+     [
+      "Ghostcap Mushroom",
+      "Capfolk tend ghostcap beds in cemeteries, barrows and old battlefields, and they trade the caps. Never harvest from the folk themselves. Gathered from a tended bed, a ghostcap takes 10 minutes and a DC 10 Nature check. Used for Necromancy, Illusion and Divination rites and spells."
+     ]
+    ]
+   },
+   "res": "Poison",
+   "imm": "Poisoned",
    "src": "Avarenth"
   }
  ]

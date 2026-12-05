@@ -1,0 +1,88 @@
+{
+ "entries": [
+  {
+   "name": "Grave Lotus",
+   "kind": "Plant",
+   "reagent": "Grave Lotus Petal",
+   "where": "Still, black water over old burial grounds, drowned crypts, and the edges of battlefield marshes.",
+   "look": "A lotus with petals the grey-violet of a bruise. It blooms only at night and closes at first light, and the water around it stays cold in summer.",
+   "use": "Petals are dried in salt and used in Necromancy, Enchantment and Transmutation work. Healers also use a pinch to ease the dying, which is why some temples keep a pond.",
+   "gather": "DC 12 Nature check, 10 minutes, at night. Picking one in daylight ruins it. Leave the root, and it blooms again next season.",
+   "danger": "Standing in the water too long brings dreams of the dead. A creature that spends an hour in a grave-lotus pond makes a DC 11 Wisdom save or gains a level of Exhaustion that long rest removes."
+  },
+  {
+   "name": "Brimstone Bloom",
+   "kind": "Plant",
+   "reagent": "Brimstone Bloom",
+   "where": "Volcanic slopes, hot springs, and scorched ground after a great fire.",
+   "look": "A squat orange-yellow flower that smells of struck matches. Its roots feed on heat and sulfur, and the ground around it stays warm to the touch.",
+   "use": "The dried bloom is crushed into Evocation, Conjuration and Necromancy work, and common folk use it to start a fire in wet weather.",
+   "gather": "DC 11 Nature check, 10 minutes. Heavy gloves needed, or take 1d4 Fire damage when picked.",
+   "danger": "A bloom crushed near open flame flashes. Anyone carrying a pouch of them near a fire takes 2d6 Fire damage if it ignites."
+  },
+  {
+   "name": "Ironbark Trees",
+   "kind": "Tree",
+   "reagent": "Ironbark Sap",
+   "where": "Old, cold forests on rock. The oldest groves often have Rootwardens watching over them.",
+   "look": "Dark, tight-grained trunks with bark like riveted plate. An ironbark rings when struck and shrugs off axes, and the wood does not rot.",
+   "use": "The sap, thick and amber, is used in Abjuration and Transmutation work and to harden armor, shields and doors. Ironbark timber is rare and prized.",
+   "gather": "Sap: DC 13 Survival check, 1 hour, one vial per tree per season. Timber: felling needs an adamantine or magical axe, or a week of work. A grove with a Rootwarden should be asked first.",
+   "danger": "Cutting an ironbark without leave can wake the grove. See Rootwarden in Monsters."
+  },
+  {
+   "name": "Ghostcap",
+   "kind": "Fungus",
+   "reagent": "Ghostcap Mushroom",
+   "where": "Cemeteries, barrows, battlefields and the dark floors of old forests. Capfolk tend beds of them.",
+   "look": "A pale, faintly glowing cap on a slim stalk. It is only visible at dusk or in the dark and fades to nothing by day.",
+   "use": "Used in Necromancy, Illusion and Divination work. A tincture lets a person see ghosts for a minute, and cooks have been known to poison guests with the wrong one.",
+   "gather": "DC 10 Nature check, 10 minutes, at dusk or in the dark. Wild ones are rare; tended beds yield more.",
+   "danger": "Eaten raw, a ghostcap causes visions and a DC 12 Constitution save or the Poisoned condition for 1 hour."
+  },
+  {
+   "name": "Mirrorglass",
+   "kind": "Mineral",
+   "reagent": "Mirrorglass Dust",
+   "where": "Only a handful of old shards remain, kept in vaults and by collectors. Sold as dust by those who know where to look.",
+   "look": "A silver-black glass that shows a reflection a heartbeat late, or a little wrong. Held to the light, it shows places that are not in the room.",
+   "use": "Ground to dust for Illusion, Divination and Abjuration work.",
+   "lore": "Mirrorglass is what remains of the Long Glass, a mirror of a size and clarity no one has matched. A guild of glassmakers in Loreaon built it to look across the island and to see things before they happened. It worked. The glass began showing the owners their own deaths, then the deaths of rooms of people at once, and then it showed something looking back. The mirror shattered the night it was first uncovered in public. Some say it broke itself. Every shard, however small, still reflects, and dust from it is said to remember what it saw. The guild is gone, and the shards were gathered by those who would not say why. A few were sold, and the buyers were not always living.",
+   "gather": "Not found, only bought or inherited. Buyers do well to ask where a shard has been.",
+   "danger": "Staring into a shard for more than a minute shows the viewer one true thing they did not want to know. DM's call. Treat as a DC 13 Wisdom save or Frightened."
+  },
+  {
+   "name": "Fallen Star Core",
+   "kind": "Mineral",
+   "reagent": "Fallen Star Core",
+   "where": "The bottom of a crater, after a star has fallen. The island has had a few, and each is known to those who live near it.",
+   "look": "A fist-sized lump of dense dark metal, warm to the touch, that glows faintly from the inside, like an ember in a stone.",
+   "use": "Used in Evocation, Abjuration and Transmutation work. A core can charge a mage's focus, and smiths pay whatever they must for a sliver.",
+   "lore": "Not every falling star is a rock. Some come down hollow, with a core that is still burning the way it burned in the sky. It cools over years, never fully. The cores hum when more than one is nearby.",
+   "gather": "A crater is dangerous for weeks after a fall. Finding a core takes DC 15 Investigation or Survival, and digging it out takes a day. It is warm enough to burn bare hands for the first week.",
+   "danger": "Carried close to the skin, it deals 1d4 Fire damage per hour until it cools."
+  },
+  {
+   "name": "Thread of Spun Dream",
+   "kind": "Thread",
+   "reagent": "Thread of Spun Dream",
+   "where": "Spun by the Dream-Weavers, creatures said to live between sleeping and waking. Found sometimes in the beds of the long-sleeping, and in the hair of children who dream well.",
+   "look": "A strand finer than spider silk, the color of whatever the viewer last dreamed. It does not hold a color when looked at directly.",
+   "use": "Used in Illusion, Enchantment and Divination work, and in the finest dreamweaving and charms against nightmares.",
+   "lore": "Dream does not stay in the mind. In some places, on some nights, it leaks out and hardens into thread. The people who sleep there wake with a strange tired calm, and a strand coiled on the pillow. It is gathered by those who sit up with the sleeping and know to take it before the dreamer wakes.",
+   "gather": "DC 15 Perception check while the sleeper dreams, and a gentle hand. Taken at the wrong time, the dreamer wakes shaken and the thread dissolves.",
+   "danger": "A thread kept under a pillow gives vivid dreams that are not always one's own."
+  },
+  {
+   "name": "Blood-Amber",
+   "kind": "Resin",
+   "reagent": "Blood-Amber",
+   "where": "Deep in old forests, in the rotted heartwood of trees that stood where blood was spilled. Rare and old.",
+   "look": "A deep red amber that is clear as wine in the light. Small things are trapped in it, and they are never insects. They are the last thing the dead looked at.",
+   "use": "Used in Necromancy, Divination and Abjuration work. A shard held to the eye shows a glimpse of the last thing the dead saw.",
+   "lore": "Where a great deal of blood soaked into a tree, the sap turned and hardened around it. It remembers what happened near it. The oldest pieces are fought over, and collectors disagree whether it is the blood or the tree that does the remembering.",
+   "gather": "DC 15 Investigation check in a known grove, a day of work with a chisel. Selling it often calls on honest people to ask where it came from.",
+   "danger": "Held for too long, it shows the viewer a death that is not theirs. DC 12 Wisdom save or Frightened for 1 minute."
+  }
+ ]
+}
