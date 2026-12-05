@@ -25042,12 +25042,6 @@
       "Wake the Grove",
       "The eldent magically awakens one tree within 60 feet. It acts as a Treant-sized shambling tree with the Slam attack only, obeys the eldent, and goes still after 1 hour."
      ]
-    ],
-    "Harvest": [
-     [
-      "Ironbark Sap",
-      "A eldent will give sap willingly to someone it trusts, one vial per season. Taking it by force is possible (DC 15 Medicine check, 10 minutes, and it hurts), but every eldent in the forest learns of it. Used for Abjuration and Transmutation rites and spells."
-     ]
     ]
    },
    "res": "Bludgeoning, Piercing",
@@ -25119,12 +25113,6 @@
      [
       "Rapport Spores (Recharge 5–6)",
       "«Constitution Saving Throw:» DC 11, each creature in a 10-foot Emanation. «Failure:» The target has the Poisoned condition until the end of its next turn. «Success:» Nothing."
-     ]
-    ],
-    "Harvest": [
-     [
-      "Ghostcap Mushroom",
-      "Capfolk tend ghostcap beds in cemeteries, barrows and old battlefields, and they trade the caps. Never harvest from the folk themselves. Gathered from a tended bed, a ghostcap takes 10 minutes and a DC 10 Nature check. Used for Necromancy, Illusion and Divination rites and spells."
      ]
     ]
    },

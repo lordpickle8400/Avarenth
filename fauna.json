@@ -24,17 +24,17 @@
    "name": "Ironbark Trees",
    "kind": "Tree",
    "reagent": "Ironbark Sap",
-   "where": "Old, cold forests on rock. The oldest groves often have Eldents watching over them.",
+   "where": "Grows in one forest only, and nowhere else on the island. The DM picks which forest. Old, cold, rocky ground.",
    "look": "Dark, tight-grained trunks with bark like riveted plate. An ironbark rings when struck and shrugs off axes, and the wood does not rot.",
    "use": "The sap, thick and amber, is used in Abjuration and Transmutation work and to harden armor, shields and doors. Ironbark timber is rare and prized.",
-   "gather": "Sap: DC 13 Survival check, 1 hour, one vial per tree per season. Timber: felling needs an adamantine or magical axe, or a week of work. A grove with a Eldent should be asked first.",
-   "danger": "Cutting an ironbark without leave can wake the grove. See Eldent in Monsters."
+   "gather": "Sap: DC 13 Survival check, 1 hour, one vial per tree per season. Timber: felling needs an adamantine or magical axe, or a week of work. The forest itself may have something to say about it.",
+   "danger": "Cutting an ironbark can anger whatever the forest keeps. A DM can use an Eldent, or something else that lives there."
   },
   {
    "name": "Ghostcap",
    "kind": "Fungus",
    "reagent": "Ghostcap Mushroom",
-   "where": "Cemeteries, barrows, battlefields and the dark floors of old forests. Capfolk tend beds of them.",
+   "where": "Cemeteries, barrows, battlefields and the dark floors of old forests. It grows wild on its own, wherever the dead lie and the light is poor.",
    "look": "A pale, faintly glowing cap on a slim stalk. It is only visible at dusk or in the dark and fades to nothing by day.",
    "use": "Used in Necromancy, Illusion and Divination work. A tincture lets a person see ghosts for a minute, and cooks have been known to poison guests with the wrong one.",
    "gather": "DC 10 Nature check, 10 minutes, at dusk or in the dark. Wild ones are rare; tended beds yield more.",
