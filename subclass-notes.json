@@ -927,7 +927,7 @@
     [
      17,
      "Final Word",
-     "Once per Long Rest, when you hit a creature that is Surprised or has not yet taken a turn, and it has no more than twice your Rogue level in Hit Points left after the damage, it dies."
+     "Once per Long Rest, when you hit a creature that is Surprised or has not yet taken a turn, it takes extra damage equal to five times your Rogue level. This damage is the same type as the attack."
     ]
    ],
    "uses": [
@@ -1130,7 +1130,7 @@
       "min": 1
      },
      "rest": "long",
-     "minLevel": 9
+     "minLevel": 13
     },
     {
      "key": "laugh",
@@ -1175,7 +1175,8 @@
      "key": "coins",
      "name": "Grave Coins",
      "max": "prof",
-     "rest": "long"
+     "rest": "long",
+     "minLevel": 9
     },
     {
      "key": "rattle",
@@ -1226,7 +1227,7 @@
      "name": "Veil of Mind",
      "max": 1,
      "rest": "long",
-     "minLevel": 9
+     "minLevel": 13
     },
     {
      "key": "break",
