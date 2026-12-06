@@ -232,8 +232,7 @@
     features: [
       [1, 'Otherworldly Patron', 'Choose the being you made your pact with.'],
       [1, 'Pact Magic', 'You cast with mana. Charisma is your spellcasting ability. See the Mana Guide.'],
-      [2, 'Eldritch Invocations', 'Learn invocations, small permanent magical gifts from your patron. More as you level.'],
-      [3, 'Pact Boon', 'Choose a gift: a pact weapon, a familiar, a book of shadows or a talisman.'],
+      [2, 'Eldritch Invocations', 'Learn invocations, small permanent magical gifts from your patron. More as you level. The pacts are invocations too: Pact of the Blade (a pact weapon), Pact of the Chain (a familiar) and Pact of the Tome (a book of shadows).'],
       [11, 'Mystic Arcanum', 'Your patron is your tome: you learn one 6th-level spell without finding it (a 7th at 13th, an 8th at 15th, a 9th at 17th). You still need a High Magic Charge or Reality Channel to cast it. Every gift is a debt your patron will call in, and leaves a mark on you that grows with each one.'],
       [13, 'Mystic Arcanum', 'Your patron grants a 7th-level spell. Another debt, and the mark grows.'],
       [15, 'Mystic Arcanum', 'Your patron grants an 8th-level spell. Another debt, and the mark grows.'],
