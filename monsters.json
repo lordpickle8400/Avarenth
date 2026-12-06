@@ -24800,7 +24800,7 @@
    "align": "Neutral Evil",
    "ac": "12",
    "init": "+2 (12)",
-   "hp": "58 (13d8)",
+   "hp": "68 (13d8 + 10)",
    "speed": "0 ft., Fly 40 ft. (hover)",
    "senses": "Darkvision 60 ft.; Passive Perception 12",
    "langs": "The languages it knew in life",
@@ -24880,7 +24880,7 @@
    "size": "Huge",
    "type": "Elemental",
    "align": "Neutral",
-   "ac": "14",
+   "ac": "16",
    "init": "+2 (12)",
    "hp": "126 (12d12 + 48)",
    "speed": "0 ft., Fly 60 ft. (hover)",
@@ -24942,7 +24942,7 @@
      ],
      [
       "Lightning Lash",
-      "«Melee Attack Roll:» +6, reach 15 ft. «Hit:» 14 (2d8 + 5) Lightning damage."
+      "«Melee Attack Roll:» +5, reach 15 ft. «Hit:» 18 (3d8 + 5) Lightning damage."
      ],
      [
       "Bolt",
@@ -24972,7 +24972,7 @@
    "align": "Lawful Neutral",
    "ac": "15",
    "init": "-1 (9)",
-   "hp": "105 (10d10 + 50)",
+   "hp": "126 (12d10 + 60)",
    "speed": "30 ft.",
    "senses": "Darkvision 60 ft.; Passive Perception 14",
    "langs": "Common, Sylvan",
@@ -25032,7 +25032,7 @@
      ],
      [
       "Slam",
-      "«Melee Attack Roll:» +8, reach 10 ft. «Hit:» 14 (3d6 + 4) Bludgeoning damage."
+      "«Melee Attack Roll:» +8, reach 10 ft. «Hit:» 19 (4d6 + 5) Bludgeoning damage."
      ],
      [
       "Grasping Roots (Recharge 5–6)",
