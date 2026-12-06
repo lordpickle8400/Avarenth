@@ -3509,7 +3509,7 @@
     [
      1,
      "Death Defiance",
-     "When damage reduces you to 0 Hit Points and doesn't kill you outright, you can make a Charisma saving throw with a DC of 5 plus the damage taken. On a success, you drop to 1 Hit Point instead. Once per Short Rest."
+     "When damage reduces you to 0 Hit Points and doesn't kill you outright, you can make a Charisma saving throw with a DC of 5 plus the damage taken. On a success, you drop to 1 Hit Point instead. Once per Long Rest."
     ],
     [
      6,
@@ -3532,7 +3532,7 @@
      "key": "grit",
      "name": "Death Defiance",
      "max": 1,
-     "rest": "short"
+     "rest": "long"
     },
     {
      "key": "slip",
