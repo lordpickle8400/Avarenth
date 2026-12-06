@@ -1095,10 +1095,6 @@
         [
           "p",
           "_Evasive Footing._ Opportunity Attacks against you have Disadvantage."
-        ],
-        [
-          "p",
-          "_Light Feet._ Your Speed increases by 5 feet."
         ]
       ],
       "own": true,
@@ -1946,7 +1942,7 @@
         ],
         [
           "p",
-          "_Cover Them._ While you hold a weapon or a Shield, allies within 5 feet of you gain a +1 bonus to Armor Class."
+          "_Cover Them._ While you hold a weapon or a Shield, one ally within 5 feet of you (chosen at the start of each of your turns) gains a +1 bonus to Armor Class until the start of your next turn."
         ]
       ],
       "own": true,
