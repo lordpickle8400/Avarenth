@@ -3694,7 +3694,7 @@
     [
      2,
      "Ward Study",
-     "Learning a abjuration spell from a tome costs a quarter less gold, and the hours of study are halved."
+     "Learning an abjuration spell from a tome costs a quarter less gold, and the hours of study are halved."
     ],
     [
      2,
@@ -3794,8 +3794,8 @@
     ],
     [
      14,
-     "Dealt Hand",
-     "Once per Long Rest, when you or a creature you can see within 60 feet makes an attack roll, ability check or saving throw, you can decide whether it succeeds or fails, and you gain one level of Exhaustion."
+     "Greater Omens",
+     "Your Omen Dice improve: you roll three d8s instead of two when you finish a Long Rest, and you can spend two of them on the same roll."
     ]
    ],
    "uses": [
@@ -3805,13 +3805,6 @@
      "max": 1,
      "rest": "short",
      "minLevel": 10
-    },
-    {
-     "key": "fated",
-     "name": "Dealt Hand",
-     "max": 1,
-     "rest": "long",
-     "minLevel": 14
     }
    ]
   },
@@ -3821,7 +3814,7 @@
     [
      2,
      "Charm Study",
-     "Learning a enchantment spell from a tome costs a quarter less gold, and the hours of study are halved."
+     "Learning an enchantment spell from a tome costs a quarter less gold, and the hours of study are halved."
     ],
     [
      2,
@@ -3876,7 +3869,7 @@
     [
      2,
      "Phantom Study",
-     "Learning a illusion spell from a tome costs a quarter less gold, and the hours of study are halved."
+     "Learning an illusion spell from a tome costs a quarter less gold, and the hours of study are halved."
     ],
     [
      2,
@@ -4044,6 +4037,15 @@
      "Perfect Fusion",
      "Once per Long Rest, as a Bonus Action, you enter a fusion of steel and spell for 1 minute. For the duration, you can make one weapon attack as a Bonus Action after you cast any spell on your turn, and your weapon hits ignore Resistance."
     ]
+   ],
+   "uses": [
+    {
+     "key": "fusion",
+     "name": "Perfect Fusion",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 14
+    }
    ]
   },
   "Fieldcraft": {
