@@ -2144,6 +2144,7 @@
     cd.saves.forEach(function (k) { s.saves[k] = true; });
     buildFixedSkills(b).concat(b.skills).forEach(function (k) { s.skills[k] = 1; });
     buildViews(b).forEach(function (v) { ((v.choices || {})['sp-lore'] || []).forEach(function (k) { if (!s.skills[k]) s.skills[k] = 1; }); });
+    buildViews(b).forEach(function (v) { ((v.choices || {})['cp-primal'] || []).forEach(function (k) { if (k && !s.skills[k]) s.skills[k] = 1; }); });
     buildViews(b).forEach(function (v) { ['cp-expert', 'cp-scholar'].forEach(function (id) { ((v.choices || {})[id] || []).forEach(function (k) { if (s.skills[k]) s.skills[k] = 2; }); }); });
     var pv = b.profs || {}, pLang = [], pTool = [], pNote = [], pSpells = [];
     buildProfSlots(b).forEach(function (o) {
@@ -13102,6 +13103,9 @@
     var ord = SRD.classes[cls] && SRD.classes[cls].filter(function (f) { return f[1] === 'Divine Order' || f[1] === 'Primal Order'; })[0];
     if (cls === 'Cleric') out.push({ id: 'cp-order', label: 'Divine Order', one: 'Divine Order', cls: true, grants: { 1: 1 }, options: [['Protector', 'Trained for battle: you gain proficiency with Martial weapons and training with Heavy armor.'], ['Thaumaturge', 'You know one extra Cleric cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks.']] });
     if (cls === 'Druid') out.push({ id: 'cp-order', label: 'Primal Order', one: 'Primal Order', cls: true, grants: { 1: 1 }, options: [['Magician', 'You know one extra Druid cantrip, and add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks.'], ['Warden', 'Trained for battle: you gain proficiency with Martial weapons and training with Medium armor.']] });
+    if (cls === 'Barbarian') out.push({ id: 'cp-primal', label: 'Primal Knowledge', one: 'Primal Knowledge skill', cls: true, grants: { 3: 1 }, options: RULES.classes.Barbarian.skills.from.map(function (k) { return [k, 'You gain proficiency in this skill. While you Rage, you can make Acrobatics, Intimidation, Perception, Stealth and Survival checks as Strength checks.']; }) });
+    if (cls === 'Cleric') out.push({ id: 'cp-strikes', label: 'Blessed Strikes', one: 'Blessed Strikes', cls: true, grants: { 7: 1 }, options: [['Divine Strike', 'Once on each of your turns when you hit a creature with a weapon attack, it takes an extra 1d8 Necrotic or Radiant damage (your choice).'], ['Potent Spellcasting', 'Add your Wisdom modifier to the damage you deal with any Cleric cantrip.']] });
+    if (cls === 'Druid') out.push({ id: 'cp-fury', label: 'Elemental Fury', one: 'Elemental Fury', cls: true, grants: { 7: 1 }, options: [['Potent Spellcasting', 'Add your Wisdom modifier to the damage you deal with any Druid cantrip.'], ['Primal Strike', 'Once on each of your turns when you hit with a weapon or a Beast form’s attack in Wild Shape, the target takes an extra 1d8 Cold, Fire, Lightning or Thunder damage (choose when you hit).']] });
     if (cls === 'Wizard') out.push({ id: 'cp-scholar', label: 'Scholar', one: 'Scholar skill', cls: true, grants: { 2: 1 }, options: ['Arcana', 'History', 'Investigation', 'Medicine', 'Nature', 'Religion'].map(function (k) { return [k, 'You gain Expertise in this skill. You must already be proficient in it.']; }) });
     var LANG_OPT = LANGUAGES.map(function (l) { return [l, 'You can speak, read and write ' + l + '.']; });
     if (cls === 'Rogue') out.push({ id: 'cp-lang', label: 'Thieves’ Cant language', one: 'Language (you also know Thieves’ Cant)', cls: true, grants: { 1: 1 }, options: LANG_OPT });
@@ -13125,7 +13129,17 @@
     if (cls === 'Warlock') return [d('sp-resist', 'Fiendish Resilience', { 10: 1 }, DMG_ALL.map(function (x) { return [x, 'Resistance to ' + x.toLowerCase() + ' damage until you choose again after a rest.']; }))];
     return [];
   }
-  function choiceDefs(s) { var n = subNote(s.cls, s.subclass); return classPickDefs(s.cls).concat(srdSubPicks(s.cls, s.subclass), n && n.choices ? n.choices : []); }
+  // Wizard capstone picks name spells the character already knows, so they're built from the sheet (the builder has no spell list at that point).
+  function wizardSpellPicks(s) {
+    if (s.cls !== 'Wizard' || !s.spells || num(s.level, 1) < 18) return [];
+    var opt = function (lv, text) { return uniq(s.spells.filter(function (x) { return num(x.level, -1) === lv; }).map(function (x) { return x.name; })).map(function (n) { return [n, text]; }); };
+    return [
+      { id: 'cp-mastery1', label: 'Spell Mastery (1st level)', one: '1st-level spell', cls: true, grants: { 18: 1 }, options: opt(1, 'You have mastered this spell: it costs you no mana to cast.') },
+      { id: 'cp-mastery2', label: 'Spell Mastery (2nd level)', one: '2nd-level spell', cls: true, grants: { 18: 1 }, options: opt(2, 'You have mastered this spell: it costs you no mana to cast.') },
+      { id: 'cp-signature', label: 'Signature Spells', one: '3rd-level spell', cls: true, grants: { 20: 2 }, options: opt(3, 'Your signature spell: cast it once per Short Rest without spending mana.') }
+    ];
+  }
+  function choiceDefs(s) { var n = subNote(s.cls, s.subclass); return classPickDefs(s.cls).concat(srdSubPicks(s.cls, s.subclass), wizardSpellPicks(s), n && n.choices ? n.choices : []); }
   function choiceSlots(d, lvl) { var t = 0; Object.keys(d.grants || {}).forEach(function (k) { if (num(k, 99) <= lvl) t += d.grants[k]; }); return t; }
   function choiceOpen(o, s) { return !o[2] || o[2].indexOf(s.species) >= 0; }
   function choiceOptsHtml(d, s, taken, v) {
