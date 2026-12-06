@@ -90,29 +90,43 @@
     ]
    ]
   },
-  "Path of the Fervent": {
-   "about": "Your rage is a sworn vow, spoken before the fight begins. Keep it and you are terrible. Break it and the fury leaves you.",
+  "Path of the Unblooded": {
+   "about": "Your rage is what is left when honor is taken away. Anyone cast out of a clan, a crew or a name can walk this path, and their fury burns on grudge instead of glory.",
    "features": [
     [
      3,
-     "Swear the Vow",
-     "When you enter your Rage, choose a Vow. If you break it, your Rage ends. Guard: choose a creature within 30 feet. While you are within 5 feet of it, you both gain a +1 bonus to Armor Class. The Vow breaks if it drops to 0 Hit Points or you end your turn more than 30 feet from it. Avenge: choose a creature you can see. You have Advantage on your first attack each turn against it and deal extra damage equal to your Rage Damage bonus. The Vow ends when it is dead or out of sight. Endure: you don't move on your turn. In return you have Advantage on Strength and Constitution saving throws, and at the start of each of your turns you gain Temporary Hit Points equal to your Proficiency Bonus."
+     "Outcast's Fury",
+     "While raging, if no ally is within 10 feet of you, add your Rage Damage bonus a second time to damage with Strength weapon attacks and Unarmed Strikes."
+    ],
+    [
+     3,
+     "Grudge",
+     "When a creature deals damage to you while you are raging, you can mark it as your Grudge until your Rage ends. You can have only one Grudge at a time. You have Advantage on attack rolls against your Grudge."
     ],
     [
      6,
-     "Second Vow",
-     "You can swear two different Vows when you enter your Rage."
+     "Unbowed",
+     "While raging, you have Advantage on saving throws against being Frightened or Charmed."
     ],
     [
      10,
-     "Banner of Oath",
-     "Once per Long Rest, as a Bonus Action, up to a number of allies equal to your Proficiency Bonus within 30 feet share the benefits of your Vows until your Rage ends."
+     "Owed in Blood",
+     "When you reduce your Grudge to 0 Hit Points, you regain Hit Points equal to your Barbarian level plus your Constitution modifier, and your Rage can't end early this turn for lack of attacking or being attacked."
     ],
     [
      14,
-     "Penance",
-     "Once per Long Rest, when you break a Vow, your Rage doesn't end. Instead you take psychic damage equal to twice your Barbarian level, which can't be reduced."
+     "Name Taken",
+     "Once per Long Rest, when you hit your Grudge with a melee attack, you can deal extra damage of the weapon's type equal to twice your Barbarian level. It can't regain Hit Points until the end of your next turn."
     ]
+   ],
+   "uses": [
+    {
+     "key": "taken",
+     "name": "Name Taken",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 14
+    }
    ]
   },
   "Path of the Feral Shape": {
@@ -140,34 +154,50 @@
     ]
    ]
   },
-  "Path of the Wildborn": {
-   "about": "You were raised where the world's magic runs raw, and your rage draws on it. A Wildborn never knows which surge will answer, so they choose before they need it.",
+  "Path of the Fog": {
+   "about": "The fog off the Mournfells walks beside you when you rage. Fogwalkers come down from the high marches gray-eyed and silent, and what they fight rarely sees them coming.",
    "features": [
     [
      3,
-     "Surge Hand",
-     "When you finish a Long Rest, choose three Surges from the list below. When you enter your Rage, you can spend one of them. A spent Surge is gone until you finish a Long Rest. Flare: creatures of your choice within 10 feet must succeed on a Dexterity saving throw (DC 8 plus your Proficiency Bonus and your Constitution modifier) or have the Blinded condition until the end of your next turn. Thorns: until your Rage ends, a creature that hits you with a melee attack takes 1d6 plus your Proficiency Bonus Piercing damage. Mend: you gain Temporary Hit Points equal to your Barbarian level plus your Constitution modifier. Gale: creatures of your choice within 15 feet must succeed on a Strength saving throw (same DC) or be pushed 10 feet away from you. Echo: the next weapon attack you hit with deals an extra die of weapon damage. Spark: until your Rage ends, your weapon attacks deal an extra 1d6 Lightning damage."
+     "Rolling Fog",
+     "When you enter your Rage, a thin fog fills a 10-foot radius around you until the Rage ends. Ranged attacks against you from outside the fog have Disadvantage, and creatures in the fog other than you have Disadvantage on Wisdom (Perception) checks that rely on sight."
     ],
     [
      3,
-     "Surge Sense",
-     "You know when a spell is cast within 60 feet of you, and what school it belongs to."
+     "Cold Touch",
+     "Once per turn, when you hit a creature with a melee attack while raging, you can deal extra 1d6 Cold damage. The extra damage becomes 2d6 at 10th level."
     ],
     [
      6,
-     "Deeper Hand",
-     "Your hand holds four Surges. When you finish a Short Rest, you can swap one Surge for another."
+     "Step into the Gray",
+     "While raging, as a Bonus Action, you can teleport up to 30 feet to an unoccupied space you can see within your fog. You can use this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
     ],
     [
      10,
-     "Spell Eater",
-     "When you succeed on a saving throw against a spell, you regain one spent Surge."
+     "Fog Dread",
+     "A creature hostile to you that starts its turn in your fog must succeed on a Wisdom saving throw (DC 8 plus your Proficiency Bonus plus your Constitution modifier) or be Frightened of you until the end of its next turn. A creature that succeeds is immune to this for 24 hours."
     ],
     [
      14,
-     "Perfect Draw",
-     "You can spend two Surges at once when you enter your Rage, and you can also spend a Surge as a Bonus Action once during each Rage."
+     "Heart of the Mournfells",
+     "Your fog fills a 30-foot radius. Once per Long Rest, when you enter your Rage, the fog lasts 1 hour even if the Rage ends, and you and allies of your choice inside it have Advantage on Dexterity (Stealth) checks."
     ]
+   ],
+   "uses": [
+    {
+     "key": "step",
+     "name": "Step into the Gray",
+     "max": "prof",
+     "rest": "long",
+     "minLevel": 6
+    },
+    {
+     "key": "heart",
+     "name": "Heart of the Mournfells",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 14
+    }
    ]
   },
   "Path of the Hillshaker": {
@@ -487,69 +517,92 @@
     ]
    ]
   },
-  "Afterimage Guard": {
-   "about": "Fighters who fight beside a copy of themselves, wrought from a mirror's edge. A mirrorguard is never quite alone on the field.",
+  "Shieldbrow": {
+   "about": "The shield-wall of the dwarf host. A Shieldbrow holds a doorway, a ridge or a bridge for as long as it takes, and the line stays behind them.",
    "features": [
     [
      3,
-     "Call the Reflection",
-     "As a Bonus Action, you call a translucent reflection of yourself to an unoccupied space within 15 feet. It has AC 14 plus your Proficiency Bonus, 1 Hit Point, and your Speed, and it lasts until you dismiss it, it drops to 0, or you are Incapacitated. You can swap places with it as a Bonus Action. When you take the Attack action, you can make attacks as though from its space."
+     "Wall of Shields",
+     "While you wield a Shield, allies within 5 feet of you gain +1 AC."
     ],
     [
      3,
-     "Twin Strike",
-     "When you take the Attack action, you can make one additional attack through your reflection. You can do this a number of times equal to your Constitution modifier (minimum 1) per Long Rest."
+     "Shield Bash",
+     "When you take the Attack action while wielding a Shield, you can use a Bonus Action to bash with it. Make a contested Strength (Athletics) check against a creature within 5 feet; on a success it takes 1d6 plus your Strength modifier Bludgeoning damage and is pushed 5 feet or knocked Prone (your choice)."
     ],
     [
      7,
-     "Twin Sight",
-     "You can see and hear through your reflection, and you can send it up to 1,000 feet away from you."
+     "Take the Blow",
+     "When an ally within 5 feet of you is hit by an attack, you can use your Reaction to take the hit yourself. You have Resistance to that damage."
     ],
     [
      10,
-     "Shadow Shield",
-     "When a creature within 5 feet of your reflection attacks someone other than you, you can use your Reaction to have the reflection take the hit. It is destroyed. Once per Short Rest."
+     "Stand Firm",
+     "You can't be pushed, pulled or knocked Prone against your will unless you are Incapacitated."
     ],
     [
      15,
-     "Reclaim",
-     "When your reflection is destroyed, you gain Temporary Hit Points equal to your Fighter level. You can do this a number of times equal to your Proficiency Bonus per Long Rest."
+     "Tower Wall",
+     "The AC bonus from Wall of Shields becomes +2."
     ],
     [
      18,
-     "Twin Legion",
-     "You can call two reflections at once. If you roll initiative with no Twin Strike uses left, you regain one."
+     "Last Stand",
+     "Once per Long Rest, when you would be reduced to 0 Hit Points while wielding a Shield, you drop to a number of Hit Points equal to your Fighter level instead, and allies within 10 feet of you gain Temporary Hit Points equal to your Fighter level."
     ]
+   ],
+   "uses": [
+    {
+     "key": "last",
+     "name": "Last Stand",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 18
+    }
    ]
   },
-  "Willbearer": {
-   "about": "Warriors who forge their will into a weapon. A mindforged fighter pushes with the mind as hard as with the arm.",
+  "Sellsword": {
+   "about": "A fighter who sells the blade and keeps the contract. Hydra's Hold turns them out by the hundred, and the good ones know exactly what a fight is worth.",
    "features": [
     [
      3,
-     "Mind Dice",
-     "You have Mind Dice equal to twice your Proficiency Bonus. They are d6s, becoming d8s at 5th level, d10s at 11th and d12s at 17th. You regain one die on a Short Rest and all on a Long Rest. Strike: when you hit with a weapon attack, spend a die to add it plus your Intelligence modifier as Force damage. Guard: as a Reaction when you or a creature within 30 feet takes damage, spend a die to reduce it by the die plus your Intelligence modifier. Push: when you hit, spend a die and the target makes a Strength save (DC 8 plus your Proficiency Bonus plus your Intelligence modifier) or is pushed 10 feet or knocked Prone."
+     "Hard Bargain",
+     "You gain proficiency in Insight and Persuasion, and Advantage on Charisma (Persuasion) checks made to negotiate pay or terms."
+    ],
+    [
+     3,
+     "Pay Dice",
+     "You have a pool of d6 Pay Dice equal to your Proficiency Bonus. Once per turn, when you hit a creature with a weapon attack, you can spend a die and add it to the damage. As a Reaction, you can spend a die to add it to an attack roll or saving throw made by an ally you can see within 30 feet. You regain all expended Pay Dice when you finish a Short or Long Rest."
     ],
     [
      7,
-     "Mind Pusher",
-     "As a Bonus Action, you leap up to twice your Speed and fly to the spot until the end of your turn. You can do this a number of times equal to your Intelligence modifier per Long Rest. You can also use Push without spending a die once per turn on a hit."
+     "Hired Wall",
+     "When an ally within 5 feet of you is hit by an attack, you can use your Reaction and spend a Pay Die to reduce the damage by the die roll plus your Constitution modifier."
     ],
     [
      10,
-     "Shielded Mind",
-     "You have Resistance to Psychic damage. When you start your turn Charmed or Frightened, you can spend a Mind Die to end the effect."
+     "Size Up",
+     "As a Bonus Action, choose a creature you can see within 60 feet. You learn whether it has any Resistances, Immunities or Vulnerabilities, and which of its saving throws is lowest."
     ],
     [
      15,
-     "Force Bulwark",
-     "As a Bonus Action, choose a number of creatures equal to your Intelligence modifier within 30 feet. They have Half Cover for 1 minute. Once per Long Rest, or by spending a Mind Die."
+     "Fall Back, Get Paid",
+     "Your Pay Dice are d8s. When you use Second Wind, allies within 30 feet of you regain Hit Points equal to one of your Pay Dice plus your Fighter level."
     ],
     [
      18,
-     "Master Pusher",
-     "You can cast Telekinesis once per Long Rest without spending mana, or by spending a Mind Die. When you do, you can make one weapon attack as a Bonus Action."
+     "Paid in Full",
+     "Your Pay Dice are d10s. When you roll Initiative with no Pay Dice left, you regain two."
     ]
+   ],
+   "uses": [
+    {
+     "key": "pay",
+     "name": "Pay Dice",
+     "max": "prof",
+     "rest": "short",
+     "minLevel": 3
+    }
    ]
   },
   "Glyphbound": {
@@ -784,34 +837,43 @@
     ]
    ]
   },
-  "Way of the Loose Cup": {
-   "about": "Monks who fight like a man who might fall at any moment, and who rarely do. Tipsy fighters learned in taverns what monasteries won't teach.",
+  "Way of the Hearthmead": {
+   "about": "Dwarven hall brawlers who found that a good mead and a good fight go well together. The mead is made with a cave fungus that no outsider drinks twice.",
    "features": [
     [
      3,
-     "Bonus Proficiencies",
-     "You gain proficiency in Performance and in one of Brewer's Supplies or Cook's Utensils."
+     "Drink Deep",
+     "As a Bonus Action, spend 1 Focus Point to drink a measure of strong mead. For 10 minutes, you gain Temporary Hit Points equal to your Monk level, and once per turn when you hit with an Unarmed Strike you deal extra Bludgeoning damage equal to 1d4."
     ],
     [
      3,
-     "Staggering Step",
-     "When you use Flurry of Blows, you also gain +10 feet of Speed until the end of the turn, and Opportunity Attacks against you have Disadvantage."
+     "Heavy Hands",
+     "Once per turn, when you hit a Large or smaller creature with an Unarmed Strike, you can push it up to 10 feet away from you."
     ],
     [
      6,
-     "Rolling Stand",
-     "You can stand from Prone for only 5 feet of movement. When an attack misses you, you can move up to 5 feet without provoking Opportunity Attacks."
+     "Brewer's Constitution",
+     "You have Resistance to Poison damage, Advantage on saving throws against being Poisoned, and proficiency with brewer's supplies."
     ],
     [
      11,
-     "Fortune's Fool",
-     "Once per Short Rest, when you make an attack roll, saving throw or ability check and roll 1 through 9, you can treat the roll as a 10."
+     "Hearth Song",
+     "As a Bonus Action, spend 2 Focus Points. Allies within 30 feet who can hear you gain Temporary Hit Points equal to your Monk level plus your Wisdom modifier. The extra damage from Drink Deep becomes 1d6."
     ],
     [
      17,
-     "Barroom Brawl",
-     "Once per Long Rest, as an Action, you make one unarmed strike against every creature within 5 feet of you."
+     "The Hall Is Mine",
+     "Once per Long Rest, as a Bonus Action, for 1 minute you can't be moved against your will, you have Advantage on Strength checks and saving throws, and each creature that misses you with a melee attack takes 2d6 Bludgeoning damage and is pushed 5 feet. The extra damage from Drink Deep becomes 1d8."
     ]
+   ],
+   "uses": [
+    {
+     "key": "hall",
+     "name": "The Hall Is Mine",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 17
+    }
    ]
   },
   "Way of the Edge": {
@@ -839,29 +901,43 @@
     ]
    ]
   },
-  "Way of the Spiritbound": {
-   "about": "Monks who call a spirit self to stand in front of the body. A spiritbound monk fights with arms the eye can't quite hold.",
+  "Way of the Even Tick": {
+   "about": "Clockwork-disciplined fighters who believe a fight is a mechanism and every blow is a beat in it. The Even Tick monasteries sit in dwarven and gnome cities and count everything.",
    "features": [
     [
      3,
-     "Spirit Arms",
-     "As a Bonus Action, spend 1 Focus Point. For 10 minutes you have two spectral arms. Your unarmed strikes have 10 feet of reach, use your Wisdom modifier for attack and damage, and deal Force damage."
+     "Even Tick",
+     "When you roll Initiative, you can treat a d20 roll of 9 or lower as a 10. Once per turn, you can treat a d20 roll of 7 or lower on an attack roll or a Dexterity saving throw as an 8."
+    ],
+    [
+     3,
+     "Gearwork Discipline",
+     "You gain proficiency with tinker's tools and in Investigation. Your Unarmed Strikes can deal Force damage instead of Bludgeoning."
     ],
     [
      6,
-     "Veil Face",
-     "While your Spirit Arms are out, you have Advantage on Insight and Intimidation checks, and you can see through Magical Darkness."
+     "Tick-Tock Step",
+     "When you hit a creature with an Unarmed Strike, you can move up to 10 feet without provoking Opportunity Attacks from it. You can do this once per turn."
     ],
     [
      11,
-     "Spirit Mantle",
-     "When you call your Spirit Arms, choose a damage type. While they last, you have Resistance to it."
+     "Even Hand",
+     "When a creature you can see within 60 feet makes an attack roll against you, you can use your Reaction and spend 1 Focus Point to impose Disadvantage on the roll."
     ],
     [
      17,
-     "Awakened Spirit",
-     "As a Bonus Action, spend 5 Focus Points. For 1 minute your Spirit Arms strike twice per Attack action, and you have +2 AC."
+     "Perfect Cycle",
+     "Once per Long Rest, as a Bonus Action, for 1 minute you treat any d20 roll of 9 or lower on an attack roll, Dexterity saving throw or Constitution saving throw as a 10, and Flurry of Blows costs you no Focus Points."
     ]
+   ],
+   "uses": [
+    {
+     "key": "cycle",
+     "name": "Perfect Cycle",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 17
+    }
    ]
   },
   "Way of the Tender Hand": {
@@ -1141,97 +1217,85 @@
     }
    ]
   },
-  "Deadwhisper": {
-   "about": "A rogue touched by death, who steals the knowledge and the last words of the dead. Deadwhispers are shunned by the church and tolerated by the Barrow Domain, and they do not much care who approves.",
+  "Fixer": {
+   "about": "A Black Hand operative who gets things done: papers, bribes, favors and the right door left unlocked. Fixers rarely draw a blade, because they have already arranged for someone else to.",
    "features": [
     [
      3,
-     "Whispers",
-     "When you finish a Short or Long Rest, you can gain proficiency in one skill or tool of your choice. You lose it when you next finish a Short or Long Rest and choose another."
+     "Contacts",
+     "You gain proficiency in Insight and Persuasion and with forgery kits. In any village or larger settlement you can find the local fence, and fences pay you 10 percent more for contraband and stolen goods."
     ],
     [
      3,
-     "Death Rattle",
-     "When you hit a creature with Sneak Attack, another creature you can see within 30 feet of the target takes necrotic damage equal to your Rogue level. You can use this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
+     "Quick Forger",
+     "You can forge a document in 10 minutes instead of an hour, and have Advantage on Charisma (Deception) checks involving papers or seals."
     ],
     [
      9,
-     "Grave Coins",
-     "When a creature dies within 30 feet of you, you can gather a Grave Coin, a faint token of its last moments. You can hold a number of Grave Coins equal to your Proficiency Bonus, and they fade after 24 hours. Spend one to ask a spirit near you one yes-or-no question, or to gain Advantage on a Constitution saving throw."
+     "Grease the Wheels",
+     "When you pay a bribe, fine or bounty, you pay only three quarters of the cost. You can tell which creatures in a room might take a bribe."
     ],
     [
      13,
-     "Ghost Step",
-     "As a Bonus Action, you become spectral for 1 minute. You have Resistance to bludgeoning, piercing and slashing damage from nonmagical attacks, and you can move through creatures and objects as if they were Difficult Terrain. If you end your turn inside an object, you take 1d10 Force damage. Once per Long Rest, or by spending a Grave Coin."
+     "Cover Story",
+     "Once per Long Rest, as an Action, choose a creature that has just seen you commit a crime. It must succeed on a Wisdom saving throw against a DC of 8 plus your Proficiency Bonus plus your Charisma modifier or forget the last minute and believe you were somewhere else."
     ],
     [
      17,
-     "Grave Friend",
-     "Death Rattle now damages two creatures instead of one. When you finish a Long Rest with no Grave Coins, you gain one."
+     "Call in a Favor",
+     "Once per Long Rest, you can spend a day in a settlement calling in a favor from the Black Hand. Choose one: clear your record of one crime there worth up to 100 gp per Rogue level; a safe house for you and your allies for a week; or an item worth up to 50 gp per Rogue level delivered within a day."
     ]
    ],
    "uses": [
     {
-     "key": "coins",
-     "name": "Grave Coins",
-     "max": "prof",
-     "rest": "long",
-     "minLevel": 9
-    },
-    {
-     "key": "rattle",
-     "name": "Death Rattle",
-     "max": "prof",
-     "rest": "long"
-    }
-   ]
-  },
-  "Thoughtblade": {
-   "about": "Psionic blades formed from your mind cut through armor and thought alike. Thoughtblades are rare, and the few in the isles tend to keep to themselves.",
-   "features": [
-    [
-     3,
-     "Mind Dice",
-     "You have a pool of d6 Mind Dice equal to your Proficiency Bonus plus 2. The dice become d8s at level 9, d10s at level 13 and d12s at level 17. You regain 1 expended die when you finish a Short Rest, and all of them when you finish a Long Rest. When you fail an Intelligence, Wisdom or Charisma check or save, you can spend a die and add it to the roll. As an Action, you can spend a die to speak mind to mind with a creature you can see within 30 feet."
-    ],
-    [
-     3,
-     "Thought Blade",
-     "As a Bonus Action, you can form a blade of psychic energy in a free hand. It is a martial melee weapon with the Finesse and Thrown (range 30/90) properties, and deals 1d8 Psychic damage. It vanishes when it leaves your hand or ends a turn out of your reach. When you take the Attack action with it, you can use a Bonus Action to attack with a second blade in your other hand that deals 1d6 Psychic damage."
-    ],
-    [
-     9,
-     "Guided Blade",
-     "When you miss with a Thought Blade, you can spend a Mind Die and add it to the attack roll. As a Bonus Action, you can spend a Mind Die, throw a blade at a point you can see within range, and teleport to a free space within 5 feet of it, up to 10 feet times the die roll away."
-    ],
-    [
-     13,
-     "Veil of Mind",
-     "As an Action, you become Invisible for 10 minutes, or until you attack or cast a spell. Once per Long Rest, or by spending a Mind Die."
-    ],
-    [
-     17,
-     "Break Thought",
-     "When you hit with Sneak Attack using a Thought Blade, the target must succeed on a Wisdom saving throw (DC 8 plus your Proficiency Bonus plus your Dexterity modifier) or be Stunned until the end of your next turn. Once per Long Rest, or by spending 3 Mind Dice."
-    ]
-   ],
-   "uses": [
-    {
-     "key": "mind",
-     "name": "Mind Dice",
-     "max": "prof+2",
-     "rest": "long"
-    },
-    {
-     "key": "veil",
-     "name": "Veil of Mind",
+     "key": "cover",
+     "name": "Cover Story",
      "max": 1,
      "rest": "long",
      "minLevel": 13
     },
     {
-     "key": "break",
-     "name": "Break Thought",
+     "key": "favor",
+     "name": "Call in a Favor",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 17
+    }
+   ]
+  },
+  "Saltcutter": {
+   "about": "A Brinewolf raider who learned to fight on a heaving deck. Saltcutters are fast, mean and happiest where the footing is bad, and they pay for their prizes with other people's blood.",
+   "features": [
+    [
+     3,
+     "Sea Legs",
+     "You gain proficiency in Athletics and Acrobatics and with water vehicles, and a Swim Speed equal to your Speed."
+    ],
+    [
+     3,
+     "Two-Blade Cut",
+     "When you take the Attack action with a Light weapon, you can use a Bonus Action to attack with a different Light weapon in your other hand, and add your Dexterity modifier to that attack's damage."
+    ],
+    [
+     9,
+     "Rolling Deck",
+     "While you are on a vessel or in water, you have Advantage on Dexterity saving throws and Dexterity (Acrobatics) checks."
+    ],
+    [
+     13,
+     "Take the Prize",
+     "When you reduce a creature to 0 Hit Points, you can use your Reaction to move up to your Speed without provoking Opportunity Attacks, and gain Temporary Hit Points equal to your Rogue level."
+    ],
+    [
+     17,
+     "Wolfpack Rush",
+     "Once per Long Rest, as a Bonus Action, for 1 minute you can apply Sneak Attack once on every creature's turn instead of once per turn."
+    ]
+   ],
+   "uses": [
+    {
+     "key": "rush",
+     "name": "Wolfpack Rush",
      "max": 1,
      "rest": "long",
      "minLevel": 17
@@ -1455,34 +1519,53 @@
     ]
    ]
   },
-  "Charter Domain": {
-   "about": "Judges and marshals whose word binds, whose edicts bend crowds and whose verdicts land.",
+  "Wayfarer Domain": {
+   "about": "Roads, bridges and the people who walk them. Wayfarers keep the king's roads open, bless the milestones and see that a traveler who sets out reaches the other end.",
    "features": [
     [
      3,
      "Bonus Proficiencies",
-     "You gain proficiency with Heavy armor and one of Intimidation or Persuasion."
+     "You gain proficiency with Medium armor, in Survival and with cartographer's tools."
     ],
     [
      3,
-     "Commanding Voice",
-     "When you cast a spell on an ally, they can use their Reaction to make one weapon attack."
+     "Sure Footing",
+     "You ignore Difficult Terrain made by nonmagical terrain, and a party you travel with covers 4 extra miles per day on any road or trail."
     ],
     [
      3,
      "Channel",
-     "Order's Edict: As an Action, expend a Channel. Creatures of your choice within 30 ft that can hear you make a Wisdom save or are Charmed by you until the end of your next turn."
+     "Open Road: As an Action, expend a Channel. For 10 minutes, you and up to six willing creatures within 30 feet ignore Difficult Terrain and gain +10 feet of Speed."
     ],
     [
      6,
-     "Embodiment of the Law",
-     "Once per turn, you can cast an Enchantment spell of level 3 or lower as a Bonus Action. Wisdom modifier uses per Long Rest."
+     "Safe Passage",
+     "When a creature you can see within 30 feet makes a saving throw against a trap, hazard or environmental effect, you can use your Reaction to add your Wisdom modifier to the roll. You can do this a number of times equal to your Wisdom modifier (minimum once) per Long Rest."
     ],
     [
      17,
-     "Verdict",
-     "Once per Long Rest, as an Action, you pass a verdict on a creature within 60 ft. It makes a Wisdom save or has Disadvantage on attack rolls and saves for 1 minute."
+     "Roadwarden's Hour",
+     "Once per Long Rest, as an Action, you and up to eight willing creatures within 30 feet travel along the road: you teleport to any settlement or temple you have visited up to 100 miles away."
     ]
+   ],
+   "uses": [
+    {
+     "key": "safe",
+     "name": "Safe Passage",
+     "max": {
+      "mod": "wis",
+      "min": 1
+     },
+     "rest": "long",
+     "minLevel": 6
+    },
+    {
+     "key": "hour",
+     "name": "Roadwarden's Hour",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 17
+    }
    ]
   },
   "Concord Domain": {
@@ -1540,29 +1623,50 @@
     ]
    ]
   },
-  "Glyph Domain": {
-   "about": "Scholar-priests who trace wards, break spells and carry a little of every high art.",
+  "Strait Domain": {
+   "about": "Watchfires, fog bells and the people who stand guard on a cold shore. Strait clerics keep the lamps lit and the line unbroken.",
    "features": [
     [
      3,
-     "Sigil Study",
-     "You gain proficiency in Arcana, or Expertise if you already have it, and learn one Wizard cantrip."
+     "Bonus Proficiencies",
+     "You gain proficiency in Perception and with water vehicles, and your Wisdom modifier is added to your Initiative."
+    ],
+    [
+     3,
+     "Watchfire",
+     "As a Bonus Action, you kindle a spectral beacon at a point within 30 feet. It sheds bright light in a 30-foot radius and dim light 30 feet farther for 10 minutes. Allies in the light can't be Surprised and add your Wisdom modifier to Perception checks, and Invisible creatures in it are visible. You can do this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
     ],
     [
      3,
      "Channel",
-     "Sigil Ward: As an Action, expend a Channel. Trace a sigil on a surface or creature you touch. The first time a spell targets or includes it before your next Long Rest, the spell has Disadvantage on its attack roll or the creature has Advantage on its save."
+     "Fog Bell: As an Action, expend a Channel. Hostile creatures within 30 feet that can hear the bell must succeed on a Wisdom saving throw or be Frightened until the end of your next turn."
     ],
     [
      6,
-     "Break the Sigil",
-     "When a creature within 60 ft casts a spell, use your Reaction and expend a Channel. If the spell is level 3 or lower, it is countered unless the caster succeeds on a Wisdom save."
+     "Sentinel's Reach",
+     "When a hostile creature moves within 10 feet of an ally you can see, you can use your Reaction to make one weapon attack against it. On a hit, its Speed becomes 0 until the end of its turn."
     ],
     [
      17,
-     "Arcane Mastery",
-     "Choose one Wizard spell of each level 6, 7 and 8. You can cast each once per Long Rest without spending mana."
+     "Lighthouse",
+     "Once per Long Rest, as an Action, you become a lighthouse for 1 minute. You shed bright light in a 60-foot radius. Allies in it regain Hit Points equal to your Wisdom modifier at the start of each of their turns, have Advantage on Death Saving Throws and can't be Frightened. Hostile creatures in it have Disadvantage on attack rolls against anyone but you."
     ]
+   ],
+   "uses": [
+    {
+     "key": "watch",
+     "name": "Watchfire",
+     "max": "prof",
+     "rest": "long",
+     "minLevel": 3
+    },
+    {
+     "key": "light",
+     "name": "Lighthouse",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 17
+    }
    ]
   },
   "Grim Domain": {
@@ -1657,34 +1761,53 @@
     ]
    ]
   },
-  "Oath of the Warden-King": {
-   "about": "Iron-willed knights who believe order is imposed, not asked for. Dominion paladins command, and most of what they command obeys.",
+  "Oath of the Strait": {
+   "about": "Guardians of the roads and forts. Strait paladins hold a bridge, a gate or a mountain pass, and swear that nothing hostile gets through while they stand.",
    "features": [
     [
      3,
-     "Iron Voice",
-     "Channel Divinity. As an Action, creatures of your choice within 30 feet that can hear you make a Wisdom saving throw (DC 8 plus your Proficiency Bonus plus your Charisma modifier) or fall Prone and have Speed 0 until the end of their next turn."
+     "Channel Divinity",
+     "Plant the Flag. As a Bonus Action, you drive your banner or blade into the ground. For 1 minute, a 10-foot radius around you is held ground: hostile creatures that enter it or start their turn in it have their Speed halved, and allies in it gain +1 AC."
     ],
     [
      3,
-     "Steel Resolve",
-     "Channel Divinity. As a Bonus Action, you and allies within 30 feet add your Charisma modifier (minimum +1) to attack rolls until the end of your next turn."
+     "Channel Divinity",
+     "Road Guard. As a Reaction when a hostile creature leaves your reach, you can make one melee attack against it even if it took the Disengage action, and its Speed becomes 0 until the end of its turn."
     ],
     [
      7,
-     "Aura of Command",
-     "Frightened enemies within 10 feet of you have their Speed halved and Disadvantage on saving throws against your spells. At 18th level the range becomes 30 feet."
+     "Aura of the Line",
+     "While you aren't Incapacitated, you and allies within 10 feet of you have Advantage on saving throws against being moved or knocked Prone. At 18th level the range increases to 30 feet."
     ],
     [
      15,
-     "Hard Reply",
-     "As a Reaction when a creature hits you with a melee attack, you can make one melee attack against it with Advantage. You can do this a number of times equal to your Proficiency Bonus per Long Rest."
+     "Gate Closed",
+     "When a hostile creature moves into a space within 10 feet of an ally you can see, you can use your Reaction to make its Speed 0 for the rest of its turn. You can do this a number of times equal to your Charisma modifier (minimum once) per Long Rest."
     ],
     [
      20,
-     "Crown of Iron",
-     "Once per Long Rest, as a Bonus Action, you take the crown for 1 minute. You have +2 AC, you can make one additional attack when you take the Attack action, and your weapon attacks score a critical hit on a roll of 19 or 20."
+     "Warden of the Strait",
+     "Once per Long Rest, as a Bonus Action, for 1 minute you and allies within 30 feet of you have Resistance to Bludgeoning, Piercing and Slashing damage from nonmagical attacks, and you have +2 AC and can't be moved against your will. Your Divine Smite deals an extra 1d8 damage."
     ]
+   ],
+   "uses": [
+    {
+     "key": "gate",
+     "name": "Gate Closed",
+     "max": {
+      "mod": "cha",
+      "min": 1
+     },
+     "rest": "long",
+     "minLevel": 15
+    },
+    {
+     "key": "warden",
+     "name": "Warden of the Strait",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 20
+    }
    ]
   },
   "Oath of Mercy": {
@@ -1717,34 +1840,48 @@
     ]
    ]
   },
-  "Oath of the Laurel": {
-   "about": "Champions who seek a name that songs will keep. Renown paladins carry a light heart and a heavy shield.",
+  "Oath of the Hallmark": {
+   "about": "Lawkeepers of the royal licence, who read the stamp on a coin, a sword or a document and know who made it. Hallmark paladins hunt forgers, thieves and anyone who works without leave.",
    "features": [
     [
      3,
-     "Heroic Leap",
-     "Channel Divinity. As a Bonus Action, you leap up to 30 feet to an unoccupied space you can see. Your next weapon hit before the end of the turn deals an extra 2d6 damage of the weapon's type."
+     "Channel Divinity",
+     "Read the Stamp. As an Action, for 1 minute you know whether any coin, document, weapon or item within 30 feet is forged, stolen or marked as contraband by the crown, and you can read its hallmark."
     ],
     [
      3,
-     "Rallying Smite",
-     "Channel Divinity. When you use Divine Smite, allies of your choice within 30 feet gain Temporary Hit Points equal to 2d8 plus your Paladin level, divided as you choose."
+     "Channel Divinity",
+     "Bind the Word. As a Bonus Action, choose a creature you can see within 30 feet. It must succeed on a Wisdom saving throw (DC 8 plus your Proficiency Bonus plus your Charisma modifier) or be unable to speak a deliberate lie for 1 minute. You know whether it is lying."
+    ],
+    [
+     3,
+     "Serve Warrant",
+     "As a Bonus Action, mark a creature within 60 feet for 1 minute. Your weapon attacks against it deal an extra 1d6 Radiant damage, and it can't become Invisible to you."
     ],
     [
      7,
-     "Aura of Pace",
-     "Your Speed increases by 10 feet. Allies who start their turn within 10 feet of you also have +10 feet of Speed until the end of that turn. At 18th level the range becomes 30 feet."
+     "Aura of Law",
+     "While you aren't Incapacitated, you and allies within 10 feet of you have Advantage on saving throws against being Charmed or compelled. At 18th level the range increases to 30 feet."
     ],
     [
      15,
-     "Banner Guard",
-     "As a Reaction when you or a creature within 10 feet is attacked, add your Charisma modifier (minimum +1) to its AC against that attack. If the attack misses, you can make one melee attack against the attacker."
+     "Judge's Reach",
+     "The range of Serve Warrant becomes 120 feet, and it ends only when you end it or the target dies. When the marked creature hits you, it takes Radiant damage equal to your Charisma modifier."
     ],
     [
      20,
-     "Name in Songs",
-     "Once per Long Rest, as a Bonus Action, for 1 minute you have Advantage on Charisma checks, you can reroll one failed saving throw each turn, and once per turn you can turn a miss into a hit."
+     "Crown's Verdict",
+     "Once per Long Rest, as an Action, choose a creature you can see within 60 feet. It must make a Charisma saving throw against your spell save DC, taking 6d8 Radiant damage and being Stunned until the end of your next turn on a failed save, or half as much damage and no Stun on a success."
     ]
+   ],
+   "uses": [
+    {
+     "key": "verdict",
+     "name": "Crown's Verdict",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 20
+    }
    ]
   },
   "Oath of the Nightwatch": {
@@ -2852,54 +2989,82 @@
     ]
    ]
   },
-  "College of Edge and Verse": {
-   "about": "Bards who treat a duel as a performance. A Blades bard fights for the crowd, and fights better when the crowd is watching.",
+  "College of Shanties": {
+   "about": "Songs that keep a crew rowing and a deck steady. Shanty singers learned their art on Brinewolf decks and merchant galleys, and any crowd that has to pull together will sing along.",
    "features": [
     [
      3,
      "Bonus Proficiencies",
-     "You gain proficiency with Light armor and one Martial melee weapon of your choice."
+     "You gain proficiency in Athletics and in water vehicles."
     ],
     [
      3,
-     "Showman's Flourish",
-     "When you hit a creature with a weapon attack, you can expend a use of Bardic Inspiration to add the die to the damage, and choose one flourish. Flick: push the target 5 feet away. Spin: another creature of your choice within 5 feet of the target takes damage equal to the die. Salute: an ally within 30 feet gains Temporary Hit Points equal to the die plus your Charisma modifier."
+     "Work Song",
+     "When an ally uses a Bardic Inspiration die from you on a Strength or Dexterity check, saving throw or attack roll, they add the die twice if they are within 10 feet of at least one other ally."
+    ],
+    [
+     3,
+     "Steady the Deck",
+     "When a creature you can see within 60 feet fails a Strength or Dexterity saving throw, you can use your Reaction and spend a Bardic Inspiration die to let them add the die to the save, possibly turning the failure into a success."
     ],
     [
      6,
-     "Tempo Strike",
-     "When you cast a cantrip on your turn, you can make one weapon attack as a Bonus Action."
+     "Haul Together",
+     "As a Bonus Action, spend a Bardic Inspiration die. Up to three allies within 30 feet who can hear you gain +10 feet of Speed and a Climb Speed and Swim Speed equal to their Speed until the end of their next turn."
     ],
     [
      14,
-     "Crowd Riposte",
-     "When a creature misses you with a melee attack, you can use your Reaction to make one weapon attack against it. You can apply a flourish from Showman's Flourish to it without expending Bardic Inspiration."
+     "Storm Chorus",
+     "Once per Long Rest, as an Action, you lead a song that lasts 1 minute (Concentration). You and allies within 30 feet who can hear you have Resistance to Cold, Lightning and Thunder damage, Advantage on saving throws against being Frightened, and add your Charisma modifier to initiative rolls."
     ]
+   ],
+   "uses": [
+    {
+     "key": "chorus",
+     "name": "Storm Chorus",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 14
+    }
    ]
   },
-  "College of Hushes": {
-   "about": "Bards who collect what other people would pay to keep quiet. A Secrets bard never raises a voice and rarely needs to.",
+  "College of Criers": {
+   "about": "Bridge-criers, heralds and town criers who carry the news from one square to the next. A Crier is paid to be heard, and the best of them can make a whole market stop and listen.",
    "features": [
     [
      3,
-     "Night Blades",
-     "When you hit a creature with a weapon or a cantrip, you can expend a use of Bardic Inspiration to deal extra Psychic damage equal to the number rolled on your Bardic Inspiration die."
+     "Carrying Voice",
+     "You gain proficiency in Persuasion and Performance (Expertise in either one you already have), and your voice can be clearly heard up to 300 feet away."
     ],
     [
      3,
-     "Leverage",
-     "As a Bonus Action, you can expend a use of Bardic Inspiration and choose a creature within 60 feet that can hear you. It has Disadvantage on its next saving throw against a spell you cast."
+     "Cry the Alarm",
+     "When you roll Initiative, you can spend a Bardic Inspiration die. Allies within 60 feet who can hear you add the die to their Initiative rolls."
     ],
     [
      6,
-     "Whisper Mask",
-     "You can speak a message that only creatures you choose within 60 feet can hear, and you can mimic any voice you have heard for at least 1 minute."
+     "News of the Day",
+     "When you spend a day in a settlement, you learn what has been cried there in the last week: its recent news and rumors, as the DM sees fit. You can also ask the DM what the people there know about a person or place you name."
+    ],
+    [
+     6,
+     "Silence the Square",
+     "As an Action, spend a Bardic Inspiration die. Creatures of your choice within 30 feet that can hear you must succeed on a Wisdom saving throw or be unable to speak or take Reactions until the end of your next turn."
     ],
     [
      14,
-     "Hush Lore",
-     "Once per Long Rest, as an Action, you choose a creature within 30 feet. It must succeed on a Wisdom saving throw (DC 8 plus your Proficiency Bonus and Charisma modifier) or be unable to speak for 1 minute. You learn one secret from it, and the DM answers one question about it honestly."
+     "Herald's Call",
+     "Once per Long Rest, as an Action, you make a proclamation heard up to 120 feet. Up to six allies who hear it gain Temporary Hit Points equal to three times your Bard level and add 1d4 to attack rolls and saving throws for 1 minute."
     ]
+   ],
+   "uses": [
+    {
+     "key": "call",
+     "name": "Herald's Call",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 14
+    }
    ]
   },
   "College of Making": {
@@ -3009,29 +3174,43 @@
     ]
    ]
   },
-  "Circle of Lullabies": {
-   "about": "Druids who walk the dreams of the forest and speak to the fey in their sleep. Dream druids are welcome in the fey woods, and they carry its comfort into waking life.",
+  "Circle of the Terrace": {
+   "about": "Highland druids of the Greywall terraces, who grow grain and raise Craghorns on slopes no plow could hold. A Terrace druid is stubborn, practical and very hard to move.",
    "features": [
     [
      3,
-     "Dreamdew",
-     "You have a pool of d6s equal to your Druid level. As a Bonus Action, you can spend any number of dice from the pool and heal a creature you can see within 30 feet by the total rolled. The pool refills on a Long Rest."
+     "Hardy Stock",
+     "You gain proficiency in Animal Handling and Athletics. You have Advantage on Strength saving throws against being pushed or knocked Prone."
+    ],
+    [
+     3,
+     "Craghorn Charge",
+     "If you move at least 20 feet in a straight line toward a creature and hit it with a melee attack on the same turn, it takes an extra 1d8 Bludgeoning damage and must succeed on a Strength saving throw against your spell save DC or be knocked Prone. This works in Beast form and out of it."
     ],
     [
      6,
-     "Drowsy Bloom",
-     "As an Action, creatures of your choice within 20 feet must succeed on a Wisdom saving throw (DC 8 plus your Proficiency Bonus and Wisdom modifier) or have Speed 0 and Disadvantage on attack rolls for 1 minute. An affected creature repeats the save at the end of each of its turns. Once per Long Rest, or by spending a Wild Shape use."
+     "Harvest Share",
+     "When you finish a Short Rest, up to six creatures who rested with you regain Hit Points equal to your Druid level plus your Wisdom modifier, and count as having eaten for the day."
     ],
     [
      10,
-     "Fey Step",
-     "As a Bonus Action, you teleport up to 30 feet to an unoccupied space you can see. You can do this a number of times equal to your Proficiency Bonus per Long Rest."
+     "Mountain Footing",
+     "You have a Climb Speed equal to your Speed, and Difficult Terrain made of rock or earth costs you no extra movement."
     ],
     [
      14,
-     "Dream Door",
-     "Once per Long Rest, as a 1-minute ritual, you and up to five willing creatures within 10 feet step into a shared dream and wake at a place you know within 100 miles."
+     "Avalanche Call",
+     "Once per Long Rest, as an Action, you call a landslide down on a 30-foot-radius sphere centered on a point you can see within 120 feet. Each creature in it makes a Dexterity saving throw against your spell save DC, taking 8d10 Bludgeoning damage on a failed save, or half as much on a success. The area is Difficult Terrain for 1 minute."
     ]
+   ],
+   "uses": [
+    {
+     "key": "avalanche",
+     "name": "Avalanche Call",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 14
+    }
    ]
   },
   "Circle of the Herder": {
@@ -3094,34 +3273,50 @@
     ]
    ]
   },
-  "Circle of the Skywatch": {
-   "about": "Druids who read the constellations and draw their power from the night sky. Heaven druids are the astrologers of the wild, and they walk by what the stars promise.",
+  "Circle of the Tide": {
+   "about": "Druids of the coast, who answer to the moon, the salt and the waves. A Tide druid reads the water the way a shepherd reads weather and goes where the sea goes.",
    "features": [
     [
      3,
-     "Night Chart",
-     "You learn the Guidance cantrip."
+     "Tidebound",
+     "You have a Swim Speed equal to your Speed and can breathe water. You have Advantage on saving throws against being moved or knocked Prone by water."
     ],
     [
      3,
-     "Star Form",
-     "As a Bonus Action, you spend a Wild Shape use and become a constellation for 10 minutes. Hunter: you can make a ranged attack with Wisdom, 60 feet, dealing 1d8 plus your Wisdom modifier Radiant damage. Lantern: you shed Bright Light in 20 feet, and your healing spells restore an extra 1d8. Wanderer: your Speed increases by 10 feet and you do not provoke Opportunity Attacks. The effect ends early if you are Incapacitated."
+     "Tide Surge",
+     "When you use Wild Shape, each creature of your choice within 10 feet must succeed on a Strength saving throw against your spell save DC or be pushed 10 feet away from you and knocked Prone."
     ],
     [
      6,
-     "Sky Sign",
-     "After a Long Rest, choose Fortune or Calamity. A number of times equal to your Proficiency Bonus before your next Long Rest, you add (Fortune) or subtract (Calamity) a d6 from an attack roll, saving throw or ability check made by a creature you can see within 30 feet."
+     "Salt and Brine",
+     "You have Resistance to Cold damage. Your natural weapons and Unarmed Strikes count as magical, and while you are in a Beast form you have Advantage on Strength (Athletics) checks to swim, climb or grapple."
     ],
     [
      10,
-     "Turning Sky",
-     "While in Star Form, you can switch to a different constellation as a Bonus Action."
+     "Undertow",
+     "As an Action, choose a creature you can see within 60 feet. It must succeed on a Strength saving throw against your spell save DC or be pulled up to 20 feet in a straight line toward you, and its Speed is halved until the start of your next turn. You can use this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
     ],
     [
      14,
-     "Falling Star",
-     "Once per Long Rest, as an Action, you call down a star on a point you can see within 120 feet. Creatures in a 20-foot radius make a Dexterity saving throw (DC 8 plus your Proficiency Bonus and Wisdom modifier) and take 8d6 Radiant damage on a failure, or half as much on a success."
+     "Tidal Surge",
+     "Once per Long Rest, as an Action, a wall of water crashes down in a 30-foot-radius sphere centered on a point you can see within 120 feet. Each creature in it makes a Strength saving throw against your spell save DC, taking 6d8 Bludgeoning damage and being pushed 20 feet away from the center on a failed save, or half as much damage and not pushed on a success."
     ]
+   ],
+   "uses": [
+    {
+     "key": "undertow",
+     "name": "Undertow",
+     "max": "prof",
+     "rest": "long",
+     "minLevel": 10
+    },
+    {
+     "key": "surge",
+     "name": "Tidal Surge",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 14
+    }
    ]
   },
   "Circle of Emberfire": {
@@ -3253,34 +3448,60 @@
     ]
    ]
   },
-  "Gatewalker": {
-   "about": "Rangers who watch the edges of the world and learn how to slip across them. Gatewalkers can feel a door in the air before it opens.",
+  "Fogwarden": {
+   "about": "Guides of the Mournfells, who know how to move through fog that kills the unwary. A Fogwarden never loses the road, and travels with the party between them and the gray.",
    "features": [
     [
      3,
-     "Gate Sense",
-     "Once per Short Rest, as an Action, you sense the nearest planar portal within 1 mile and learn where it leads."
+     "Mist-Born",
+     "You ignore penalties from fog, mist and smoke on sight, and you have Advantage on Wisdom (Survival) checks to navigate or track and on Dexterity (Stealth) checks in fog or mist."
     ],
     [
      3,
-     "Warp Strike",
-     "As a Bonus Action, your next weapon hit this turn deals an extra 1d8 Force damage (2d8 at 11th level), and the damage ignores Resistance."
+     "Gray Cloak",
+     "As a Bonus Action, you wrap yourself in a haze for 1 minute. Attacks against you from more than 30 feet away have Disadvantage. You can do this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
     ],
     [
      7,
-     "Shade Step",
-     "Once per Short Rest, as a Bonus Action, you step into the Ethereal Plane until the end of your turn. You return to the space you left or the nearest open one."
+     "Fog Bank",
+     "As an Action, you create a 20-foot-radius fog centered on a point within 60 feet for 10 minutes. You and allies you choose can see through it normally. You can do this a number of times equal to your Wisdom modifier (minimum once) per Long Rest."
     ],
     [
      11,
-     "Phase Strike",
-     "Once per turn when you hit with a weapon attack, you can teleport up to 15 feet to an unoccupied space you can see."
+     "Lead Them Through",
+     "Your party's travel in Rough Terrain, Mountain or Swamp counts as one terrain step better while you lead it, and you can lead up to six creatures through fog, mist or darkness without anyone getting lost."
     ],
     [
      15,
-     "Out of Phase",
-     "Once per Long Rest, as a Reaction when you take damage, you become Incorporeal until the end of the turn. You have Resistance to all damage and can move through creatures and objects."
+     "Walk the Mournfells",
+     "Once per Long Rest, as an Action, you become partly mist for 1 minute. You have Resistance to damage from nonmagical attacks, and as a Bonus Action on each of your turns you can teleport up to 30 feet to an unoccupied space you can see within fog or mist."
     ]
+   ],
+   "uses": [
+    {
+     "key": "cloak",
+     "name": "Gray Cloak",
+     "max": "prof",
+     "rest": "long",
+     "minLevel": 3
+    },
+    {
+     "key": "bank",
+     "name": "Fog Bank",
+     "max": {
+      "mod": "wis",
+      "min": 1
+     },
+     "rest": "long",
+     "minLevel": 7
+    },
+    {
+     "key": "walk",
+     "name": "Walk the Mournfells",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 15
+    }
    ]
   },
   "Fellhunter": {
@@ -3368,34 +3589,55 @@
     ]
    ]
   },
-  "Scalebond": {
-   "about": "Rangers who foster a drake from the egg, rare folk who earn a dragon's trust one small step at a time. Scalebonds are watched wherever they go.",
+  "Strand Warden": {
+   "about": "Coastal watchers who read the tide and the smoke on the horizon. Strand wardens hunt smugglers, wreckers and anything that crawls ashore at night.",
    "features": [
     [
      3,
-     "Dragon Gift",
-     "You learn Thaumaturgy and the Draconic language. As a Bonus Action once per Short Rest, you can speak in a booming voice that gives you Advantage on your next Intimidation check."
+     "Tide Reader",
+     "You gain proficiency in Survival and with water vehicles, and you always know the tide, the direction of the sea and the weather for the next day."
     ],
     [
      3,
-     "Drake Ally",
-     "You raise a drake that fights beside you. It is a Small beast with AC 13 plus your Proficiency Bonus, Hit Points equal to 5 plus 5 times your Ranger level, and a Bite for 1d6 plus your Wisdom modifier Piercing damage. It acts on your turn and obeys your commands. If it dies, you can raise a new egg in 8 hours of work and a Long Rest."
+     "Sea Legs",
+     "You have a Swim Speed equal to your Speed, and Advantage on saving throws against being knocked Prone on a ship or in water."
+    ],
+    [
+     3,
+     "Smuggler's Eye",
+     "You have Advantage on Wisdom (Perception) and Intelligence (Investigation) checks to find hidden compartments, concealed cargo and contraband."
     ],
     [
      7,
-     "Bond of Claw and Scale",
-     "Your drake grows to Medium and can carry you as a mount. While mounted, you can use your Reaction to give it Resistance to the damage of one attack against it."
+     "Harpoon Shot",
+     "When you hit a creature with a ranged weapon attack, you can use a Bonus Action to attach a line to it. Its Speed is reduced by 10 feet, and it can't move more than 30 feet away from you unless it succeeds on a Strength saving throw against your spell save DC. You can do this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
     ],
     [
      11,
-     "Drake Breath",
-     "As a Bonus Action, your drake breathes a 15-foot cone of fire, cold, acid or lightning (your choice each time). Creatures in it make a Dexterity saving throw (DC 8 plus your Proficiency Bonus plus your Wisdom modifier) and take 3d6 damage on a failure, or half as much on a success. Once per Short Rest."
+     "Shore Patrol",
+     "Once per turn, when you hit a creature that is in or adjacent to water, Prone or Grappled, it takes an extra 1d8 damage of the weapon's type."
     ],
     [
      15,
-     "Perfected Bond",
-     "Your drake grows to Large, its Bite deals 2d6 plus your Wisdom modifier, and its breath becomes 5d6."
+     "Guard Fire",
+     "Once per Long Rest, as an Action, you light a guard fire that lasts 1 minute. Allies within 30 feet of it have Advantage on Wisdom (Perception) checks, can't be Surprised, and have Resistance to Cold and Fire damage."
     ]
+   ],
+   "uses": [
+    {
+     "key": "harpoon",
+     "name": "Harpoon Shot",
+     "max": "prof",
+     "rest": "long",
+     "minLevel": 7
+    },
+    {
+     "key": "fire",
+     "name": "Guard Fire",
+     "max": 1,
+     "rest": "long",
+     "minLevel": 15
+    }
    ]
   }
  },
@@ -3597,89 +3839,78 @@
     }
    ]
   },
-  "Warpmind": {
-   "about": "Your magic comes from an alien mind that has touched your own, and its thoughts leak into yours. Aberrant sorcerers are unsettling company, and the scholars want to study them.",
+  "Hollow-Touched": {
+   "about": "Hollow Court blood in a human line. Somewhere back in your family a demon lord left a gift, and it is yours to use. It has no hold on your will, and it asks for nothing.",
    "features": [
     [
      1,
-     "Mind Link",
-     "As a Bonus Action, you can speak mind to mind with any creature you can see within 30 feet that shares a language with you, for 1 hour. The creature can answer you, but only while you are within 30 feet. Avarenth: subclasses add no spells; learn psionic spells from tomes or teachers at the usual cost."
+     "Hollow Blood",
+     "You have Resistance to Fire damage, and you can see in dim light within 60 feet as if it were bright light. When you cast a spell that deals damage, you can change its damage type to Fire or Necrotic."
+    ],
+    [
+     1,
+     "Blood Is Not a Leash",
+     "Your demon's gift is only a gift. The Hollow Court lord whose blood runs in you has no hold on your will, and you can't be compelled by it."
     ],
     [
      6,
-     "Dream Casting",
-     "When you cast a spell that has the Psychic damage type or the Charmed or Frightened condition, you can spend Sorcery Points equal to the spell's level instead of mana, and the spell needs no Components."
-    ],
-    [
-     6,
-     "Mental Ward",
-     "You have Resistance to Psychic damage, and Advantage on saving throws against being Charmed or Frightened."
+     "Blood Price",
+     "Once per turn, when you cast a spell that deals damage, you can lose Hit Points equal to your Sorcerer level (this can't be reduced) to add twice your Charisma modifier to one damage roll."
     ],
     [
      14,
-     "Warped Body",
-     "As a Bonus Action, you can spend 1 Sorcery Point for each of the following that you want, for 10 minutes: see Invisible creatures within 60 feet; a Fly Speed of 40 feet; a Swim Speed equal to your Speed and the ability to breathe water; or squeezing through spaces 1 inch wide."
+     "Hollow Gaze",
+     "As an Action, choose a creature you can see within 30 feet. It must succeed on a Wisdom saving throw against your spell save DC or be Frightened for 1 minute, taking Necrotic damage equal to your Charisma modifier at the start of each of its turns. It repeats the save at the end of each of its turns."
     ],
     [
      18,
-     "Abrupt Fold",
-     "Once per Long Rest, or by spending 5 Sorcery Points, you teleport up to 60 feet to an unoccupied space you can see. Each creature of your choice within 15 feet of where you left makes a Strength saving throw against your spell save DC, taking 3d10 Force damage and being pulled to the space you left on a failed save, or half as much and not pulled on a success."
+     "Court Ascendant",
+     "As an Action, spend 5 Sorcery Points. For 1 minute you have a Fly Speed of 40 feet and Immunity to Fire damage. You have Resistance to Necrotic and Poison damage, and your Blood Price costs no Hit Points."
     ]
    ],
    "uses": [
     {
-     "key": "fold",
-     "name": "Abrupt Fold",
+     "key": "ascend",
+     "name": "Court Ascendant",
      "max": 1,
      "rest": "long",
      "minLevel": 18
     }
    ]
   },
-  "Gearheart": {
-   "about": "Your magic comes from the order of the cosmos, and you feel the gears of the world turning. Clockwork sorcerers keep the balance of the isles, and they dislike disorder of any kind.",
+  "Relicborn": {
+   "about": "Soaked in Draconic Imperium relic magic. Your ancestors lived near a fallen imperial vault, a battlefield or a lost shrine, and the old empire's power seeped into your blood.",
    "features": [
     [
      1,
-     "Steady Order",
-     "When a creature you can see within 30 feet is about to make a d20 roll with Advantage or Disadvantage, you can use your Reaction to cancel that Advantage or Disadvantage. You can use this a number of times equal to your Charisma modifier (minimum once), and regain all uses when you finish a Long Rest. Avarenth: subclasses add no spells; learn the spells that suit this path from tomes or teachers at the usual cost."
+     "Relic Blood",
+     "You gain proficiency in History and can speak, read and write Draconic. You can sense magic items within 30 feet as if you had cast Detect Magic, and learn the school of magic of any you sense."
+    ],
+    [
+     1,
+     "Imperial Hand",
+     "You can attune to one more magic item than normal, and any wand, staff or rod can serve as your Spellcasting Focus."
     ],
     [
      6,
-     "Ward of Order",
-     "As an Action, you can spend 1 to 3 Sorcery Points to give a creature you can see within 30 feet a ward of d8s equal to the points spent. When it takes damage, it can end the ward to reduce the damage by the dice rolled. A creature can have only one ward at a time, and it fades when you finish a Long Rest."
+     "Old Law",
+     "When a creature you can see within 60 feet casts a spell of 3rd level or lower, you can use your Reaction and spend 2 Sorcery Points. It must succeed on a Constitution saving throw against your spell save DC or the spell fails."
     ],
     [
      14,
-     "Clockwork Trance",
-     "As a Bonus Action, for 1 minute, attack rolls against you can't have Advantage, and any d20 you roll with a result of 7 or lower counts as 8. Once per Long Rest, or by spending 5 Sorcery Points."
+     "Hardened by Relic",
+     "You have Advantage on saving throws against spells and magical effects, and +1 AC."
     ],
     [
      18,
-     "Clockwork Parade",
-     "Once per Long Rest, or by spending 7 Sorcery Points, you can summon spirits of order as an Action in a 30-foot cube within 30 feet. They restore up to 60 Hit Points divided among creatures you choose in it, and end any spell of 5th level or lower affecting a creature or object there."
+     "Awaken the Relic",
+     "Once per Long Rest, or by spending 6 Sorcery Points, as an Action you can cast one spell you know of 4th level or lower without spending mana or a High Magic Charge."
     ]
    ],
    "uses": [
     {
-     "key": "order",
-     "name": "Steady Order",
-     "max": {
-      "mod": "cha",
-      "min": 1
-     },
-     "rest": "long"
-    },
-    {
-     "key": "trance",
-     "name": "Clockwork Trance",
-     "max": 1,
-     "rest": "long",
-     "minLevel": 14
-    },
-    {
-     "key": "parade",
-     "name": "Clockwork Parade",
+     "key": "awaken",
+     "name": "Awaken the Relic",
      "max": 1,
      "rest": "long",
      "minLevel": 18
@@ -4089,108 +4320,92 @@
     }
    ]
   },
-  "Hourcraft": {
-   "about": "Wizards who bend time for a moment, and who see the past and the future in a single breath. Hourcrafters are rare and cautious, and the wise do not ask them to rush.",
+  "Chartcraft": {
+   "about": "Wizards who see the world as a map to be drawn and redrawn. Chartcrafters work out roads before they are built and shortcuts nobody has found, and the best can fold a journey in half.",
    "features": [
     [
      2,
-     "Rewind",
-     "When a creature you can see within 30 feet makes an attack roll, ability check or saving throw, you can use your Reaction to make it reroll the d20 and use the new roll. You can use this a number of times equal to your Intelligence modifier (minimum once), and regain all uses when you finish a Long Rest."
+     "Map Study",
+     "Learning a conjuration spell from a tome costs a quarter less gold, and the hours of study are halved."
     ],
     [
      2,
-     "Time Feel",
-     "You add your Intelligence modifier to your Initiative rolls."
+     "Chartmaker",
+     "You gain proficiency with cartographer's tools and in Survival (Expertise if you already have it). You can't get lost on any route you have already walked, and you can sketch a map of anywhere you have been."
     ],
     [
      6,
-     "Frozen Instant",
-     "As an Action, you freeze a creature you can see within 60 feet in a stolen moment. It makes a Constitution saving throw against your spell save DC. On a failed save, it is Stunned until the end of its next turn. You can use this a number of times equal to your Intelligence modifier (minimum once), and regain all uses when you finish a Long Rest."
+     "Chart a Shortcut",
+     "Once per Long Rest, when your party travels overland, you can chart a better route: that day's journey counts as one road tier better (for example a Trail travels as a Normal Road)."
     ],
     [
      10,
-     "Bead Vault",
-     "When you finish a Short Rest, you can store a spell you know of 3rd level or lower in a bead, paying its mana cost. Any creature that holds the bead can crush it as an Action to cast the spell, using your spell save DC. The bead crumbles after 24 hours."
+     "Living Chart",
+     "As an Action, you unroll a map and for 1 hour it shows the land within 1 mile and every structure in it, and marks every Large or larger creature in the area. You can do this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
     ],
     [
      14,
-     "Pinned Moment",
-     "Once per Long Rest, when you or a creature you can see within 60 feet makes an attack roll, ability check or saving throw, you can decide whether it succeeds or fails. You gain one level of Exhaustion."
+     "Fold the Road",
+     "Once per Long Rest, after 10 minutes of ritual, you and up to six willing creatures teleport to any place up to 500 miles away that you have visited or have studied on a map."
     ]
    ],
    "uses": [
     {
-     "key": "rewind",
-     "name": "Rewind",
-     "max": {
-      "mod": "int",
-      "min": 1
-     },
-     "rest": "long"
-    },
-    {
-     "key": "frozen",
-     "name": "Frozen Instant",
-     "max": {
-      "mod": "int",
-      "min": 1
-     },
+     "key": "shortcut",
+     "name": "Chart a Shortcut",
+     "max": 1,
      "rest": "long",
      "minLevel": 6
     },
     {
-     "key": "fated",
-     "name": "Pinned Moment",
+     "key": "livemap",
+     "name": "Living Chart",
+     "max": "prof",
+     "rest": "long",
+     "minLevel": 10
+    },
+    {
+     "key": "fold",
+     "name": "Fold the Road",
      "max": 1,
      "rest": "long",
      "minLevel": 14
     }
    ]
   },
-  "Heftcraft": {
-   "about": "Wizards who shape gravity itself, dragging foes to the ground and lifting the heavy as if they were light. Heftcrafters are feared for their power and respected for their care.",
+  "Lanternwork": {
+   "about": "Wizards of light, fog and sight. Lanternworkers work the thin line between seeing and not seeing, and they keep ports, mountain passes and long roads lit.",
    "features": [
     [
      2,
-     "Shift Weight",
-     "As an Action, you make a Large or smaller creature you can see within 30 feet heavier or lighter for 1 minute, requiring Concentration. If heavier, its Speed is reduced by 10 feet and it has Disadvantage on Strength saving throws. If lighter, its Speed is increased by 10 feet, its jump distances are doubled and it takes half damage from falling. An unwilling creature makes a Constitution saving throw against your spell save DC to resist. You can use this a number of times equal to your Intelligence modifier (minimum once), and regain all uses when you finish a Long Rest."
+     "Light Study",
+     "Learning an evocation spell from a tome costs a quarter less gold, and the hours of study are halved."
+    ],
+    [
+     2,
+     "Lantern Hand",
+     "You learn the Light cantrip if you don't know it. You can cast it as a Bonus Action, it lasts 8 hours, and it also reveals Invisible creatures within 10 feet of the lit object."
     ],
     [
      6,
-     "Pull",
-     "Once per turn, when a spell you cast hits or forces a saving throw on a Large or smaller creature, you can pull it up to 10 feet toward you."
+     "Fogsight",
+     "You ignore the penalties of fog, mist, rain and smoke on sight, and you can see up to 60 feet in magical darkness."
     ],
     [
      10,
-     "Weighted Blow",
-     "When a creature you can see within 30 feet hits with an attack, you can use your Reaction to add 2d6 damage to it, or to deal the same damage when it lands from a fall. You can use this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest."
+     "Dazzle",
+     "When a creature you can see within 30 feet makes an attack roll, you can use your Reaction and spend 5 mana. It must succeed on a Constitution saving throw against your spell save DC or be Blinded until the end of its turn."
     ],
     [
      14,
-     "Singularity",
-     "Once per Long Rest, or by spending 12 mana, as an Action, you create a 30-foot-radius field centered on you for 1 minute. Each creature of your choice in it makes a Constitution saving throw against your spell save DC and, on a failed save, takes 2d10 Force damage and must spend its movement getting closer to you."
+     "Searchlight",
+     "Once per Long Rest, as an Action, you project a beam of light in a line 120 feet long and 10 feet wide. Each creature in it makes a Constitution saving throw against your spell save DC, taking 6d8 Radiant damage and being Blinded until the end of its next turn on a failed save, or half as much damage on a success. Invisible creatures in the beam are revealed until the end of your next turn."
     ]
    ],
    "uses": [
     {
-     "key": "weight",
-     "name": "Shift Weight",
-     "max": {
-      "mod": "int",
-      "min": 1
-     },
-     "rest": "long"
-    },
-    {
-     "key": "blow",
-     "name": "Weighted Blow",
-     "max": "prof",
-     "rest": "long",
-     "minLevel": 10
-    },
-    {
-     "key": "sing",
-     "name": "Singularity",
+     "key": "search",
+     "name": "Searchlight",
      "max": 1,
      "rest": "long",
      "minLevel": 14

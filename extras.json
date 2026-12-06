@@ -3197,6 +3197,57 @@
         ],
         "own": true
       }
+    ],
+    "Eldritch Invocation": [
+      {
+        "name": "Pact of the Token",
+        "prereq": "Level 2+ Warlock",
+        "text": [
+          [
+            "p",
+            "_Prerequisite: Level 2+ Warlock_"
+          ],
+          [
+            "p",
+            "As a Magic action, you make a small token (a coin, ring, feather, knot of cord) and hand it to a willing creature, or keep it yourself. You have one token at a time; making a new one ends the old one. The wearer can add 1d4 to a failed ability check, a number of times equal to your Proficiency Bonus, and regains all uses when you finish a Long Rest."
+          ],
+          [
+            "p",
+            "If your patron is a god, this is a pure boon and costs nothing. If your patron is a demon lord, each use adds a debt to your patron's ledger, and the DM tracks what is owed."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Token's Rebuke",
+        "prereq": "Level 5+ Warlock, Pact of the Token Invocation",
+        "text": [
+          [
+            "p",
+            "_Prerequisite: Level 5+ Warlock, Pact of the Token Invocation_"
+          ],
+          [
+            "p",
+            "When a creature hits the wearer of your token with a melee attack, you can use your Reaction. The attacker must succeed on a Strength saving throw against your spell save DC or be pushed 10 feet away from the wearer. You can do this a number of times equal to your Proficiency Bonus, and regain all uses when you finish a Long Rest. A demon lord patron adds a debt to the ledger each time."
+          ]
+        ],
+        "own": true
+      },
+      {
+        "name": "Token's Call",
+        "prereq": "Level 9+ Warlock, Pact of the Token Invocation",
+        "text": [
+          [
+            "p",
+            "_Prerequisite: Level 9+ Warlock, Pact of the Token Invocation_"
+          ],
+          [
+            "p",
+            "As a Bonus Action, you teleport to an unoccupied space within 5 feet of the wearer of your token, if you are within 1 mile of them. Once you do, you can't do so again until you finish a Long Rest. A demon lord patron adds a debt to the ledger."
+          ]
+        ],
+        "own": true
+      }
     ]
   }
 }

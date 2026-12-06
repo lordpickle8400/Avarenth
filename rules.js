@@ -12,7 +12,7 @@
     armor: 'Light and medium armor, shields', weapons: 'Simple and martial weapons', tools: '',
     skills: { n: 2, from: ['Animal Handling', 'Athletics', 'Intimidation', 'Nature', 'Perception', 'Survival'] },
     subclassLevel: 3, subclassLabel: 'Primal Path', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Path of the Berserker', 'Path of the Beastbond', 'Path of the Kinwarden', 'Path of the Thunderhowl', 'Path of the Fervent', 'Path of the Feral Shape', 'Path of the Wildborn', 'Path of the Hillshaker'],
+    subclasses: ['Path of the Berserker', 'Path of the Beastbond', 'Path of the Kinwarden', 'Path of the Thunderhowl', 'Path of the Unblooded', 'Path of the Feral Shape', 'Path of the Fog', 'Path of the Hillshaker'],
     features: [
       [1, 'Rage', 'As a bonus action, rage for a minute: advantage on Strength checks and saves, extra melee damage, and resistance to bludgeoning, piercing and slashing damage. Limited uses per long rest.'],
       [1, 'Unarmored Defense', 'Without armor, your AC is 10 + Dexterity + Constitution. A shield still counts.'],
@@ -36,7 +36,7 @@
     armor: 'Light armor', weapons: 'Simple weapons, hand crossbows, longswords, rapiers, shortswords', tools: 'Three musical instruments',
     skills: { n: 3, from: 'any' },
     subclassLevel: 3, subclassLabel: 'Bard College', asi: [4, 8, 12, 16, 19],
-    subclasses: ['College of Lore', 'College of the Rallying Song', 'College of Dazzle', 'College of Edge and Verse', 'College of Hushes', 'College of Making', 'College of Rhetors', 'College of the Hollow Choir'],
+    subclasses: ['College of Lore', 'College of the Rallying Song', 'College of Dazzle', 'College of Shanties', 'College of Criers', 'College of Making', 'College of Rhetors', 'College of the Hollow Choir'],
     features: [
       [1, 'Spellcasting', 'You cast with mana. Charisma is your spellcasting ability. See the Mana Guide.'],
       [1, 'Bardic Inspiration', 'As a bonus action, give a creature an inspiration die (d6, growing to d8 at 5th, d10 at 10th, d12 at 15th) to add to one roll. Uses equal your Charisma modifier per long rest.'],
@@ -59,7 +59,7 @@
     armor: 'Light and medium armor, shields', weapons: 'Simple weapons', tools: '',
     skills: { n: 2, from: ['History', 'Insight', 'Medicine', 'Persuasion', 'Religion'] },
     subclassLevel: 1, subclassLabel: 'Divine Domain', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Study Domain', 'Life Domain', 'Beacon Domain', 'Wildwood Domain', 'Stormvoice Domain', 'Jest Domain', 'Vanguard Domain', 'Hearthforge Domain', 'Barrow Domain', 'Charter Domain', 'Concord Domain', 'Gloaming Domain', 'Glyph Domain', 'Grim Domain'],
+    subclasses: ['Study Domain', 'Life Domain', 'Beacon Domain', 'Wildwood Domain', 'Stormvoice Domain', 'Jest Domain', 'Vanguard Domain', 'Hearthforge Domain', 'Barrow Domain', 'Wayfarer Domain', 'Concord Domain', 'Gloaming Domain', 'Strait Domain', 'Grim Domain'],
     features: [
       [1, 'Spellcasting', 'Your faith is the wellspring of your mana, and your prayers shape each spell. You cast with mana drawn from your faith. Wisdom is your spellcasting ability. See the Mana Guide.'],
       [1, 'Divine Domain', 'Your domain is the part of your god that you carry into the world. Your god\'s nature shapes your magic. Choose the domain your god rules and the powers that come with it.'],
@@ -76,7 +76,7 @@
     armor: 'Light and medium armor, shields (not made of metal)', weapons: 'Clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears', tools: 'Herbalism kit',
     skills: { n: 2, from: ['Arcana', 'Animal Handling', 'Insight', 'Medicine', 'Nature', 'Perception', 'Religion', 'Survival'] },
     subclassLevel: 2, subclassLabel: 'Druid Circle', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Circle of the Land', 'Circle of the Night Pelt', 'Circle of Lullabies', 'Circle of the Herder', 'Circle of the Fungal Web', 'Circle of the Skywatch', 'Circle of Emberfire'],
+    subclasses: ['Circle of the Land', 'Circle of the Night Pelt', 'Circle of the Terrace', 'Circle of the Herder', 'Circle of the Fungal Web', 'Circle of the Tide', 'Circle of Emberfire'],
     features: [
       [1, 'Druidic', 'The old tongue of the groves lets you speak with the land and its keepers. You know the secret language of druids, and you can leave messages that only other druids can read.'],
       [1, 'Spellcasting', 'The wild gives you power, and you draw on it with every spell. You cast with mana. Wisdom is your spellcasting ability. See the Mana Guide.'],
@@ -94,7 +94,7 @@
     armor: 'All armor, shields', weapons: 'Simple and martial weapons', tools: '',
     skills: { n: 2, from: ['Acrobatics', 'Animal Handling', 'Athletics', 'History', 'Insight', 'Intimidation', 'Perception', 'Survival'] },
     subclassLevel: 3, subclassLabel: 'Martial Archetype', asi: [4, 6, 8, 12, 14, 16, 19],
-    subclasses: ['Champion', 'Field Marshal', 'Spellsteel', 'Sigilbow', 'Mountbound', 'Blade of the Code', 'Afterimage Guard', 'Willbearer', 'Glyphbound'],
+    subclasses: ['Champion', 'Field Marshal', 'Spellsteel', 'Sigilbow', 'Mountbound', 'Blade of the Code', 'Shieldbrow', 'Sellsword', 'Glyphbound'],
     features: [
       [1, 'Avarenth Magic', 'Your magic is small and practical, the kind a soldier picks up on campaign. You have a small mana pool and a short martial spell list. Bigger magic comes from tomes. See the Mana Guide.'],
       [1, 'Fighting Style', 'Every fighter develops a way of fighting that is unmistakably their own. Pick a fighting specialty that defines how you fight, like Archery, Defense, Dueling or Great Weapon Fighting.'],
@@ -112,7 +112,7 @@
     armor: 'None', weapons: 'Simple weapons, shortswords', tools: 'One artisan\'s tool or musical instrument',
     skills: { n: 2, from: ['Acrobatics', 'Athletics', 'History', 'Insight', 'Religion', 'Stealth'] },
     subclassLevel: 3, subclassLabel: 'Monastic Tradition', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Warrior of the Open Hand', 'Way of the Dim Step', 'Way of the Quartet', 'Way of the Last Breath', 'Way of the Dayflame', 'Way of the Loose Cup', 'Way of the Edge', 'Way of the Spiritbound', 'Way of the Tender Hand'],
+    subclasses: ['Warrior of the Open Hand', 'Way of the Dim Step', 'Way of the Quartet', 'Way of the Last Breath', 'Way of the Dayflame', 'Way of the Hearthmead', 'Way of the Edge', 'Way of the Even Tick', 'Way of the Tender Hand'],
     features: [
       [1, 'Avarenth Magic', 'You have a mana pool and a spirit-magic spell list. Bigger magic comes from tomes. See the Mana Guide.'],
       [1, 'Unarmored Defense', 'Without armor or a shield, your AC is 10 + Dexterity + Wisdom.'],
@@ -142,7 +142,7 @@
     armor: 'All armor, shields', weapons: 'Simple and martial weapons', tools: '',
     skills: { n: 2, from: ['Athletics', 'Insight', 'Intimidation', 'Medicine', 'Persuasion', 'Religion'] },
     subclassLevel: 3, subclassLabel: 'Sacred Oath', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Oath of Devotion', 'Oath of the Greenward', 'Oath of the Long Account', 'Oath of the Warden-King', 'Oath of Mercy', 'Oath of the Laurel', 'Oath of the Nightwatch', 'Oath of the Grave', 'Oath of the Storm', 'Oath of the Pyre', 'Oath of the Bulwark'],
+    subclasses: ['Oath of Devotion', 'Oath of the Greenward', 'Oath of the Long Account', 'Oath of the Strait', 'Oath of Mercy', 'Oath of the Hallmark', 'Oath of the Nightwatch', 'Oath of the Grave', 'Oath of the Storm', 'Oath of the Pyre', 'Oath of the Bulwark'],
     features: [
       [1, 'Divine Sense', 'Sense celestials, fiends and undead nearby. Uses equal 1 + your Charisma modifier per long rest.'],
       [1, 'Lay on Hands', 'A pool of healing equal to five times your paladin level, refilled on a long rest.'],
@@ -165,7 +165,7 @@
     armor: 'Light and medium armor, shields', weapons: 'Simple and martial weapons', tools: '',
     skills: { n: 3, from: ['Animal Handling', 'Athletics', 'Insight', 'Investigation', 'Nature', 'Perception', 'Stealth', 'Survival'] },
     subclassLevel: 3, subclassLabel: 'Ranger Archetype', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Hunter', 'Packwarden', 'Dimstalker', 'Gatewalker', 'Fellhunter', 'Hedgewalker', 'Hive Warden', 'Scalebond'],
+    subclasses: ['Hunter', 'Packwarden', 'Dimstalker', 'Fogwarden', 'Fellhunter', 'Hedgewalker', 'Hive Warden', 'Strand Warden'],
     features: [
       [1, 'Favored Enemy', 'Choose a type of creature you know well: advantage on tracking and recalling lore about them.'],
       [1, 'Natural Explorer', 'Choose a favored terrain where you travel and forage with ease.'],
@@ -188,7 +188,7 @@
     armor: 'Light armor', weapons: 'Simple weapons, hand crossbows, longswords, rapiers, shortswords', tools: 'Thieves\' tools',
     skills: { n: 4, from: ['Acrobatics', 'Athletics', 'Deception', 'Insight', 'Intimidation', 'Investigation', 'Perception', 'Performance', 'Persuasion', 'Sleight of Hand', 'Stealth'] },
     subclassLevel: 3, subclassLabel: 'Roguish Archetype', asi: [4, 8, 10, 12, 16, 19],
-    subclasses: ['Thief', 'Night Killer', 'Hexthief', 'Seeker', 'Schemer', 'Pathfinder', 'Duelist', 'Deadwhisper', 'Thoughtblade'],
+    subclasses: ['Thief', 'Night Killer', 'Hexthief', 'Seeker', 'Schemer', 'Pathfinder', 'Duelist', 'Fixer', 'Saltcutter'],
     features: [
       [1, 'Avarenth Magic', 'You have a small mana pool and a shadow-magic spell list. Bigger magic comes from tomes. See the Mana Guide.'],
       [1, 'Expertise', 'Double your proficiency bonus for two skills, or one skill and thieves\' tools (two more at 6th).'],
@@ -212,7 +212,7 @@
     armor: 'None', weapons: 'Daggers, darts, slings, quarterstaffs, light crossbows', tools: '',
     skills: { n: 2, from: ['Arcana', 'Deception', 'Insight', 'Intimidation', 'Persuasion', 'Religion'] },
     subclassLevel: 1, subclassLabel: 'Sorcerous Origin', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Draconic Sorcery', 'Surgeborn', 'Starblood', 'Duskblood', 'Galeborn', 'Warpmind', 'Gearheart'],
+    subclasses: ['Draconic Sorcery', 'Surgeborn', 'Starblood', 'Duskblood', 'Galeborn', 'Hollow-Touched', 'Relicborn'],
     features: [
       [1, 'Spellcasting', 'The magic in your blood answers you without the long study that others need. You cast with mana, and your magic is part of who you are. Charisma is your spellcasting ability. See the Mana Guide.'],
       [1, 'Sorcerous Origin', 'Your magic came from somewhere, and that origin shapes every spell you cast. Choose where your magic comes from, whether a bloodline, a wild surge or a spark of the divine.'],
@@ -232,7 +232,7 @@
     features: [
       [1, 'Otherworldly Patron', 'Choose the being you made your pact with.'],
       [1, 'Pact Magic', 'You cast with mana. Charisma is your spellcasting ability. See the Mana Guide.'],
-      [2, 'Eldritch Invocations', 'Learn invocations, small permanent magical gifts from your patron. More as you level. The pacts are invocations too: Pact of the Blade (a pact weapon), Pact of the Chain (a familiar) and Pact of the Tome (a book of shadows).'],
+      [2, 'Eldritch Invocations', 'Learn invocations, small permanent magical gifts from your patron. More as you level. The pacts are invocations too: Pact of the Blade (a pact weapon), Pact of the Chain (a familiar) and Pact of the Tome (a book of shadows) and Pact of the Token (a keepsake you hand to an ally).'],
       [11, 'Mystic Arcanum', 'Your patron is your tome: you learn one 6th-level spell without finding it (a 7th at 13th, an 8th at 15th, a 9th at 17th). You still need a High Magic Charge or Reality Channel to cast it. Every gift is a debt your patron will call in, and leaves a mark on you that grows with each one.'],
       [13, 'Mystic Arcanum', 'Your patron grants a 7th-level spell. Another debt, and the mark grows.'],
       [15, 'Mystic Arcanum', 'Your patron grants an 8th-level spell. Another debt, and the mark grows.'],
@@ -247,7 +247,7 @@
     armor: 'None', weapons: 'Daggers, darts, slings, quarterstaffs, light crossbows', tools: '',
     skills: { n: 2, from: ['Arcana', 'History', 'Insight', 'Investigation', 'Medicine', 'Religion'] },
     subclassLevel: 2, subclassLabel: 'Arcane Tradition', asi: [4, 8, 12, 16, 19],
-    subclasses: ['Aegiscraft', 'Callcraft', 'Omencraft', 'Beguilecraft', 'Evoker', 'Veilcraft', 'Gravecraft', 'Changecraft', 'Spellsword', 'Fieldcraft', 'Hourcraft', 'Heftcraft', 'Order of the Inkwright'],
+    subclasses: ['Aegiscraft', 'Callcraft', 'Omencraft', 'Beguilecraft', 'Evoker', 'Veilcraft', 'Gravecraft', 'Changecraft', 'Spellsword', 'Fieldcraft', 'Chartcraft', 'Lanternwork', 'Order of the Inkwright'],
     features: [
       [1, 'Spellcasting', 'You study magic the way others study law or medicine, and you master it through careful work. You cast with mana and study magic as a discipline. Intelligence is your spellcasting ability. You can copy compatible spells from tomes into your spellbook. See the Mana Guide.'],
       [1, 'Arcane Recovery', 'You can gather your scattered focus after a short rest and draw some mana back into yourself. Once per day after a short rest, regain mana equal to 5 × your wizard level.'],
@@ -404,23 +404,23 @@
     // Paladins sworn to their oath alone can take any oath. The DM's custom subclasses say for themselves which patrons grant them.
     patronSubclasses: {
       'Akoron': { Cleric: ['Life Domain', 'Beacon Domain', 'Concord Domain'], Warlock: ['The Lifelight Pact'], Paladin: ['Oath of Devotion', 'Oath of Mercy', 'Oath of the Pyre', 'Oath of the Bulwark', 'Oath of the Greenward'] },
-      'Roselle': { Cleric: ['Wildwood Domain', 'Life Domain'], Warlock: ['The Greenwarden Pact'], Paladin: ['Oath of the Greenward', 'Oath of Mercy'] },
+      'Roselle': { Cleric: ['Wildwood Domain', 'Life Domain', 'Wayfarer Domain'], Warlock: ['The Greenwarden Pact'], Paladin: ['Oath of the Greenward', 'Oath of Mercy'] },
       'Azrul': { Cleric: ['Grim Domain', 'Barrow Domain', 'Gloaming Domain'], Warlock: ['The Judge\'s Pact'], Paladin: ['Oath of the Nightwatch', 'Oath of Devotion', 'Oath of the Grave'] },
-      'Korinth': { Cleric: ['Study Domain', 'Glyph Domain'], Warlock: ['The Archivist Pact'], Paladin: ['Oath of the Nightwatch', 'Oath of Devotion', 'Oath of the Bulwark'] },
-      'Thorum': { Cleric: ['Stormvoice Domain'], Warlock: ['The Tidecaller Pact'], Paladin: ['Oath of the Long Account', 'Oath of the Laurel', 'Oath of the Storm'] },
-      'Florin': { Cleric: ['Jest Domain'], Warlock: ['The Quiet Hand Pact'], Paladin: ['Oath of the Laurel', 'Oath of Mercy'] },
-      'Rook': { Cleric: ['Vanguard Domain', 'Charter Domain', 'Hearthforge Domain'], Warlock: ['The Banner Pact'], Paladin: ['Oath of Devotion', 'Oath of the Warden-King', 'Oath of the Laurel', 'Oath of the Storm', 'Oath of the Bulwark'] },
-      'The Hungering Head': { Cleric: ['Grim Domain', 'Gloaming Domain'], Warlock: ['The Hollow Hunger Pact'], Paladin: ['Oath of the Warden-King', 'Oath of the Grave'] },
-      'Kharneth': { Cleric: ['Charter Domain', 'Study Domain'], Warlock: ['The Ledger Pact', 'Fiend Patron'], Paladin: ['Oath of the Warden-King', 'Oath of the Long Account', 'Oath of the Grave'] },
-      'Drakhar': { Cleric: ['Vanguard Domain', 'Charter Domain'], Warlock: ['The Edict Pact', 'Fiend Patron'], Paladin: ['Oath of the Warden-King'] },
-      'The Pyre-Saint': { Cleric: ['Beacon Domain', 'Vanguard Domain'], Warlock: ['The Cinder Pact', 'Fiend Patron'], Paladin: ['Oath of the Long Account', 'Oath of the Warden-King', 'Oath of the Pyre'] },
+      'Korinth': { Cleric: ['Study Domain'], Warlock: ['The Archivist Pact'], Paladin: ['Oath of the Nightwatch', 'Oath of Devotion', 'Oath of the Bulwark', 'Oath of the Hallmark'] },
+      'Thorum': { Cleric: ['Stormvoice Domain', 'Strait Domain'], Warlock: ['The Tidecaller Pact'], Paladin: ['Oath of the Long Account', 'Oath of the Storm', 'Oath of the Strait'] },
+      'Florin': { Cleric: ['Jest Domain', 'Wayfarer Domain'], Warlock: ['The Quiet Hand Pact'], Paladin: ['Oath of Mercy'] },
+      'Rook': { Cleric: ['Vanguard Domain', 'Wayfarer Domain', 'Strait Domain', 'Hearthforge Domain'], Warlock: ['The Banner Pact'], Paladin: ['Oath of Devotion', 'Oath of the Storm', 'Oath of the Bulwark', 'Oath of the Strait', 'Oath of the Hallmark'] },
+      'The Hungering Head': { Cleric: ['Grim Domain', 'Gloaming Domain'], Warlock: ['The Hollow Hunger Pact'], Paladin: ['Oath of the Grave'] },
+      'Kharneth': { Cleric: ['Study Domain'], Warlock: ['The Ledger Pact', 'Fiend Patron'], Paladin: ['Oath of the Long Account', 'Oath of the Grave', 'Oath of the Hallmark'] },
+      'Drakhar': { Cleric: ['Vanguard Domain'], Warlock: ['The Edict Pact', 'Fiend Patron'], Paladin: ['Oath of the Hallmark'] },
+      'The Pyre-Saint': { Cleric: ['Beacon Domain', 'Vanguard Domain'], Warlock: ['The Cinder Pact', 'Fiend Patron'], Paladin: ['Oath of the Long Account', 'Oath of the Strait', 'Oath of the Pyre'] },
       'Marrow': { Cleric: ['Grim Domain', 'Wildwood Domain'], Warlock: ['The Wasting Pact'] },
       'Velvet': { Cleric: ['Jest Domain', 'Gloaming Domain'], Warlock: ['The Gilded Tongue Pact'] },
       'Sytha': { Cleric: ['Jest Domain', 'Wildwood Domain'], Warlock: ['The Brood Pact'] },
       'The Nine Below': { Cleric: ['Grim Domain', 'Barrow Domain'], Warlock: ['The Verdict Pact'], Paladin: ['Oath of the Long Account', 'Oath of the Grave'] },
       'The Mask': { Cleric: ['Jest Domain'], Warlock: ['The Borrowed Face Pact'] },
-      'Veyl': { Cleric: ['Study Domain', 'Glyph Domain'], Warlock: ['The Forbidden Page Pact'] },
-      'Vaunt and Ruin': { Cleric: ['Vanguard Domain'], Warlock: ['The Twin Edge Pact', 'Fiend Patron'], Paladin: ['Oath of the Laurel', 'Oath of the Warden-King'] },
+      'Veyl': { Cleric: ['Study Domain'], Warlock: ['The Forbidden Page Pact'] },
+      'Vaunt and Ruin': { Cleric: ['Vanguard Domain'], Warlock: ['The Twin Edge Pact', 'Fiend Patron'], Paladin: ['Oath of the Strait'] },
       'Lull': { Cleric: ['Stormvoice Domain', 'Grim Domain'], Warlock: ['The Dead Calm Pact'] }
     },
     factionStart: {
