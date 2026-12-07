@@ -354,10 +354,10 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
-  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'characters', 'rules', 'spells'] };
+  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'rules', 'spells', 'quests'] };
   function tabRole() { return isDM() ? 'dm' : 'player'; }
   function tabPins() {
     var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; });
