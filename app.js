@@ -12664,9 +12664,9 @@
       world.style.width = w.w + 'px'; world.style.height = w.h + 'px';
       img.removeAttribute('src');
       // Surrounding land or sea, drawn past the map's edges (cities/<slug>-bg.jpg). Pan stops at its edge.
-      var bgEl = document.getElementById('at-bg'), bgSlug = w.city && cityOfKey(AT.key) ? cityOfKey(AT.key).slug : null;
+      var bgEl = document.getElementById('at-bg'), bgSlug = w.city && cityOfKey(AT.key) ? cityOfKey(AT.key).slug : (AT.key === 'isles' ? 'isles' : null);
       AT.bg = false; bgEl.hidden = true;
-      if (bgSlug) { bgEl.onload = function () { if (AT.loadedKey === AT.key) { AT.bg = true; bgEl.hidden = false; applyView(); } }; bgEl.onerror = function () { AT.bg = false; bgEl.hidden = true; }; bgEl.src = 'cities/' + bgSlug + '-bg.jpg'; }
+      if (bgSlug) { bgEl.onload = function () { if (AT.loadedKey === AT.key) { AT.bg = true; bgEl.hidden = false; applyView(); } }; bgEl.onerror = function () { AT.bg = false; bgEl.hidden = true; }; bgEl.src = bgSlug === 'isles' ? 'maps/dornish-isles-bg.webp' : 'cities/' + bgSlug + '-bg.jpg'; }
       if (w.city || w.world) img.src = w.src;
       else mapImageUrl(w.map.image_path).then(function (u) { if (AT.loadedKey === AT.key) img.src = u; }).catch(function (e) { fail(e, 'Could not load the map image.'); });
       document.getElementById('at-grid').removeAttribute('data-for');
