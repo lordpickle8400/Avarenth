@@ -1520,3 +1520,4 @@ details.acc .field { margin: 8px 0; }
 .ap.ty-college i { width: 19px; height: 19px; border-radius: 4px; background: #2fa59a; }
 .ap.ty-noble:hover i, .ap.ty-noble:focus-visible i { transform: rotate(45deg) scale(1.3); }
 .ap.ty-noble.sel i { transform: rotate(45deg) scale(1.35); }
+.ap.ty-mercenary i { width: 24px; height: 24px; border-radius: 3px; background: rgba(20,16,10,.55); border: 3.5px solid #e3822f; box-shadow: 0 0 0 1.5px rgba(0,0,0,.75), 0 0 0 5px rgba(227,130,47,.55); }

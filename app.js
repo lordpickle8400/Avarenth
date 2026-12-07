@@ -12456,7 +12456,7 @@
   }
   function placeTier(mk) {
     var pt = mk.info && mk.info.type;
-    if (pt) return /^(capital|noble|city)$/.test(pt) ? 1 : /^(castle|town|monastery|college)$/.test(pt) ? 2 : 3;
+    if (pt) return /^(capital|noble|city|mercenary)$/.test(pt) ? 1 : /^(castle|town|monastery|college)$/.test(pt) ? 2 : 3;
     var a = mk.article_slug ? articleBySlug(mk.article_slug) : null, ty = String(a && a.fields ? (a.fields.Type || '') : '');
     if (/capital|city/i.test(ty) || (CITIES && mk.article_slug && CITIES[mk.article_slug])) return 1;
     if (/town|castle|fort|keep|port|seat|hold|monastery/i.test(ty)) return 2;
