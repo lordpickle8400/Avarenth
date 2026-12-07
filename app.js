@@ -12633,7 +12633,7 @@
     var el = document.getElementById('at-crumbs');
     var jc = activeCamp(), jt = jc && travel[jc.id] && travel[jc.id].map_id === (w.map || {}).id ? travel[jc.id] : null;
     var dayBits = jt && isDM() && !TABLE ? '<button type="button" class="at-btn small at-date" data-at="party" title="Open the journey">' + esc(dateShort(jt)) + '</button><button type="button" class="at-btn small at-next" data-act="next-day" data-camp="' + esc(jc.id) + '">Next day ›</button>' : '';
-    if (w.world) { el.innerHTML = '<b>' + esc(w.name) + '</b><span class="at-placing">Drag to spin, pinch to zoom, tap a place</span>'; return; }
+    if (w.world) { el.innerHTML = '<b>' + esc(w.name) + '</b><span class="at-hintline">Drag to spin, pinch to zoom, tap a place</span>'; return; }
     if (!w.city) { el.innerHTML = '<button type="button" class="at-btn small" data-at="world">‹ World</button><b>' + esc(w.name) + '</b>' + dayBits + (AT.placing ? '<span class="at-placing">Tap the map to ' + (AT.placing === 'party' ? 'move the party' : AT.placing === 'tpin' ? 'drop your pin' : 'set the destination') + ' <button type="button" class="at-btn small" data-at="place-cancel">Cancel</button></span>' : ''); return; }
     var c = w.city;
     el.innerHTML = '<button type="button" class="at-btn small" data-at="isles">‹ ' + esc((islesMap() || {}).name || 'The isles') + '</button><b>' + esc(c.city.name) + '</b>' +

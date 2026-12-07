@@ -1506,3 +1506,4 @@ details.acc .field { margin: 8px 0; }
 .at-seg .at-btn:last-child { border-radius: 0 8px 8px 0; }
 .at-seg .at-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .ap-wdot i { width: 6px; height: 6px; border-width: 1px; }
+.at-hintline { font-size: 12px; color: var(--muted); }
