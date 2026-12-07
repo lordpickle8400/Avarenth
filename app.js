@@ -1049,7 +1049,7 @@
     var html = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › Campaign' + (camp.status === 'finished' ? ' · Finished' : '') + '</p><h1>' + esc(camp.name) + '</h1></div></section><div class="page">';
     if (camp.summary) html += '<p class="lede">' + inline(camp.summary) + '</p>';
     if (dmView()) {
-      html += '<div class="actions"><button type="button" class="btn primary" data-act="new-article" data-campaign="' + esc(camp.id) + '">+ Campaign article</button><a class="btn" href="#/campaign-edit/' + encodeURIComponent(camp.slug) + '">Edit campaign</a></div>';
+      html += '<div class="actions"><button type="button" class="btn primary" data-act="new-article" data-campaign="' + esc(camp.id) + '">+ Campaign article</button><a class="btn" href="#/campaign-edit/' + encodeURIComponent(camp.slug) + '">Edit campaign</a><button type="button" class="btn" data-act="new-map" data-campaign="' + esc(camp.id) + '">+ Add map</button></div>';
     }
     if (camp.status !== 'finished' || dmView()) html += journeySummary(camp);
     // A campaign shows its own articles plus all world lore, so players can look up rules and history.
@@ -1063,19 +1063,8 @@
       html += '<section class="block"><h2 class="sec-title">Search results<small>' + hits.length + '</small></h2>' +
         (hits.length ? '<div class="list">' + hits.map(function (a) { return articleRow(a, true); }).join('') + '</div>' : '<div class="empty">Nothing matches that search.</div>') + '</section>';
     } else {
-      html += '<section class="block"><h2 class="sec-title">' + (isDM() ? 'Party' : 'Your characters here') + '</h2>' +
-        '<div class="actions tight">' + (dmView() ? '<a class="btn small" href="#/shops/' + encodeURIComponent(camp.slug) + '">Shops</a><a class="btn small" href="#/reputation/' + encodeURIComponent(camp.slug) + '">Reputation</a><a class="btn small" href="#/battles/' + encodeURIComponent(camp.slug) + '">Battles</a><a class="btn small" href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a>' : '') + '<a class="btn small" href="#/holdings/' + encodeURIComponent(camp.slug) + '">Holdings' + (dmView() && loaded.holdings && paydayDue(camp.id) ? ' <span class="badge">Payday</span>' : '') + '</a><a class="btn small" href="#/crimes/' + encodeURIComponent(camp.slug) + '">Criminal record</a><a class="btn small" href="#/party">Party roster</a></div>';
-      html += party.length ? '<div class="list">' + party.map(function (c) { return charRow(c, false); }).join('') + '</div>' : '<div class="empty">No characters in this campaign yet.</div>';
-      html += '</section>';
-      html += '<section class="block"><h2 class="sec-title">Maps' + (dmView() ? '<small><button type="button" class="btn small quiet" data-act="new-map" data-campaign="' + esc(camp.id) + '">+ Add map</button></small>' : '') + '</h2>' +
-        (cmaps.length ? mapList(cmaps) : '<div class="empty">' + (dmView() ? 'No maps yet. Tap “Add map” to upload one.' : 'No maps shared yet.') + '</div>') + '</section>';
+      html += '<div class="actions tight">' + (dmView() ? '<a class="btn small" href="#/shops/' + encodeURIComponent(camp.slug) + '">Shops</a><a class="btn small" href="#/reputation/' + encodeURIComponent(camp.slug) + '">Reputation</a><a class="btn small" href="#/battles/' + encodeURIComponent(camp.slug) + '">Battles</a><a class="btn small" href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a>' : '') + '<a class="btn small" href="#/holdings/' + encodeURIComponent(camp.slug) + '">Holdings' + (dmView() && loaded.holdings && paydayDue(camp.id) ? ' <span class="badge">Payday</span>' : '') + '</a><a class="btn small" href="#/crimes/' + encodeURIComponent(camp.slug) + '">Criminal record</a><a class="btn small" href="#/party">Party roster</a></div>';
       html += articleBrowser(list, 'c-' + camp.id, dmView() ? 'No articles in this campaign yet.' : 'Nothing has been revealed in this campaign yet.', 'Lore');
-      var record = crimeSummary(crimes.filter(function (c) { return c.campaign_id === camp.id && (dmView() || !c.dm_only); }));
-      if (record.count || dmView()) html += '<section class="block"><h2 class="sec-title">Criminal Record<small><a class="btn small quiet" href="#/crimes/' + encodeURIComponent(camp.slug) + '">Open tracker</a></small></h2>' + summaryVitals(record) + '</section>';
-      ui.openFolders = ui.openFolders || {};
-      var wid = 'cw-' + camp.id;
-      html += '<details class="folder world-ref" data-folder="' + esc(wid) + '"' + (ui.openFolders[wid] || ui.filters && ui.filters[wid] ? ' open' : '') + '><summary><b>World reference</b><span>' + world.length + '</span></summary>' +
-        articleBrowser(world, wid, 'No world lore yet.', 'World reference') + '</details>';
     }
     html += '</div>';
     $view.innerHTML = html;
