@@ -11596,13 +11596,12 @@
       case 'newchar-cancel': ui.newChar = false; renderCharacters(); break;
       case 'helper-save': helperSaveFromForm(); break;
       case 'view-as':
-        asPlayer = !asPlayer; try { sessionStorage.setItem('av-as-player', asPlayer ? '1' : '0'); } catch (e) {}
-        HELP.idx = null; HELP.built = -1; AT.key = null; AT.sel = null;
-        toast(asPlayer ? 'Player screen. Tap DM to switch back.' : 'Back on the DM screen.');
-        if (location.hash !== '#/wiki') location.hash = '#/wiki';
-        loadAll().then(function () { render(); }, function () { render(); });
+        // A clean restart, so the player screen boots exactly like a real player's: no DM data, timers or channels carried over.
+        try { sessionStorage.setItem('av-as-player', asPlayer ? '0' : '1'); } catch (e) {}
+        document.body.classList.add('switching');
+        location.hash = '#/wiki';
+        setTimeout(function () { location.reload(); }, 60);
         break;
-      case 'sheet-fab': if (SHEET_OPEN) sheetClose(); else sheetOpen(); break;
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
@@ -13690,6 +13689,8 @@
     AT.layers = { towns: true, labels: false, ruins: false, tolls: false, party: true, shops: false, marks: false, grid: false, districts: true };
     if (isTable()) document.body.classList.add('table-mode');
     loadTable().then(render).catch(function (e) { fail(e, 'Could not load the table map.'); });
+    // The DM previewing the player screen doesn't get pulled around by his own table pushes or the refresh timer.
+    if (realDM()) return;
     if (sb.channel && !tableChannel) {
       tableChannel = sb.channel('avarenth-table', { config: { broadcast: { self: false } } })
         .on('broadcast', { event: 'refresh' }, function () { loadTable().then(function () { if (document.getElementById('atlas')) refreshAtlas(); }).catch(function () {}); })
