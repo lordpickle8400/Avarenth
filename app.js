@@ -12271,7 +12271,7 @@
     measure: null,            // { pts: [{x, y}] } in normalized coords
     linked: readLocal('avarenth-linked') === '1',
     sheet: 'peek',            // phone panel height: 'peek' or 'full'
-    layers: (function () { try { return Object.assign({ towns: true, labels: true, ruins: true, tolls: true, party: true, shops: true, marks: true, grid: false, tpins: true }, JSON.parse(readLocal('avarenth-layers') || '{}')); } catch (e) { return { towns: true, labels: true, ruins: true, tolls: true, party: true, shops: true, marks: true, grid: false }; } })(),
+    layers: (function () { try { var lay = Object.assign({ towns: true, labels: true, ruins: true, tolls: true, party: true, shops: true, marks: true, grid: false, tpins: true }, JSON.parse(readLocal('avarenth-layers') || '{}')); lay.towns = true; return lay; } catch (e) { return { towns: true, labels: true, ruins: true, tolls: true, party: true, shops: true, marks: true, grid: false }; } })(),
     q: '', qi: 0
   };
   var ENTER_AT = 6.5;         // zoom (times the fitted size) at which a city opens
