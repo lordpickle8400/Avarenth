@@ -1561,3 +1561,4 @@ details.acc .field { margin: 8px 0; }
 .hp-sub { margin: 2px 0 10px; opacity: .7; font-size: 13px; }
 .hp-hint { margin: 6px 0; }
 .hp-say { margin: 2px 0 10px; font-style: italic; opacity: .9; }
+.hp-sheet.picking .hp-search { visibility: hidden; }

@@ -13938,36 +13938,48 @@
   /* Helper voices: flavor lines around the results. The search itself is always exact. */
   var HV = {
     plain: { name: 'Plain',
+      tag: "Straight answers, no fuss",
+      pick: ["Plain it is. Quick, clear and out of your way.", "Good choice. I will keep it simple.", "Plain. Straight to the point. Suits me."],
       greet: ['What do you need to look up?', 'Search spells, rules, items and lore.', 'Ask away.', 'Looking for something?'],
       found: ['{n} matches.', 'Here is what I found.', 'Found {n}.', 'These look right.'],
       none: ['Nothing for “{q}”. Try another word.', 'No match for “{q}”.', 'I could not find “{q}”. Try fewer words.', 'Nothing yet for “{q}”.'],
       open: ['Here you go.', 'All yours.', 'There it is.', 'Take a look.'],
       load: ['Opening the books…', 'One moment…', 'Looking…'] },
     goblin: { name: 'Goblin',
+      tag: "Scrappy and shiny-obsessed",
+      pick: ["Aww, you picked ME? Best day ever! I will find you all the shinies!", "Me! Really?! Hee hee! I will not even steal your stuff. Much.", "You chose the goblin! Smart. Pockets full of facts, all yours."],
       greet: ['Ooh, a visitor! What shiny thing you want?', 'Got facts. Lots of facts. Stole most of them.', 'Hee hee! Ask me anything. Anything!', 'You want a spell? I know where they keep the spells.', 'Quick, quick, before the big folk notice.', 'I have been reading. Mostly the pictures.', 'Pockets full of rules! Go on, ask.', 'Fresh from the hoard. What are you hunting?', 'Shh. I do my best digging for friends.', 'Hello hello hello! Spell? Sword? Gossip?'],
       found: ['Ooh, {n} shinies!', 'Found {n}! Mine now. I mean yours.', '{n} things! I counted twice, once wrong.', 'Look at all these! {n} of them!', 'Got {n}. Do not tell the others.', 'Snatched {n} from the pile. You are welcome.', '{n} finds! Finders keepers, but you can borrow.', 'Heehee, {n} matches. I am very good at this.', 'Dug up {n}. Dirty, but good.', 'There! {n}! Give me a biscuit.'],
       none: ['“{q}”? Nope. Nothing. Checked my pockets twice.', 'No “{q}” here. Maybe the kobolds took it.', 'Not a thing for “{q}”. Try a different word, shorter maybe?', 'I ate that page. Sorry. Try “{q}” another way?', '“{q}” … never heard of it, and I hear everything.', 'Empty! Even looked under the rug.', 'No “{q}”. Spelling is hard. For you or me, unclear.', 'Nothing! That is not my fault. Probably.'],
       open: ['Mine— I mean, here you go!', 'Ooh, this one is good. Read it quick!', 'Careful, it is heavy with words.', 'There. Do not tell the DM I showed you.', 'Snatched it fresh for you.', 'Shiny! Take it.', 'Read slow, it bites a little.', 'Here! I only chewed the corner.'],
       load: ['Digging through the pile…', 'Rummaging…', 'Hold on, something is stuck in my pocket…', 'Sniff sniff…'] },
     kobold: { name: 'Kobold',
+      tag: "Nervous, checks for traps",
+      pick: ["Y-you chose me? Oh! Oh no, I mean, oh yes! I will not let you down!", "Me? Really? I promise to check everything for traps first!", "Aww, thank you! I will be very helpful. And very careful."],
       greet: ['H-hello! It is safe. Mostly safe. What do you need?', 'I checked for traps. Twice. Ask away!', 'Please do not step on the third floor tile. Anyway, hi!', 'Oh! A customer! I mean a friend. What do you need?', 'I made notes. So many notes. Ask me anything.', 'This corridor is trap-free. Probably. Hello!', 'I read the whole book. Well, the scary parts first.', 'My dragon says I am very helpful. What is it?', 'Ready! I am always ready! Please ask quietly.', 'Do not worry, the crossbow is not loaded. Search?'],
       found: ['Found {n}! None are trapped. I think.', '{n} results! I tested one. It was fine.', 'Here, {n} of them. Please do not tell my dragon I left my post.', '{n} matches. I tripped on three of them.', 'I got {n}! Is that good? It feels good!', 'Look, {n}! Lots of fine print, I checked.', '{n} things. They are all very important and also a little bit sticky.', 'Found {n}. I ran the whole way.', '{n}! I even dusted them for you.', 'Okay okay, {n}. Do not shout.'],
       none: ['There is no “{q}”. I looked in every hole. Every one!', 'Nothing for “{q}”! Please do not be mad.', '“{q}” … not here. Is it in a trap?', 'I could not find “{q}”. Maybe it was eaten.', 'No “{q}”. I am so sorry. Try different words?', 'Empty! I swear I did not hide it.', '“{q}” does not exist. Or I am bad at looking. Probably the second one.', 'Nothing! Please try again and be gentle.'],
       open: ['Here! I checked it for traps!', 'Careful, the corner is a bit sharp.', 'Please read this quickly, my dragon is coming.', 'Here you go! It is only mildly cursed.', 'This one is very good. I hid it from the goblins.', 'There! No spikes, I promise.', 'I polished it. Tiny bit. Do not look at the smudge.', 'Open! Do not breathe on it.'],
       load: ['Checking for traps…', 'Tiptoeing…', 'Peeking around the corner…', 'Please wait, very small legs…'] },
     imp: { name: 'Imp',
+      tag: "A snarky little minion",
+      pick: ["Oh, you picked me. How tasteful. Do not worry, you will not regret it. Much.", "Well, well. A mortal with excellent judgement. Mostly.", "Me? Obviously. Let us make this efficient. And slightly insulting."],
       greet: ['Oh good, another mortal with questions. Go on, impress me.', 'I could be torturing souls right now. Instead: you. What is it?', 'Ask quickly. My contract has a lunch clause.', 'Hello. Yes, I am tiny. Yes, I can still ruin your day.', 'Welcome to the nicest corner of the infernal archive. What do you want?', 'Spells, rules, secrets. I know them all, for a small fee. Kidding. Mostly.', 'Do not mind the smoke. Ask your question.', 'I was promised a promotion for this. Make it count.', 'Another day, another mortal. Search away.', 'Careful what you wish for. But also, what do you need?'],
       found: ['Fine. {n} results. You are welcome.', '{n} matches. I did the work, you take the credit. Standard.', 'Look at that, {n}. Almost like I know what I am doing.', 'Found {n}. Try not to wear them out.', '{n}. Do not say I never gave you anything.', 'Here are {n}. I added a little sulphur for flavour.', '{n} results. I even sorted them. Do not get used to it.', 'Behold, {n} wonders. Please clap.', '{n} things. Two of them are probably cursed.', 'Got {n}. That is {n} more than you deserved.'],
       none: ['“{q}”? Not here. Shocking, I know.', 'Nothing for “{q}”. Perhaps try spelling like a person.', 'No “{q}”. I checked the whole archive. Twice. For you. Weep.', '“{q}” does not exist. Congratulations, you invented it.', 'Zero results for “{q}”. Even hell has standards.', 'I looked. “{q}” is not here. Do not blame me.', 'Nothing. I am just as disappointed as you. Almost.', 'No “{q}” anywhere. Try a word that exists.'],
       open: ['Here. Do not smudge it.', 'There you go. No soul required. This time.', 'Read it. Or do not. I am not your mother.', 'Fresh from the pit. Handle with sarcasm.', 'Take it, and try to look grateful.', 'Mind the fine print. It bites.', 'There. Was that so hard? For me, yes.', 'Behold. It is mostly accurate.'],
       load: ['Rummaging through the abyss…', 'Hold on, I am doing the work of five…', 'Checking the small print…', 'Sighing, then searching…'] },
     ogre: { name: 'Ogre',
+      tag: "Simple, proud and big",
+      pick: ["Me? You pick Ogre? Aww! Ogre happy! Ogre help good!", "Yay! Ogre not get picked often. Me try very hard!", "You chose Ogre! Me carry all the books for you!"],
       greet: ['Hello. Me help. You ask.', 'Ogre has book. Ogre read book. What you want?', 'You hungry? No? Okay. What you want to find?', 'Me good at finding. Ask.', 'Big words hard. You say small words. Okay?', 'Hi! Me look for you!', 'Ogre keeps the shiny pages. What page you need?', 'Duh. Hello. Ask thing.', 'Me carried the books here. All of them. What you need?', 'Smash? No. Search! Me do search!'],
       found: ['Me found {n}! Many!', '{n}! Ogre counted on fingers. Ran out.', 'Look! {n} things! Me proud!', 'Found {n}. They are heavy.', '{n}! Me did good, yes?', 'Here, {n}. Ogre not drop any. Only one.', '{n} things! Me almost ate one. Did not.', 'Ogre find {n}! Gimme pat.', 'So many. {n}. Brain tired.', '{n}! You say thank you now?'],
       none: ['No “{q}”. Ogre looked everywhere. Even under rock.', 'Nothing for “{q}”. Maybe it hiding.', '“{q}”? Ogre not know that word. Sorry.', 'Not found. Try small word.', 'No “{q}”. Ogre sad now.', 'Me looked and looked. No “{q}”.', 'Empty. Me shook the book. Nothing fell out.', 'No “{q}”. Maybe you spell it wrong. Me spell good, you spell … less good.'],
       open: ['Here! Careful, ogre hands big.', 'Read it. Me hold it.', 'This one good one.', 'Me did not eat it. See?', 'There. Many words. Take your time.', 'Page here. Smell nice.', 'Ogre found it first!', 'Here. Do not tell goblin me helped.'],
       load: ['Ogre thinking…', 'Looking. Slow. But looking.', 'Lifting big book…', 'Hold on. Me counting.'] },
     treefolk: { name: 'Treefolk',
+      tag: "Slow, calm and ancient",
+      pick: ["Mm… you chose me. A good seed was planted today. I will tend your questions.", "Ah… thank you, little one. I will grow with you.", "Mm. You chose well. The roots are glad."],
       greet: ['…Hello, little one. Ask… and I will listen… slowly.', 'The roots are deep. The answers are older. What do you seek?', 'Mm. Welcome. The wind said you were coming.', 'Sit. Breathe. Then ask.', 'I have watched a thousand seasons turn. Your question will not take long.', 'Ah. A visitor. There is no hurry here.', 'The forest remembers everything. Ask what you wish to know.', 'Speak softly. The saplings are sleeping.', 'Mm… hello. I was just thinking. For about a decade.', 'Rain, root and rule… what shall we find?'],
       found: ['Mm… {n} things. The leaves rustle in approval.', '{n} found. They grew right where I expected.', 'There… {n}. Gathered like acorns.', '{n}. Plucked gently from the branches.', 'Mm. {n} blooms on the page.', 'The roots brought up {n}. Look closely.', '{n} … a small harvest, but a good one.', 'Here are {n}. Each one took only a moment. For me, that is fast.', '{n} found, dear traveller.', 'The wind carried {n} to me.'],
       none: ['Mm… nothing for “{q}”. Perhaps the word has not sprouted yet.', 'The soil is bare for “{q}”. Try another seed.', 'No “{q}”. The forest is silent on this.', '“{q}”… I have not heard it, in all my seasons.', 'Nothing. Even the oldest root knows no “{q}”.', 'It has not grown here. Try a different word.', 'Hm… no “{q}”. Be patient, and try again.', 'The branches hold no “{q}”. Perhaps it hides under another name.'],
@@ -13979,14 +13991,15 @@
     if (!v) v = readLocal('av-helper-voice');
     return HV[v] ? v : 'plain';
   }
+  function helperChosen() { var v = profile && profile.prefs && profile.prefs.helperVoice; return !!(v && HV[v]) || !!(readLocal('av-helper-voice') && HV[readLocal('av-helper-voice')]); }
   function helperMine() {
     var m = profile && profile.prefs && profile.prefs.helperLines;
     if (!m) { try { m = JSON.parse(readLocal('av-helper-lines') || 'null'); } catch (e) { m = null; } }
     return m && typeof m === 'object' ? m : {};
   }
   var HV_LAST = {};
-  function helperSay(cat, vars) {
-    var base = (HV[helperVoiceId()] || HV.plain)[cat] || [], pool = base.concat(((helperMine()[cat]) || []).filter(Boolean));
+  function helperSay(cat, vars, voice) {
+    var base = (HV[voice || helperVoiceId()] || HV.plain)[cat] || [], pool = base.concat(voice ? [] : ((helperMine()[cat]) || []).filter(Boolean));
     if (!pool.length) return '';
     var recent = HV_LAST[cat] || (HV_LAST[cat] = []), pick, tries = 0;
     do { pick = pool[Math.floor(Math.random() * pool.length)]; tries++; } while (recent.indexOf(pick) >= 0 && tries < 12 && pool.length > recent.length);
@@ -14087,14 +14100,25 @@
   }
   function helperShow() {
     var box = document.getElementById('hp-body'); if (!box) return;
+    if (!HELP.stage && !helperChosen()) HELP.stage = 'pick';
+    var sh = document.getElementById('hp-sheet'); if (sh) sh.classList.toggle('picking', !!HELP.stage);
+    if (HELP.stage === 'pick') {
+      box.innerHTML = '<h3 class="hp-h">Who should help you?</h3><p class="hp-sub">Pick a helper. You can change it any time.</p><div class="list">' + Object.keys(HV).map(function (k) { return '<button type="button" class="row hp-row" data-hp="voice" data-v="' + k + '"><span class="row-main"><b>' + esc(HV[k].name) + '</b><span>' + esc(HV[k].tag) + '</span></span></button>'; }).join('') + '</div>';
+      box.scrollTop = 0; return;
+    }
+    if (HELP.stage === 'confirm') {
+      var tv = HV[HELP.trial] || HV.plain;
+      box.innerHTML = '<h3 class="hp-h">' + esc(tv.name) + '</h3><p class="hp-say">' + esc(HELP.trialSay || '') + '</p><div class="actions"><button type="button" class="btn primary" data-hp="keep">Keep ' + esc(tv.name) + '</button><button type="button" class="btn" data-hp="change">Choose another</button></div>';
+      return;
+    }
     if (HELP.sel) { box.innerHTML = helperDetail(HELP.sel); box.scrollTop = 0; return; }
     helperResults();
   }
   function helperResults() {
-    var box = document.getElementById('hp-body'); if (!box || HELP.sel) return;
+    var box = document.getElementById('hp-body'); if (!box || HELP.sel || HELP.stage) return;
     if (!HELP.idx) { box.innerHTML = '<p class="note">' + esc(helperSay('load')) + '</p>'; return; }
     var q = HELP.q.trim();
-    if (!q) { HELP.greet = HELP.greet || helperSay('greet'); box.innerHTML = '<p class="hp-say">' + esc(HELP.greet) + '</p><p class="note hp-hint">Look up a spell, feat, background, species, class feature, item or a page of the wiki. Try “fireball”, “wizard cantrips” or “longsword”.</p>'; return; }
+    if (!q) { HELP.greet = HELP.greet || helperSay('greet'); box.innerHTML = '<p class="hp-say">' + esc(HELP.greet) + '</p><p class="note hp-hint">Look up a spell, feat, background, species, class feature, item or a page of the wiki. Try “fireball”, “wizard cantrips” or “longsword”.</p><p><button type="button" class="linkish note" data-hp="change">Change helper</button></p>'; return; }
     var r = helperSearch(q);
     box.innerHTML = r.length ? '<p class="hp-say">' + esc(helperKeep('found', r.length)) + '</p><div class="list">' + r.map(function (o, i) { return '<button type="button" class="row hp-row" data-hp="pick" data-i="' + HELP.idx.indexOf(o) + '"><span class="row-main"><b>' + esc(o.t) + '</b><span>' + esc(o.k + ' · ' + o.s) + '</span></span></button>'; }).join('') + '</div>' : '<p class="hp-say">' + esc(helperKeep('none', q)) + '</p>';
   }
@@ -14111,10 +14135,13 @@
       if (a === 'toggle') helperToggle(!HELP.open);
       else if (a === 'close') helperToggle(false);
       else if (a === 'back') { HELP.sel = null; helperShow(); }
+      else if (a === 'change') { HELP.stage = 'pick'; HELP.sel = null; helperShow(); }
+      else if (a === 'voice') { HELP.trial = t.getAttribute('data-v'); HELP.trialSay = helperSay('pick', null, HELP.trial); HELP.stage = 'confirm'; helperShow(); }
+      else if (a === 'keep') { saveHelperVoice(HELP.trial, helperMine()); HELP.stage = null; HELP.greet = null; HELP.keep = {}; helperShow(); }
       else if (a === 'pick') { HELP.sel = HELP.idx[num(t.getAttribute('data-i'), 0)] || null; helperShow(); }
       else if (a === 'page') { helperToggle(false); go('#/a/' + encodeURIComponent(t.getAttribute('data-slug'))); }
     });
-    el.querySelector('#hp-q').addEventListener('input', function (e) { HELP.q = e.target.value; HELP.sel = null; helperResults(); });
+    el.querySelector('#hp-q').addEventListener('input', function (e) { HELP.q = e.target.value; HELP.sel = null; if (HELP.stage) return; helperResults(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && HELP.open) helperToggle(false); });
   }
   function helperToggle(open) {
