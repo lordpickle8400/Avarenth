@@ -14260,6 +14260,10 @@
     if (WORLD.dots && WORLD.dots.length) f.push({ t: WORLD.dots.length + ' small islands are scattered across the seas.' });
     var n = 0; try { n = visibleArticles().length; } catch (e) {}
     if (n) f.push({ t: n + ' pages are written in the archive so far.' });
+    for (var i = f.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = f[i]; f[i] = f[j]; f[j] = x; }
+    var last = ''; try { last = localStorage.getItem('av-intro-first') || ''; } catch (e) {}
+    if (f.length > 1 && f[0].t === last) { var y = f[0]; f[0] = f[1]; f[1] = y; }
+    try { localStorage.setItem('av-intro-first', f[0].t); } catch (e) {}
     f.push({ t: 'Pick a campaign to step in.' });
     return f;
   }
