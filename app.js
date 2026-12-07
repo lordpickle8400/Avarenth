@@ -714,12 +714,12 @@
     $view.innerHTML = '<div class="page narrow"><div class="empty">The app couldn’t load its connection library. Check that you’re online, then refresh.</div></div>';
   }
   function renderMessage(title, body) {
-    $view.innerHTML = '<div class="auth"><h1>AVARENTH</h1><p class="eyebrow sub">' + esc(title) + '</p><div class="empty">' + esc(body) + '</div></div>';
+    $view.innerHTML = '<div class="auth"><h1>MERIDIAN</h1><p class="eyebrow sub">' + esc(title) + '</p><div class="empty">' + esc(body) + '</div></div>';
   }
   function renderAuth() {
     var signup = ui.authMode === 'signup';
     $view.innerHTML = '<div class="auth">' +
-      '<h1>AVARENTH</h1><p class="eyebrow sub">The World</p>' +
+      '<h1>MERIDIAN</h1><p class="eyebrow sub">The World</p>' +
       '<div class="seg" role="group" aria-label="Account" style="align-self:center"><button type="button" data-act="authmode" data-mode="signin" aria-pressed="' + !signup + '">Sign in</button><button type="button" data-act="authmode" data-mode="signup" aria-pressed="' + signup + '">Create account</button></div>' +
       '<form class="form" id="auth-form" novalidate>' +
       (signup ? '<div class="field"><label for="a-name">Your name</label><input type="text" id="a-name" autocomplete="nickname" placeholder="What the table calls you"></div>' : '') +
@@ -754,7 +754,7 @@
     }
   }
   function renderPending() {
-    $view.innerHTML = '<div class="auth"><h1>AVARENTH</h1><p class="eyebrow sub">Almost there</p>' +
+    $view.innerHTML = '<div class="auth"><h1>MERIDIAN</h1><p class="eyebrow sub">Almost there</p>' +
       '<div class="empty">Your account is set up as <b>' + esc(profile.display_name || 'a new player') + '</b>. The DM needs to approve you before the map and your character sheet open up. Once they do, tap Check again.</div>' +
       '<div class="actions" style="justify-content:center"><button type="button" class="btn primary" data-act="recheck">Check again</button><button type="button" class="btn" data-act="signout">Sign out</button></div></div>';
   }
@@ -864,7 +864,7 @@
     'crimes', 'reputation', 'travel_state', 'travel_log', 'shops', 'holdings', 'holding_secrets', 'estates', 'realm', 'custom_subclasses', 'spells', 'libraries', 'library_tomes', 'homebrew', 'quests', 'quest_notes', 'combats'];
   function downloadBackup() {
     toast('Gathering everything…');
-    var out = { app: 'Avarenth', made: new Date().toISOString(), tables: {} }, PAGE = 1000;
+    var out = { app: 'Meridian', made: new Date().toISOString(), tables: {} }, PAGE = 1000;
     function grab(t) {
       var rows = [];
       function page(i) {
@@ -14207,7 +14207,7 @@
   function introStart() {
     if (INTRO || !introWanted()) return;
     var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
-    el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">The world of</p><h1>Avarenth</h1></div>' +
+    el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian</h1></div>' +
       '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
       '<svg class="intro-line" aria-hidden="true"><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
       '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><button type="button" class="btn primary intro-go" id="intro-go" hidden>Continue</button></div>';
