@@ -12276,6 +12276,137 @@
   };
   var ENTER_AT = 6.5;         // zoom (times the fitted size) at which a city opens
   var EXIT_AT = 0.72;         // zoom out below this on a city map to go back to the isles
+  var WORLD_ENTER = 34;       // zoom (times the fitted size) at which the isles open from the world map
+  var WORLD = { w: 2048, h: 1024, src: 'maps/world-flat.webp', name: 'Avarenth', isles: [0.7529, 0.2822], dots: [], loaded: false };
+  function isWorld() { return AT.key === 'world'; }
+  function loadWorld() {
+    if (WORLD.loaded) return Promise.resolve(WORLD);
+    return fetch('maps/world-dots.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d) { WORLD.isles = d.isles || WORLD.isles; WORLD.dots = d.dots || []; }
+      WORLD.loaded = true; return WORLD;
+    }).catch(function () { WORLD.loaded = true; return WORLD; });
+  }
+  function leaveToWorld() { swapTo('world', { cx: WORLD.isles[0], cy: WORLD.isles[1], r: WORLD_ENTER * 0.55 }); }
+
+  /* ---------- The globe: the same world map wrapped on a sphere ---------- */
+  var GL = { on: readLocal('avarenth-globe') === '1', lon0: 1.589, lat0: 0.684, zoom: 1, vLon: 0, drag: false, dirty: true, tex: null, texLoading: false, out: null, raf: 0, S: 0 };
+  function globeShown() { return isWorld() && GL.on && !!document.getElementById('at-globe'); }
+  function setGlobe(on) { GL.on = !!on; writeLocal('avarenth-globe', on ? '1' : '0'); syncGlobe(); }
+  function syncGlobe() {
+    var cv = document.getElementById('at-globe'), wd = document.getElementById('at-world'), at = document.getElementById('atlas');
+    if (!cv || !wd) return;
+    var show = isWorld() && GL.on;
+    cv.hidden = !show; wd.style.visibility = show ? 'hidden' : '';
+    if (at) at.classList.toggle('is-globe', show);
+    if (!show) { cancelAnimationFrame(GL.raf); GL.raf = 0; return; }
+    if (!cv._b) bindGlobe(cv);
+    sizeGlobe(cv);
+    if (!GL.tex && !GL.texLoading) {
+      GL.texLoading = true;
+      var im = new Image();
+      im.onload = function () {
+        var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+        var x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        GL.tex = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; GL.dirty = true;
+        if (globeShown() && !GL.raf) GL.raf = requestAnimationFrame(globeFrame);
+      };
+      im.onerror = function () { GL.texLoading = false; };
+      im.src = WORLD.src;
+    }
+    GL.dirty = true;
+    if (GL.tex && !GL.raf) GL.raf = requestAnimationFrame(globeFrame);
+  }
+  function sizeGlobe(cv) {
+    var s = stageSize(), d = Math.max(240, Math.min(s.w, s.h)), S = Math.min(720, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
+    cv.style.width = d + 'px'; cv.style.height = d + 'px';
+    if (GL.S !== S) { GL.S = S; cv.width = S; cv.height = S; GL.out = null; }
+  }
+  function globeFrame() {
+    GL.raf = 0;
+    var cv = document.getElementById('at-globe');
+    if (!cv || !globeShown() || !GL.tex) return;
+    if (!GL.drag && Math.abs(GL.vLon) > 0.0004) { GL.lon0 += GL.vLon; GL.vLon *= 0.94; GL.dirty = true; }
+    if (GL.dirty) { GL.dirty = false; drawGlobe(cv); }
+    GL.raf = requestAnimationFrame(globeFrame);
+  }
+  function globeProject(lon, lat, R, S) {
+    var dl = lon - GL.lon0, cl = Math.cos(GL.lat0), sl = Math.sin(GL.lat0);
+    var x3 = Math.cos(lat) * Math.sin(dl), y3 = Math.sin(lat), z3 = Math.cos(lat) * Math.cos(dl);
+    var ny = y3 * cl - z3 * sl, z = z3 * cl + y3 * sl;
+    return { x: S / 2 + x3 * R, y: S / 2 - ny * R, z: z };
+  }
+  function drawGlobe(cv) {
+    var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, t = GL.tex;
+    if (!GL.out || GL.out.width !== W) GL.out = ctx.createImageData(W, H);
+    var buf = GL.out.data, R = Math.min(W, H) * 0.46 * GL.zoom, cx = W / 2, cy = H / 2;
+    var sl = Math.sin(GL.lat0), cl = Math.cos(GL.lat0), TW = t.w, TH = t.h, td = t.d, twp = TW / (2 * Math.PI), thp = TH / Math.PI;
+    var y0 = Math.max(0, (cy - R) | 0), y1 = Math.min(H, (cy + R + 1) | 0), x0 = Math.max(0, (cx - R) | 0), x1 = Math.min(W, (cx + R + 1) | 0);
+    buf.fill(0);
+    for (var y = y0; y < y1; y++) {
+      var ny = (cy - y) / R;
+      for (var x = x0; x < x1; x++) {
+        var nx = (x - cx) / R, r2 = nx * nx + ny * ny;
+        if (r2 > 1) continue;
+        var z = Math.sqrt(1 - r2), yp = ny * cl + z * sl, zp = z * cl - ny * sl;
+        var lat = Math.asin(yp < -1 ? -1 : yp > 1 ? 1 : yp), lon = GL.lon0 + Math.atan2(nx, zp);
+        var u = lon * twp + TW / 2, v = (Math.PI / 2 - lat) * thp;
+        var xi = ((u % TW) + TW) % TW | 0, yi = v < 0 ? 0 : v >= TH ? TH - 1 : v | 0, i = (yi * TW + xi) * 4, sh = 0.62 + 0.38 * z, o = (y * W + x) * 4;
+        buf[o] = td[i] * sh; buf[o + 1] = td[i + 1] * sh; buf[o + 2] = td[i + 2] * sh; buf[o + 3] = 255;
+      }
+    }
+    ctx.clearRect(0, 0, W, H); ctx.putImageData(GL.out, 0, 0);
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(140,190,255,.35)'; ctx.stroke();
+    // Small islands, then the isles.
+    ctx.fillStyle = 'rgba(255,248,228,.9)'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1;
+    WORLD.dots.forEach(function (d) {
+      var q = globeProject((d[0] - 0.5) * 2 * Math.PI, (0.5 - d[1]) * Math.PI, R, W);
+      if (q.z > 0.08) { ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+    });
+    var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
+    GL.isles = q;
+    if (q.z > 0.05) {
+      ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = '#d9a94e'; ctx.stroke();
+      ctx.font = '600 ' + Math.round(W / 40) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#fff';
+      ctx.strokeText('The Dornish Isles', q.x, q.y - 14); ctx.fillText('The Dornish Isles', q.x, q.y - 14);
+    }
+  }
+  function bindGlobe(cv) {
+    cv._b = true;
+    var pts = {}, last = null, down = null;
+    function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height }; }
+    function stop(e) { e.stopPropagation(); }
+    cv.addEventListener('pointerdown', function (e) { stop(e); cv.setPointerCapture(e.pointerId); pts[e.pointerId] = pt(e); GL.drag = true; last = pt(e); GL.vLon = 0; down = { p: pt(e), t: Date.now(), moved: false }; });
+    cv.addEventListener('pointermove', function (e) {
+      stop(e);
+      if (!pts[e.pointerId]) return;
+      var p = pt(e), ids = Object.keys(pts);
+      if (down && Math.hypot(p.x - down.p.x, p.y - down.p.y) > 6) down.moved = true;
+      if (ids.length === 2) {
+        var a = pts[ids[0]], b = pts[ids[1]], d0 = Math.hypot(a.x - b.x, a.y - b.y);
+        pts[e.pointerId] = p; a = pts[ids[0]]; b = pts[ids[1]];
+        var d1 = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d0 > 0) { GL.zoom = Math.max(0.6, Math.min(3, GL.zoom * d1 / d0)); GL.dirty = true; }
+        if (down) down.moved = true; return;
+      }
+      pts[e.pointerId] = p;
+      if (last) {
+        var R = Math.min(cv.width, cv.height) * 0.46 * GL.zoom, dx = (p.x - last.x) / R, dy = (p.y - last.y) / R;
+        GL.lon0 -= dx / Math.cos(Math.max(-1.2, Math.min(1.2, GL.lat0))) * 0.9;
+        GL.lat0 = Math.max(-1.45, Math.min(1.45, GL.lat0 + dy)); GL.vLon = -dx * 0.5; GL.dirty = true;
+      }
+      last = p;
+    });
+    function up(e) {
+      stop(e);
+      var wasTap = down && !down.moved && Date.now() - down.t < 600 && Object.keys(pts).length === 1;
+      delete pts[e.pointerId];
+      if (!Object.keys(pts).length) { GL.drag = false; last = null; }
+      if (wasTap && GL.isles && GL.isles.z > 0.05 && Math.hypot(down.p.x - GL.isles.x, down.p.y - GL.isles.y) < cv.width * 0.06) { GL.vLon = 0; setGlobe(false); swapTo('world', { cx: WORLD.isles[0], cy: WORLD.isles[1], r: WORLD_ENTER * 0.4 }); }
+    }
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); e.stopPropagation(); GL.zoom = Math.max(0.6, Math.min(3, GL.zoom * (e.deltaY < 0 ? 1.1 : 0.91))); GL.dirty = true; }, { passive: false });
+  }
 
   function loadCities() {
     if (CITIES) return Promise.resolve(CITIES);
@@ -12301,6 +12432,7 @@
   function atlasWorld() {
     var c = cityOfKey(AT.key);
     if (c) return { city: c, w: c.level.w, h: c.level.h, src: c.level.src, name: c.city.name };
+    if (isWorld()) return { world: true, w: WORLD.w, h: WORLD.h, src: WORLD.src, name: WORLD.name };
     var m = islesMap();
     return m ? { map: m, w: m.width || 2048, h: m.height || 1536, name: m.name } : null;
   }
@@ -12321,6 +12453,12 @@
     return svg;
   }
   function pinsHtml(w) {
+    if (w.world) {
+      var wh = '';
+      WORLD.dots.forEach(function (d, i) { wh += '<button type="button" class="ap ap-wdot t3" style="left:' + (d[0] * w.w) + 'px;top:' + (d[1] * w.h) + 'px" data-pin="wdot" data-i="' + i + '" aria-label="Small island"><i></i></button>'; });
+      wh += '<button type="button" class="ap ap-place t1 has-city" style="left:' + (WORLD.isles[0] * w.w) + 'px;top:' + (WORLD.isles[1] * w.h) + 'px" data-pin="wisles" aria-label="The Dornish Isles"><i></i>' + (AT.layers.labels ? '<span class="lbl">The Dornish Isles</span>' : '') + '</button>';
+      return wh;
+    }
     if (TABLE && !w.city) return tablePinsHtml(w);
     var html = '', L = AT.layers;
     if (w.city) {
@@ -12361,7 +12499,7 @@
   }
   function overlaySvg(w) {
     var out = '';
-    if (!w.city) {
+    if (!w.city && !w.world) {
       var camp = activeCamp(), t = camp && travel[camp.id];
       if (AT.layers.party) {
         if (!TABLE && camp) TBL.trail = travelLog.filter(function (l) { return l.campaign_id === camp.id && l.map_id === w.map.id; }).slice().reverse().map(function (l) { return { fx: l.from_x, fy: l.from_y, tx: l.to_x, ty: l.to_y }; });
@@ -12397,7 +12535,7 @@
   function atlasShell() {
     return '<div class="atlas" id="atlas">' +
       '<div class="at-stage" id="at-stage" tabindex="0" aria-label="Map. Drag to move, pinch or scroll to zoom.">' +
-      '<div class="at-world" id="at-world"><img class="at-bg" id="at-bg" alt="" draggable="false" hidden><img class="at-img" id="at-img" alt="" draggable="false"><canvas class="at-grid" id="at-grid" hidden></canvas><div id="at-svg"></div><div class="at-pins" id="at-pins"></div></div></div>' +
+      '<div class="at-world" id="at-world"><img class="at-bg" id="at-bg" alt="" draggable="false" hidden><img class="at-img" id="at-img" alt="" draggable="false"><canvas class="at-grid" id="at-grid" hidden></canvas><div id="at-svg"></div><div class="at-pins" id="at-pins"></div></div><canvas class="at-globe" id="at-globe" hidden></canvas></div>' +
       '<div class="at-fade" id="at-fade"></div>' +
       '<div class="at-top">' +
       '<div class="at-search"><label class="sr" for="at-q">Search places, people and shops</label>' + SEARCH_ICON + '<input id="at-q" type="search" placeholder="' + (TABLE ? 'Find a place or person you know…' : 'Find a place, person or shop…') + '" autocomplete="off" value="' + esc(AT.q) + '"><div class="at-results" id="at-results" hidden></div></div>' +
@@ -12421,12 +12559,14 @@
 
   function renderAtlas(arg) {
     document.body.classList.add('atlas-mode');
-    if (!loaded.wiki || !loaded.maps || !CITIES) {
+    if (!loaded.wiki || !loaded.maps || !CITIES || !WORLD.loaded) {
+      if (!WORLD.loaded) loadWorld().then(function () { if (isAtlasRoute() && CITIES) render(); });
       if (!CITIES) loadCities().then(function () { if (isAtlasRoute()) render(); });
       $view.innerHTML = '<div class="page"><div class="empty">Unrolling the map…</div></div>'; return;
     }
+    if (arg === 'world') AT.key = 'world';
     if (arg && /^city:/.test(arg) && CITIES[arg.split(':')[1]]) AT.key = arg;
-    if (!AT.key) { var saved = readLocal('avarenth-view'); AT.key = saved && (saved === 'isles' || cityOfKey(saved)) ? saved : 'isles'; }
+    if (!AT.key) { var saved = readLocal('avarenth-view'); AT.key = saved && (saved === 'isles' || saved === 'world' || cityOfKey(saved)) ? saved : 'isles'; }
     var im = islesMap();
     if (!im) { $view.innerHTML = '<div class="page narrow"><div class="empty">No map yet. Add one from the wiki.</div></div>'; return; }
     if (!markers[im.id] || grids[im.id] === undefined) {
@@ -12453,17 +12593,19 @@
       var bgEl = document.getElementById('at-bg'), bgSlug = w.city && cityOfKey(AT.key) ? cityOfKey(AT.key).slug : null;
       AT.bg = false; bgEl.hidden = true;
       if (bgSlug) { bgEl.onload = function () { if (AT.loadedKey === AT.key) { AT.bg = true; bgEl.hidden = false; applyView(); } }; bgEl.onerror = function () { AT.bg = false; bgEl.hidden = true; }; bgEl.src = 'cities/' + bgSlug + '-bg.jpg'; }
-      if (w.city) img.src = w.src;
+      if (w.city || w.world) img.src = w.src;
       else mapImageUrl(w.map.image_path).then(function (u) { if (AT.loadedKey === AT.key) img.src = u; }).catch(function (e) { fail(e, 'Could not load the map image.'); });
       document.getElementById('at-grid').removeAttribute('data-for');
       fitView(AT.pendingView);
       AT.pendingView = null;
       writeLocal('avarenth-view', AT.key);
     }
+    var atEl = document.getElementById('atlas'); if (atEl) atEl.classList.toggle('is-world', !!w.world);
     document.getElementById('at-pins').innerHTML = pinsHtml(w);
     document.getElementById('at-svg').innerHTML = overlaySvg(w);
     drawGrid(w);
     crumbsHtml(w);
+    syncGlobe();
     applyView();
     document.querySelectorAll('[data-at="tpin-add"]').forEach(function (b) { b.setAttribute('aria-pressed', String(AT.placing === 'tpin')); });
     document.querySelectorAll('.at-tools [data-at="measure"]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!AT.measure)); });
@@ -12473,14 +12615,15 @@
     var el = document.getElementById('at-crumbs');
     var jc = activeCamp(), jt = jc && travel[jc.id] && travel[jc.id].map_id === (w.map || {}).id ? travel[jc.id] : null;
     var dayBits = jt && isDM() && !TABLE ? '<button type="button" class="at-btn small at-date" data-at="party" title="Open the journey">' + esc(dateShort(jt)) + '</button><button type="button" class="at-btn small at-next" data-act="next-day" data-camp="' + esc(jc.id) + '">Next day ›</button>' : '';
-    if (!w.city) { el.innerHTML = '<b>' + esc(w.name) + '</b>' + dayBits + (AT.placing ? '<span class="at-placing">Tap the map to ' + (AT.placing === 'party' ? 'move the party' : AT.placing === 'tpin' ? 'drop your pin' : 'set the destination') + ' <button type="button" class="at-btn small" data-at="place-cancel">Cancel</button></span>' : ''); return; }
+    if (w.world) { el.innerHTML = '<b>' + esc(w.name) + '</b><span class="at-seg"><button type="button" class="at-btn small" data-at="wflat" aria-pressed="' + !GL.on + '">Flat</button><button type="button" class="at-btn small" data-at="wglobe" aria-pressed="' + GL.on + '">Globe</button></span>'; return; }
+    if (!w.city) { el.innerHTML = '<button type="button" class="at-btn small" data-at="world">‹ World</button><b>' + esc(w.name) + '</b>' + dayBits + (AT.placing ? '<span class="at-placing">Tap the map to ' + (AT.placing === 'party' ? 'move the party' : AT.placing === 'tpin' ? 'drop your pin' : 'set the destination') + ' <button type="button" class="at-btn small" data-at="place-cancel">Cancel</button></span>' : ''); return; }
     var c = w.city;
     el.innerHTML = '<button type="button" class="at-btn small" data-at="isles">‹ ' + esc((islesMap() || {}).name || 'The isles') + '</button><b>' + esc(c.city.name) + '</b>' +
       (c.city.levels.length > 1 ? '<label class="sr" for="at-level">Level</label><select id="at-level" class="at-sel">' + c.city.levels.map(function (l) { return '<option value="' + esc(l.id) + '"' + (l.id === c.level.id ? ' selected' : '') + '>' + esc((/^-?\d+$/.test(l.id) ? 'Level ' + l.id + ': ' : '') + l.name) + '</option>'; }).join('') + '</select>' : '');
   }
   function layersHtml() {
     var w = atlasWorld(), L = AT.layers;
-    var opts = w && w.city ? [['districts', 'Districts']] : [['labels', 'Names'], ['towns', 'Towns and villages'], ['shops', 'Shop counts'], ['ruins', 'Ruins'], ['tolls', 'Tolls'], ['party', 'Party, route and trail'], ['tpins', 'The party’s own pins'], ['grid', 'Travel roads (what the app uses)']];
+    var opts = w && w.world ? [['labels', 'Names']] : w && w.city ? [['districts', 'Districts']] : [['labels', 'Names'], ['towns', 'Towns and villages'], ['shops', 'Shop counts'], ['ruins', 'Ruins'], ['tolls', 'Tolls'], ['party', 'Party, route and trail'], ['tpins', 'The party’s own pins'], ['grid', 'Travel roads (what the app uses)']];
     var lg = w && w.city && w.city.level.districts ? '<p class="eyebrow">Legend</p><ul style="list-style:none;padding:0;margin:0 0 12px">' + w.city.level.districts.map(function (d) { return '<li style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:' + d.color + ';flex:none;margin-top:3px"></span><span><b>' + esc(d.name) + '</b>' + (d.elder ? ' · ' + esc(d.elder.name) : ' · no elder') + '<br><small>' + esc(d.theme || '') + '</small></span></li>'; }).join('') + '</ul>' : '';
     document.getElementById('at-layers').innerHTML = lg + '<p class="eyebrow">Show on the map</p>' + opts.map(function (o) { return '<label class="check"><input type="checkbox" data-layer="' + o[0] + '"' + (L[o[0]] ? ' checked' : '') + '> ' + esc(o[1]) + '</label>'; }).join('') + (isDM() && !TABLE && w && w.map && !w.city ? '<div class="actions" style="margin-top:8px"><a class="btn small" href="#/map-edit/' + encodeURIComponent(w.map.id) + '">Edit this map</a><a class="btn small quiet" href="#/pins/' + encodeURIComponent(w.map.id) + '">Edit pins</a></div>' : '');
   }
@@ -12499,9 +12642,9 @@
     // Fill a tall phone screen instead of leaving a band of sea above and below.
     AT.k = Math.min(Math.max(s.w / AT.W, s.h / AT.H) * 0.92, AT.fit * 1.9); AT.x = (s.w - AT.W * AT.k) / 2; AT.y = (s.h - AT.H * AT.k) / 2;
   }
-  function maxK() { return cityOfKey(AT.key) ? Math.max(AT.fit * 6, 2.2) : Math.max(AT.fit * 7, 3); }
+  function maxK() { return isWorld() ? AT.fit * 60 : cityOfKey(AT.key) ? Math.max(AT.fit * 6, 2.2) : Math.max(AT.fit * 7, 3); }
   function clampView() {
-    var s = stageSize(), mk = maxK(), mn = AT.fit * (cityOfKey(AT.key) ? 0.6 : 0.8);
+    var s = stageSize(), mk = maxK(), mn = AT.fit * (isWorld() ? 0.8 : 0.6);
     AT.k = Math.max(mn, Math.min(mk, AT.k));
     if (AT.bg) {
       // The padded background is the limit: pan only across its 15% margin, never past it.
@@ -12574,6 +12717,11 @@
   function cityHint() {
     var el = document.getElementById('at-hint'); if (!el) return;
     var s = stageSize(), cov = panelCover(), r = AT.k / AT.fit, c = cityOfKey(AT.key);
+    if (isWorld()) {
+      var ip = worldToScreen(WORLD.isles[0], WORLD.isles[1]), near = r >= 9 && Math.hypot(ip.x - (s.w - cov.right) / 2, ip.y - (s.h - cov.bottom) / 2) < Math.min(s.w, s.h) * 0.35;
+      if (!near || globeShown()) { el.hidden = true; return; }
+      el.hidden = false; el.innerHTML = '<button type="button" class="at-btn" data-at="isles">Open the Dornish Isles map</button><span>or keep zooming</span>'; return;
+    }
     if (c) {
       if (r < 0.95) { el.hidden = false; el.innerHTML = 'Zoom out more to go back to the isles'; } else el.hidden = true;
       return;
@@ -12586,6 +12734,11 @@
   function checkCityZoom(sx, sy) {
     if (AT.switching) return;
     var r = AT.k / AT.fit, c = cityOfKey(AT.key);
+    if (isWorld()) {
+      if (r >= WORLD_ENTER) { var ip = worldToScreen(WORLD.isles[0], WORLD.isles[1]); if (Math.hypot(ip.x - sx, ip.y - sy) < Math.min(stageSize().w, stageSize().h) * 0.45) swapTo('isles', { cx: 0.5, cy: 0.5, r: 1.2 }); }
+      return;
+    }
+    if (!c && r < EXIT_AT) return leaveToWorld();
     if (c && r < EXIT_AT) return leaveCity();
     if (!c && r >= ENTER_AT) {
       var mk = nearestCity(sx, sy, 110);
@@ -12685,7 +12838,7 @@
     var w = screenToWorld(sx, sy);
     if (AT.placing === 'tpin') { AT.placing = null; openSel({ t: 'tpin-new', x: w.x, y: w.y }, true); return; }
     if (AT.placing) {
-      var m = islesMap(); if (cityOfKey(AT.key) || !m) return;
+      var m = islesMap(); if (cityOfKey(AT.key) || isWorld() || !m) return;
       var what = AT.placing; AT.placing = null;
       var x = w.x, y = w.y;
       if (pin && pin.getAttribute('data-pin') === 'marker') { var pm = (markers[m.id] || []).filter(function (k) { return k.id === pin.getAttribute('data-id'); })[0]; if (pm) { x = pm.x; y = pm.y; } }
@@ -12693,7 +12846,7 @@
       placeAt(m, x, y);
       return;
     }
-    if (AT.measure) {
+    if (AT.measure && !isWorld()) {
       var snap = pin && pin.getAttribute('data-pin') === 'marker' ? (markers[(islesMap() || {}).id] || []).filter(function (k) { return k.id === pin.getAttribute('data-id'); })[0] : null;
       AT.measure.key = AT.key;
       AT.measure.pts.push(snap ? { x: snap.x, y: snap.y, label: markerLabel(snap) } : { x: w.x, y: w.y });
@@ -12713,6 +12866,8 @@
     }
     if (!pin) { if (window.innerWidth < 900 && AT.sel) { AT.sheet = 'peek'; var p0 = document.getElementById('at-panel'); if (p0) p0.setAttribute('data-sheet', 'peek'); } return; }
     var kind = pin.getAttribute('data-pin');
+    if (kind === 'wisles') return animateTo(WORLD.isles[0], WORLD.isles[1], AT.fit * WORLD_ENTER * 0.5, 700);
+    if (kind === 'wdot') return toast('Small island');
     if (kind === 'mark') return openSel({ t: 'mark', key: AT.key, n: num(pin.getAttribute('data-n'), 0) });
     if (kind === 'party') return openSel({ t: 'journey' });
     if (kind === 'shop') return openSel({ t: 'shop', id: pin.getAttribute('data-id') });
@@ -12726,6 +12881,7 @@
   // The nearest tappable location to a screen point (within maxPx), honouring what the current view shows.
   function nearestPinTap(sx, sy, maxPx) {
     var best = null, bd = maxPx, L = AT.layers, c = cityOfKey(AT.key);
+    if (isWorld()) return null;
     if (c) {
       if (TABLE || !L.marks) return null;
       (c.level.marks || []).forEach(function (mk) {
@@ -12790,7 +12946,7 @@
     flyToArticle(h.a);
     openSel({ t: 'article', slug: h.a.slug });
   }
-  function goIsles(then) { if (cityOfKey(AT.key)) swapTo('isles', null, then); else if (then) then(); }
+  function goIsles(then) { if (cityOfKey(AT.key) || isWorld()) swapTo('isles', null, then); else if (then) then(); }
   // Fly to an article's pin, or to the pin of the place it names (Home, Settlement, Seat, Region…).
   function pinForArticle(a) {
     var m = islesMap(); if (!m || !a) return null;
@@ -12935,7 +13091,10 @@
       case 'sheet': AT.sheet = AT.sheet === 'full' ? 'peek' : 'full'; document.getElementById('at-panel').setAttribute('data-sheet', AT.sheet); return;
       case 'fly': return goIsles(function () { animateTo(Number(el.getAttribute('data-x')), Number(el.getAttribute('data-y')), Math.max(AT.k, AT.fit * 3)); });
       case 'enter': return enterCity(el.getAttribute('data-slug'));
-      case 'isles': return leaveCity();
+      case 'isles': return isWorld() ? swapTo('isles', { cx: 0.5, cy: 0.5, r: 1 }) : leaveCity();
+      case 'world': return leaveToWorld();
+      case 'wflat': setGlobe(false); return refreshAtlas();
+      case 'wglobe': setGlobe(true); return refreshAtlas();
       case 'art': return openSel({ t: 'article', slug: el.getAttribute('data-slug') });
       case 'mark': var ms = cityOfKey(AT.key), mk = ms && ms.level.marks.filter(function (x) { return x.n === num(el.getAttribute('data-n'), 0); })[0]; if (mk) animateTo(mk.x, mk.y, Math.max(AT.k, AT.fit * 2)); return openSel({ t: 'mark', key: AT.key, n: num(el.getAttribute('data-n'), 0) }, true);
       case 'party': var pm = islesMap() && partyMarker(islesMap().id); if (pm) goIsles(function () { animateTo(pm.x, pm.y, Math.max(AT.k, AT.fit * 2.5)); }); return openSel({ t: 'journey' });
@@ -12962,7 +13121,7 @@
       case 'tsignout':
         if (!TBL.confirmOut) { TBL.confirmOut = true; el.textContent = 'Tap again: you’ll need the table password to get back in'; return; }
         TBL.confirmOut = false; return sb.auth.signOut();
-      case 'zin': case 'zout': var s = stageSize(); zoomAt(s.w / 2, s.h / 2, a === 'zin' ? 1.6 : 1 / 1.6); return userMoved();
+      case 'zin': case 'zout': if (globeShown()) { GL.zoom = Math.max(0.6, Math.min(3, GL.zoom * (a === 'zin' ? 1.25 : 0.8))); GL.dirty = true; return; } var s = stageSize(); zoomAt(s.w / 2, s.h / 2, a === 'zin' ? 1.6 : 1 / 1.6); return userMoved();
     }
   }
   function toggleFull() {

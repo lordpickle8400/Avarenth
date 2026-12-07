@@ -1494,3 +1494,15 @@ details.acc .field { margin: 8px 0; }
 .sp-add { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sp-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .sp-quick .chip { min-height: 36px; cursor: pointer; }
+
+/* World level: flat map and globe */
+.at-globe { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; touch-action: none; cursor: grab; max-width: 100%; max-height: 100%; }
+.at-globe[hidden] { display: none; }
+.atlas.is-globe .at-stage { background: radial-gradient(ellipse at center, #14202e 0%, #0a1119 100%); }
+.atlas.is-world .at-tools [data-at="party"], .atlas.is-world .at-tools [data-at="measure"], .atlas.is-world .at-tools [data-at="link"], .atlas.is-world .at-tools [data-at="tpin-add"] { display: none; }
+.at-seg { display: inline-flex; gap: 0; margin-left: 8px; }
+.at-seg .at-btn { border-radius: 0; }
+.at-seg .at-btn:first-child { border-radius: 8px 0 0 8px; }
+.at-seg .at-btn:last-child { border-radius: 0 8px 8px 0; }
+.at-seg .at-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ap-wdot i { width: 6px; height: 6px; border-width: 1px; }
