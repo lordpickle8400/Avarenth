@@ -1610,3 +1610,5 @@ details.acc .field { margin: 8px 0; }
 .back-btn:hover, .back-btn:focus-visible { background: rgba(217,169,78,.12); }
 body.no-bar .bar .tabs, body.no-bar .bar-right { display: none; }
 body.no-bar .backbar { border-bottom: 1px solid var(--line); }
+
+.intro-tag { margin: 8px 0 0; letter-spacing: .12em; font-size: 14px; opacity: .8; font-style: italic; }

@@ -14207,7 +14207,7 @@
   function introStart() {
     if (INTRO || !introWanted()) return;
     var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
-    el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian</h1></div>' +
+    el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian</h1><p class="intro-tag">Worlds for your table</p></div>' +
       '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
       '<svg class="intro-line" aria-hidden="true"><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
       '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><button type="button" class="btn primary intro-go" id="intro-go" hidden>Continue</button></div>';
