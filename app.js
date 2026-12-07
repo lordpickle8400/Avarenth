@@ -12271,6 +12271,7 @@
     measure: null,            // { pts: [{x, y}] } in normalized coords
     linked: readLocal('avarenth-linked') === '1',
     sheet: 'peek',            // phone panel height: 'peek' or 'full'
+    hidePins: readLocal('avarenth-pins') !== 'show',
     layers: (function () { try { var lay = Object.assign({ towns: true, labels: true, ruins: true, tolls: true, party: true, shops: true, marks: true, grid: false, tpins: true }, JSON.parse(readLocal('avarenth-layers') || '{}')); lay.towns = true; return lay; } catch (e) { return { towns: true, labels: true, ruins: true, tolls: true, party: true, shops: true, marks: true, grid: false }; } })(),
     q: '', qi: 0
   };
@@ -12559,11 +12560,12 @@
       '<div class="at-fade" id="at-fade"></div>' +
       '<div class="at-top">' +
       '<div class="at-search"><label class="sr" for="at-q">Search places, people and shops</label>' + SEARCH_ICON + '<input id="at-q" type="search" placeholder="' + (TABLE ? 'Find a place or person you know…' : 'Find a place, person or shop…') + '" autocomplete="off" value="' + esc(AT.q) + '"><div class="at-results" id="at-results" hidden></div></div>' +
-      (TABLE ? '<div class="at-tools"><button type="button" class="at-btn" data-at="party">Party</button><button type="button" class="at-btn" data-at="tpin-add" aria-pressed="' + (AT.placing === 'tpin') + '">+ Pin</button><button type="button" class="at-btn" data-at="measure" aria-pressed="' + !!AT.measure + '">Measure</button><button type="button" class="at-btn icon" data-at="full" aria-label="Full screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="at-btn icon" data-at="menu" aria-label="More">⋯</button></div></div>' : '') +
+      (TABLE ? '<div class="at-tools"><button type="button" class="at-btn" data-at="party">Party</button>' + (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="pins" aria-pressed="' + !AT.hidePins + '" title="Show or hide the place pins">Pins</button>') + '<button type="button" class="at-btn" data-at="tpin-add" aria-pressed="' + (AT.placing === 'tpin') + '">+ Pin</button><button type="button" class="at-btn" data-at="measure" aria-pressed="' + !!AT.measure + '">Measure</button><button type="button" class="at-btn icon" data-at="full" aria-label="Full screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="at-btn icon" data-at="menu" aria-label="More">⋯</button></div></div>' : '') +
       (TABLE ? '' : '<div class="at-tools">' +
       (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="party" title="The party">Party</button>') +
       (cityOfKey(AT.key) ? '<button type="button" class="at-btn" data-at="cityshops" aria-pressed="' + (AT.sel && AT.sel.t === 'cityshops' ? 'true' : 'false') + '" title="Shops in this city">Shops</button>' : '') +
       (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="measure" aria-pressed="' + !!AT.measure + '" title="Measure distance">Measure</button>') +
+      (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="pins" aria-pressed="' + !AT.hidePins + '" title="Show or hide the place pins (they still open when tapped)">Pins</button>') +
       '<button type="button" class="at-btn" data-at="layers" aria-expanded="false" title="Layers">Layers</button>' +
       (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="link" aria-pressed="' + AT.linked + '" title="Link this screen to your other devices">' + (AT.linked ? 'Linked' : 'Link screens') + '</button>') +
       '<button type="button" class="at-btn icon" data-at="full" title="Full screen (F)" aria-label="Full screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>' +
@@ -12622,6 +12624,7 @@
     }
     var atEl = document.getElementById('atlas'); if (atEl) atEl.classList.toggle('is-world', !!w.world);
     document.getElementById('at-pins').innerHTML = pinsHtml(w);
+    document.getElementById('at-pins').classList.toggle('is-hidden', !!AT.hidePins);
     document.getElementById('at-svg').innerHTML = overlaySvg(w);
     drawGrid(w);
     crumbsHtml(w);
@@ -13137,6 +13140,7 @@
       case 'measure': AT.measure = AT.measure ? null : { key: AT.key, pts: [] }; AT.placing = null; if (AT.measure) openSel({ t: 'measure' }, true); else { if (AT.sel && AT.sel.t === 'measure') AT.sel = AT.hist.pop() || null; refreshAtlas(); } return;
       case 'measure-clear': AT.measure = { key: AT.key, pts: [] }; return refreshAtlas();
       case 'measure-undo': if (AT.measure) AT.measure.pts.pop(); return refreshAtlas();
+      case 'pins': AT.hidePins = !AT.hidePins; writeLocal('avarenth-pins', AT.hidePins ? 'hide' : 'show'); var pe = document.getElementById('at-pins'); if (pe) pe.classList.toggle('is-hidden', AT.hidePins); document.querySelectorAll('[data-at="pins"]').forEach(function (bt) { bt.setAttribute('aria-pressed', String(!AT.hidePins)); }); return;
       case 'layers': var lp = document.getElementById('at-layers'); lp.hidden = !lp.hidden; el.setAttribute('aria-expanded', String(!lp.hidden)); if (!lp.hidden) layersHtml(); return;
       case 'full': return toggleFull();
       case 'link': AT.linked = !AT.linked; writeLocal('avarenth-linked', AT.linked ? '1' : '0'); el.setAttribute('aria-pressed', String(AT.linked)); el.textContent = AT.linked ? 'Linked' : 'Link screens'; startLink(); toast(AT.linked ? 'Linked: this screen follows your other linked screens, and they follow it' : 'Unlinked'); if (AT.linked) sendLink(true); return;
