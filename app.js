@@ -953,10 +953,10 @@
     return html + '</section>';
   }
 
-  var EMBLEMS = [['circle', 'Disc'], ['ring', 'Ring'], ['shield', 'Shield'], ['hex', 'Hex'], ['diamond', 'Diamond']];
-  function campEmblem(c, name) {
-    var d = EMBLEMS.some(function (e) { return e[0] === c.icon; }) ? c.icon : 'circle', ch = (String(c.name || '?').replace(/^(the|a|an)\s+/i, '').trim().charAt(0) || '?').toUpperCase();
-    return '<span class="emb emb-' + d + '" aria-hidden="true"><b>' + esc(name || ch) + '</b></span>';
+  // The campaign's logo: the first letter of its name in a round badge.
+  function campEmblem(c) {
+    var ch = (String(c.name || '?').trim().charAt(0) || '?').toUpperCase();
+    return '<span class="emb emb-circle" aria-hidden="true"><b>' + esc(ch) + '</b></span>';
   }
   function renderHome() {
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
@@ -1052,7 +1052,6 @@
       '<div><p class="eyebrow">' + (camp ? 'Edit campaign' : 'New campaign') + '</p><h1 class="page-title">' + (camp ? esc(camp.name) : 'Start a campaign') + '</h1></div>' +
       '<div class="field"><label for="cp-name">Campaign name</label><input type="text" id="cp-name" maxlength="80" value="' + esc(c.name) + '" placeholder="e.g. The Dornish Isles"></div>' +
       '<div class="field"><label for="cp-summary">Summary</label><textarea id="cp-summary" style="min-height:90px" placeholder="What this campaign is about">' + esc(c.summary) + '</textarea></div>' +
-      '<div class="field"><span class="lbl">Emblem</span><div class="emb-pick">' + EMBLEMS.map(function (e) { return '<label class="emb-opt"><input type="radio" name="cp-icon" value="' + e[0] + '"' + ((c.icon || 'circle') === e[0] ? ' checked' : '') + '>' + campEmblem({ name: c.name || 'A', icon: e[0] }) + '<span>' + e[1] + '</span></label>'; }).join('') + '</div><p class="note" style="margin:6px 0 0">Shows the first letter of the campaign name.</p></div>' +
       '<div class="field"><label for="cp-pin">Join PIN</label><input type="text" id="cp-pin" maxlength="12" autocomplete="off" value="' + esc(camp ? (pins[camp.id] || '') : '') + '" placeholder="4 to 12 letters or numbers"><span class="hint">Players enter this to join. Leave it empty to add players only by hand.</span></div>' +
       '<div class="field"><label for="cp-level">Starting level</label><input type="number" id="cp-level" min="1" max="20" inputmode="numeric" value="' + num(c.start_level, 1) + '"><p class="note" style="margin:4px 0 0">New characters in this campaign must be built at this level to finish. Raise it later to level everyone up.</p></div>' +
       '<div class="field"><label for="cp-status">Status</label><select id="cp-status"><option value="active"' + (c.status === 'active' ? ' selected' : '') + '>Active</option><option value="finished"' + (c.status === 'finished' ? ' selected' : '') + '>Finished (PIN stops working)</option></select></div>' +
@@ -1068,7 +1067,7 @@
     var pin = document.getElementById('cp-pin').value.trim();
     if (!name) { toast('Name the campaign first.'); return document.getElementById('cp-name').focus(); }
     if (pin && !/^[A-Za-z0-9]{4,12}$/.test(pin)) return toast('Use 4 to 12 letters or numbers for the PIN.');
-    var row = { name: name, summary: document.getElementById('cp-summary').value.trim(), status: document.getElementById('cp-status').value, start_level: Math.max(1, Math.min(20, num(document.getElementById('cp-level').value, 1))), icon: ((document.querySelector('input[name=cp-icon]:checked') || {}).value) || 'circle' };
+    var row = { name: name, summary: document.getElementById('cp-summary').value.trim(), status: document.getElementById('cp-status').value, start_level: Math.max(1, Math.min(20, num(document.getElementById('cp-level').value, 1))) };
     var btn = document.getElementById('cp-save');
     btn.disabled = true;
     var write;
