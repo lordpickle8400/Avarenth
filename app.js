@@ -101,7 +101,7 @@
   function isDM() { return realDM() && !asPlayer; }
   function roleBtnHtml() {
     if (!realDM() || isTable()) return '';
-    return '<button type="button" class="role-btn' + (asPlayer ? ' on' : '') + '" data-act="view-as" aria-pressed="' + asPlayer + '" title="' + (asPlayer ? 'Back to the DM screen' : 'See the player screen') + '">' + (asPlayer ? 'DM' : 'Player') + '</button>';
+    return '<button type="button" class="role-sw' + (asPlayer ? ' on' : '') + '" role="switch" data-act="view-as" aria-checked="' + asPlayer + '" aria-label="Player view" title="' + (asPlayer ? 'Showing the player screen. Tap to go back to DM.' : 'Show the player screen') + '"><span class="rs-lbl">Player</span><span class="rs-track"><span class="rs-knob"></span></span></button>';
   }
   function isMember() { return !!profile && (profile.role === 'dm' || profile.role === 'player'); }
   function dmView() { return isDM() && preview === 'dm'; }

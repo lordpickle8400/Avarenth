@@ -1615,3 +1615,11 @@ body.no-bar .backbar { border-bottom: 1px solid var(--line); }
 
 .role-btn { height: 32px; padding: 0 12px; border: 1px solid var(--accent, #d9a94e); border-radius: 16px; background: transparent; color: var(--accent, #d9a94e); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
 .role-btn.on { background: var(--accent, #d9a94e); color: #17181d; }
+
+.role-sw { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 4px 0 2px; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.rs-lbl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.rs-track { position: relative; width: 38px; height: 22px; border-radius: 11px; background: #3a3b44; transition: background .18s; flex: none; }
+.rs-knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #c9c9d0; transition: transform .18s, background .18s; }
+.role-sw.on .rs-track { background: var(--accent, #d9a94e); }
+.role-sw.on .rs-knob { transform: translateX(16px); background: #17181d; }
+.role-sw.on .rs-lbl { opacity: 1; color: var(--accent, #d9a94e); }
