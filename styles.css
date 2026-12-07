@@ -1592,3 +1592,14 @@ details.acc .field { margin: 8px 0; }
 .emb-opt .emb b { font-size: 22px; }
 .camp-add { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #d9a94e; color: #d9a94e; font-size: 22px; line-height: 1; text-decoration: none; }
 .camp-add:hover, .camp-add:focus-visible { background: rgba(217,169,78,.15); }
+
+/* The globe page: no map search or map tools, a quiet star-field, a glowing planet */
+.atlas.is-globe .at-search, .atlas.is-globe .at-tools .at-btn:not([data-at="full"]) { display: none; }
+.atlas.is-globe .at-top { justify-content: flex-end; }
+.atlas.is-globe .at-crumbs { top: 10px; left: 10px; right: 64px; }
+.atlas.is-globe .at-stage { background:
+  radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 82% 12%, #fff9 50%, transparent 51%), radial-gradient(1.5px 1.5px at 66% 34%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 28% 72%, #fff8 50%, transparent 51%), radial-gradient(1.5px 1.5px at 90% 78%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 8% 88%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 48% 8%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 38% 92%, #fff6 50%, transparent 51%), radial-gradient(1.5px 1.5px at 94% 44%, #fff6 50%, transparent 51%),
+  radial-gradient(ellipse at 50% 50%, #16202e 0%, #0a0c12 75%); }
+.atlas.is-globe .at-globe { filter: drop-shadow(0 0 26px rgba(110, 170, 255, .35)); }
+.atlas.is-globe .at-tools { display: none; }
+.atlas.is-globe .at-crumbs { right: 10px; }
