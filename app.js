@@ -96,6 +96,7 @@
   function readLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function writeLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function uid() { return session && session.user ? session.user.id : null; }
+  var EMBED = /[?&]embed=1/.test(location.search); if (EMBED) document.body.classList.add('embed');
   var asPlayer = false; try { asPlayer = sessionStorage.getItem('av-as-player') === '1'; } catch (e) {}
   function realDM() { return !!profile && profile.role === 'dm'; }
   function isDM() { return realDM() && !asPlayer; }
@@ -440,7 +441,7 @@
   window.addEventListener('hashchange', function () { if (BACKING) { BACKING = false; NAVN = Math.max(0, NAVN - 1); } else NAVN++; });
   function goBack() { if (NAVN > 0) { BACKING = true; history.back(); } else go('#/wiki'); }
   function backbarSync(r) {
-    var on = !!(session && profile && isMember() && !isTable() && BACK_ROUTES[r.name] && !INTRO);
+    var on = !!(session && profile && isMember() && !isTable() && BACK_ROUTES[r.name] && !INTRO && !EMBED);
     var bar = document.getElementById('backbar');
     if (on && !bar) {
       bar = document.createElement('div'); bar.id = 'backbar'; bar.className = 'backbar';
@@ -11613,10 +11614,7 @@
         if (location.hash !== '#/wiki') location.hash = '#/wiki';
         loadAll().then(function () { render(); }, function () { render(); });
         break;
-      case 'sheet-fab':
-        if (parseRoute().name === 'c') { var ca = activeCamp(); go(SHEET_RET && SHEET_RET.indexOf('#/c/') !== 0 ? SHEET_RET : (ca ? '#/campaign/' + encodeURIComponent(ca.slug) : '#/wiki')); }
-        else { SHEET_RET = location.hash || '#/wiki'; go(sheetTarget()); }
-        break;
+      case 'sheet-fab': if (SHEET_OPEN) sheetClose(); else sheetOpen(); break;
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
@@ -13973,7 +13971,7 @@
     if (v !== 'on' && v !== 'off') v = readLocal('av-helper');
     return v === 'off' ? 'off' : 'on';
   }
-  function helperOn() { return !!(session && profile && isMember() && !isTable() && !INTRO && helperPref() === 'on'); }
+  function helperOn() { return !!(!EMBED && session && profile && isMember() && !isTable() && !INTRO && helperPref() === 'on'); }
   function setHelperPref(v) {
     writeLocal('av-helper', v);
     if (profile) {
@@ -14205,8 +14203,8 @@
       var q = document.getElementById('hp-q'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus();
     }
   }
-  /* The character-sheet button: a round page icon above the helper. On a sheet it turns into an X that closes it. */
-  var SHEET_RET = '';
+  /* The character-sheet button: a round page icon above the helper. It opens the sheet as an overlay on whatever page you're on, and turns into an X that closes it. */
+  var SHEET_OPEN = false;
   var FAB_PAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>';
   var FAB_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   function sheetTarget() {
@@ -14215,18 +14213,33 @@
     var last = readLocal('av-last-char'), pick = mine.filter(function (c) { return c.id === last; })[0];
     return pick ? '#/c/' + encodeURIComponent(pick.id) : '#/characters';
   }
+  function sheetOpen() {
+    var ov = document.getElementById('sheet-ov');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'sheet-ov'; ov.className = 'sheet-ov';
+      ov.innerHTML = '<div class="so-panel"><iframe class="so-frame" title="Character sheet"></iframe></div>';
+      ov.addEventListener('click', function (e) { if (e.target === ov) sheetClose(); });
+      document.body.appendChild(ov);
+    }
+    ov.querySelector('iframe').src = location.pathname + '?embed=1' + sheetTarget();
+    ov.hidden = false; SHEET_OPEN = true; sheetSync();
+  }
+  function sheetClose() {
+    var ov = document.getElementById('sheet-ov'); if (!ov) return;
+    ov.hidden = true; ov.querySelector('iframe').src = 'about:blank'; SHEET_OPEN = false; sheetSync();
+    var y = window.scrollY;
+    loadCharacters().then(function () { render(); window.scrollTo(0, y); }, function () {});
+  }
   function sheetSync() {
-    var show = !!(session && profile && isMember() && !isDM() && !isTable() && !INTRO), el = document.getElementById('sheet-fab');
-    if (!show) { if (el) el.hidden = true; return; }
+    var show = !!(!EMBED && session && profile && isMember() && !isDM() && !isTable() && !INTRO && parseRoute().name !== 'c'), el = document.getElementById('sheet-fab');
+    if (!show) { if (SHEET_OPEN) { var o = document.getElementById('sheet-ov'); if (o) o.hidden = true; SHEET_OPEN = false; } if (el) el.hidden = true; return; }
     if (!el) {
       el = document.createElement('button'); el.type = 'button'; el.id = 'sheet-fab'; el.className = 'sheet-fab'; el.setAttribute('data-act', 'sheet-fab');
       document.body.appendChild(el);
     }
-    var r = parseRoute(), onSheet = r.name === 'c';
-    if (onSheet) writeLocal('av-last-char', r.arg);
-    el.hidden = false; el.classList.toggle('up', helperOn()); el.classList.toggle('open', onSheet);
-    el.setAttribute('aria-label', onSheet ? 'Close character sheet' : 'Open character sheet');
-    el.innerHTML = onSheet ? FAB_X : FAB_PAGE;
+    el.hidden = false; el.classList.toggle('up', helperOn()); el.classList.toggle('open', SHEET_OPEN);
+    el.setAttribute('aria-label', SHEET_OPEN ? 'Close character sheet' : 'Open character sheet');
+    el.innerHTML = SHEET_OPEN ? FAB_X : FAB_PAGE;
   }
   function helperSync() {
     sheetSync();
@@ -14241,6 +14254,7 @@
   var INTRO = null;
   function introWanted() {
     var h = location.hash;
+    if (EMBED) return false;
     if (!(h === '' || h === '#' || h === '#/' || h === '#/wiki')) return false;
     try { if (sessionStorage.getItem('av-intro')) return false; } catch (e) {}
     return true;

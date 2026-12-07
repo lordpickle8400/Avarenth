@@ -1,7 +1,7 @@
 // Keeps the app shell available so Meridian installs and opens like an app.
 // Network first, so updates show up right away; the cache is only a fallback.
 // Supabase data is never cached here.
-const CACHE = 'avarenth-v349';
+const CACHE = 'avarenth-v350';
 const SHELL = [
   './',
   './index.html',
