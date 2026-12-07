@@ -967,7 +967,7 @@
     var world = all.filter(function (a) { return !a.campaign_id; });
     // Campaigns come first: a round emblem with the campaign's name under it.
     var camps = myCampaigns().slice().sort(function (a, b) { return (a.status === 'finished') - (b.status === 'finished'); });
-    html += '<section class="block camps-row"><h2 class="sec-title">Campaigns' + (!isDM() ? '<small><a class="btn small quiet" href="#/join">Join a campaign</a></small>' : '') + '</h2>';
+    html += '<section class="block camps-row"><h2 class="sec-title">Campaigns<small><a class="camp-add" href="' + (isDM() ? '#/campaign-edit' : '#/join') + '" aria-label="' + (isDM() ? 'New campaign' : 'Join a campaign') + '" title="' + (isDM() ? 'New campaign' : 'Join a campaign') + '">+</a></small></h2>';
     if (camps.length) {
       html += '<div class="camps">' + camps.map(function (c) {
         return '<button type="button" class="camp-btn" data-act="open-camp" data-id="' + esc(c.id) + '"' + (c.status === 'finished' ? ' data-done="1"' : '') + '>' + campEmblem(c) + '<span class="camp-name">' + esc(c.name) + '</span></button>';
@@ -977,7 +977,7 @@
     }
     html += '</section>';
     if (dmView()) {
-      html += '<div class="actions"><button type="button" class="btn primary" data-act="new-article" data-campaign="">+ World article</button><a class="btn" href="#/campaign-edit">+ New campaign</a><a class="btn" href="#/customize">Customize</a></div>';
+      html += '<div class="actions"><button type="button" class="btn primary" data-act="new-article" data-campaign="">+ World article</button><a class="btn" href="#/customize">Customize</a></div>';
     }
     html += '<label class="search"><span class="sr">Search world lore</span>' + SEARCH_ICON +
       '<input id="home-search" type="search" placeholder="Search world lore…" value="' + esc(ui.homeQuery) + '" autocomplete="off"></label>';
@@ -986,11 +986,6 @@
       html += '<section class="block"><h2 class="sec-title">Search results<small>' + hits.length + '</small></h2>' +
         (hits.length ? '<div class="list">' + hits.map(function (a) { return articleRow(a, false); }).join('') + '</div>' : '<div class="empty">No world lore matches that search.</div>') + '</section>';
     } else {
-      var wmaps = mapsFor(null);
-      if (wmaps.length || dmView()) {
-        html += '<section class="block"><h2 class="sec-title">World maps' + (dmView() ? '<small><button type="button" class="btn small quiet" data-act="new-map" data-campaign="">+ Add map</button></small>' : '') + '</h2>' +
-          (wmaps.length ? mapList(wmaps) : '<div class="empty">No world maps yet.</div>') + '</section>';
-      }
       html += articleBrowser(world, 'world', dmView() ? 'No world lore yet. Tap “World article” to add some.' : 'Nothing has been revealed yet.');
     }
     html += '</div>';

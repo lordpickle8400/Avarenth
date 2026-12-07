@@ -1590,3 +1590,5 @@ details.acc .field { margin: 8px 0; }
 .emb-opt:has(input:checked) { border-color: #d9a94e; background: rgba(217,169,78,.1); }
 .emb-opt .emb { width: 48px; height: 48px; }
 .emb-opt .emb b { font-size: 22px; }
+.camp-add { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #d9a94e; color: #d9a94e; font-size: 22px; line-height: 1; text-decoration: none; }
+.camp-add:hover, .camp-add:focus-visible { background: rgba(217,169,78,.15); }
