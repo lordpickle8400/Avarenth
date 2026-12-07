@@ -1612,3 +1612,6 @@ body.no-bar .bar .tabs, body.no-bar .bar-right { display: none; }
 body.no-bar .backbar { border-bottom: 1px solid var(--line); }
 
 .intro-tag { margin: 8px 0 0; letter-spacing: .12em; font-size: 14px; opacity: .8; font-style: italic; }
+
+.role-btn { height: 32px; padding: 0 12px; border: 1px solid var(--accent, #d9a94e); border-radius: 16px; background: transparent; color: var(--accent, #d9a94e); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.role-btn.on { background: var(--accent, #d9a94e); color: #17181d; }

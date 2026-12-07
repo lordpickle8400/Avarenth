@@ -96,7 +96,13 @@
   function readLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function writeLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function uid() { return session && session.user ? session.user.id : null; }
-  function isDM() { return !!profile && profile.role === 'dm'; }
+  var asPlayer = false; try { asPlayer = sessionStorage.getItem('av-as-player') === '1'; } catch (e) {}
+  function realDM() { return !!profile && profile.role === 'dm'; }
+  function isDM() { return realDM() && !asPlayer; }
+  function roleBtnHtml() {
+    if (!realDM() || isTable()) return '';
+    return '<button type="button" class="role-btn' + (asPlayer ? ' on' : '') + '" data-act="view-as" aria-pressed="' + asPlayer + '" title="' + (asPlayer ? 'Back to the DM screen' : 'See the player screen') + '">' + (asPlayer ? 'DM' : 'Player') + '</button>';
+  }
   function isMember() { return !!profile && (profile.role === 'dm' || profile.role === 'player'); }
   function dmView() { return isDM() && preview === 'dm'; }
   function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
@@ -133,7 +139,7 @@
   function campaignBySlug(slug) { for (var i = 0; i < campaigns.length; i++) if (campaigns[i].slug === slug) return campaigns[i]; return null; }
   // Campaigns this person may file things under: all for the DM, only joined ones for players.
   function myCampaigns() {
-    if (isDM()) return campaigns;
+    if (realDM()) return campaigns;
     return campaigns.filter(function (c) { return memberships.some(function (m) { return m.campaign_id === c.id && m.user_id === uid(); }); });
   }
   function campaignOptions(selected, allowNone, noneLabel) {
@@ -455,7 +461,7 @@
     return 'campaign';
   }
   function worldChrome(r) {
-    $barRight.innerHTML = '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
+    $barRight.innerHTML = roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
     var cur = r.name === 'map' ? 'globe' : r.name === 'a' || r.name === 'customize' || r.name === 'join' || r.name === 'campaign-edit' ? 'wiki' : r.name === 'spell-new' || r.name === 'spell-edit' ? 'spells' : r.name === 'monsters' ? 'homebrew' : r.name;
     $tabs.innerHTML = WORLD_TABS.map(function (t) { return '<a href="' + t[2] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
     $tabs.hidden = false;
@@ -469,7 +475,7 @@
     var brand = document.querySelector('.brand'); if (brand) brand.setAttribute('href', '#/wiki');
     if (session && isMember() && headerLevel(r) === 'world') { worldChrome(r); return; }
     if (session && isMember() && !isDM()) {
-      $barRight.innerHTML = barClockHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
+      $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
       var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return '#/' + k; });
       $tabs.hidden = false;
@@ -480,7 +486,7 @@
       $tabs.hidden = true;
       return;
     }
-    $barRight.innerHTML = barClockHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
+    $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
     var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
     var camp = activeCamp(), cs = camp ? '/' + encodeURIComponent(camp.slug) : '';
     $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
@@ -852,7 +858,7 @@
 
   function renderAccount() {
     $view.innerHTML = '<div class="page narrow"><div><p class="eyebrow">Account</p><h1 class="page-title">' + esc(profile.display_name || 'Your account') + '</h1>' +
-      '<p class="note" style="margin:6px 0 0">' + esc(session.user.email || '') + ' · ' + (isDM() ? 'Dungeon Master' : 'Player') + '</p></div>' +
+      '<p class="note" style="margin:6px 0 0">' + esc(session.user.email || '') + ' · ' + (realDM() ? 'Dungeon Master' : 'Player') + '</p></div>' +
       '<form class="form" id="account-form" novalidate><div class="field"><label for="acc-name">Display name</label><input type="text" id="acc-name" value="' + esc(profile.display_name) + '" maxlength="60"></div>' +
       '<div class="actions"><button type="submit" class="btn primary">Save name</button><button type="button" class="btn" data-act="signout">Sign out</button></div></form>' +
       '<section class="group-box" style="margin-top:20px"><h2>Helper</h2><p class="note" style="margin-top:0">The round search button in the corner. It looks up spells, rules, items and lore without leaving the page you are on.</p><div class="actions"><button type="button" class="btn' + (helperPref() === 'on' ? ' primary' : '') + '" data-act="helper-toggle" aria-pressed="' + (helperPref() === 'on') + '">' + (helperPref() === 'on' ? 'Helper is on. Tap to turn it off' : 'Helper is off. Tap to turn it on') + '</button></div></section>' +
@@ -11599,6 +11605,13 @@
       case 'newchar': ui.newChar = true; renderCharacters(); var f = document.getElementById('nc-name'); if (f) f.focus(); break;
       case 'newchar-cancel': ui.newChar = false; renderCharacters(); break;
       case 'helper-save': helperSaveFromForm(); break;
+      case 'view-as':
+        asPlayer = !asPlayer; try { sessionStorage.setItem('av-as-player', asPlayer ? '1' : '0'); } catch (e) {}
+        HELP.idx = null; HELP.built = -1; AT.key = null; AT.sel = null;
+        toast(asPlayer ? 'Player screen. Tap DM to switch back.' : 'Back on the DM screen.');
+        if (location.hash !== '#/wiki') location.hash = '#/wiki';
+        loadAll().then(function () { render(); }, function () { render(); });
+        break;
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
