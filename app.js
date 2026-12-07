@@ -821,6 +821,7 @@
       '<form class="form" id="account-form" novalidate><div class="field"><label for="acc-name">Display name</label><input type="text" id="acc-name" value="' + esc(profile.display_name) + '" maxlength="60"></div>' +
       '<div class="actions"><button type="submit" class="btn primary">Save name</button><button type="button" class="btn" data-act="signout">Sign out</button></div></form>' +
       '<section class="group-box" style="margin-top:20px"><h2>Helper</h2><p class="note" style="margin-top:0">The round search button in the corner. It looks up spells, rules, items and lore without leaving the page you are on.</p><div class="actions"><button type="button" class="btn' + (helperPref() === 'on' ? ' primary' : '') + '" data-act="helper-toggle" aria-pressed="' + (helperPref() === 'on') + '">' + (helperPref() === 'on' ? 'Helper is on. Tap to turn it off' : 'Helper is off. Tap to turn it on') + '</button></div></section>' +
+      (helperPref() === 'on' ? helperVoiceHtml() : '') +
       (isDM() ? '<section class="group-box" style="margin-top:20px"><h2>Backup</h2><p class="note" style="margin-top:0">Downloads everything: the wiki, maps and pins, campaigns, characters, shops, crimes, quests, homebrew, the lot, as one file. Keep it somewhere safe. If anything is ever lost, that file puts it all back.</p>' +
         '<div class="actions"><button type="button" class="btn primary" data-act="backup">Download a backup</button></div>' + (ui.lastBackup ? '<p class="note">Last one: ' + esc(ui.lastBackup) + '</p>' : '') + '</section>' : '') + '</div>';
   }
@@ -11564,6 +11565,7 @@
       case 'reload-members': loadMembers().then(renderMembers).catch(function (err) { fail(err); }); break;
       case 'newchar': ui.newChar = true; renderCharacters(); var f = document.getElementById('nc-name'); if (f) f.focus(); break;
       case 'newchar-cancel': ui.newChar = false; renderCharacters(); break;
+      case 'helper-save': helperSaveFromForm(); break;
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
@@ -13932,6 +13934,88 @@
     helperSync();
   }
   function arr(x) { return Array.isArray(x) ? x.join(', ') : String(x || ''); }
+
+  /* Helper voices: flavor lines around the results. The search itself is always exact. */
+  var HV = {
+    plain: { name: 'Plain',
+      greet: ['What do you need to look up?', 'Search spells, rules, items and lore.', 'Ask away.', 'Looking for something?'],
+      found: ['{n} matches.', 'Here is what I found.', 'Found {n}.', 'These look right.'],
+      none: ['Nothing for “{q}”. Try another word.', 'No match for “{q}”.', 'I could not find “{q}”. Try fewer words.', 'Nothing yet for “{q}”.'],
+      open: ['Here you go.', 'All yours.', 'There it is.', 'Take a look.'],
+      load: ['Opening the books…', 'One moment…', 'Looking…'] },
+    goblin: { name: 'Goblin',
+      greet: ['Ooh, a visitor! What shiny thing you want?', 'Got facts. Lots of facts. Stole most of them.', 'Hee hee! Ask me anything. Anything!', 'You want a spell? I know where they keep the spells.', 'Quick, quick, before the big folk notice.', 'I have been reading. Mostly the pictures.', 'Pockets full of rules! Go on, ask.', 'Fresh from the hoard. What are you hunting?', 'Shh. I do my best digging for friends.', 'Hello hello hello! Spell? Sword? Gossip?'],
+      found: ['Ooh, {n} shinies!', 'Found {n}! Mine now. I mean yours.', '{n} things! I counted twice, once wrong.', 'Look at all these! {n} of them!', 'Got {n}. Do not tell the others.', 'Snatched {n} from the pile. You are welcome.', '{n} finds! Finders keepers, but you can borrow.', 'Heehee, {n} matches. I am very good at this.', 'Dug up {n}. Dirty, but good.', 'There! {n}! Give me a biscuit.'],
+      none: ['“{q}”? Nope. Nothing. Checked my pockets twice.', 'No “{q}” here. Maybe the kobolds took it.', 'Not a thing for “{q}”. Try a different word, shorter maybe?', 'I ate that page. Sorry. Try “{q}” another way?', '“{q}” … never heard of it, and I hear everything.', 'Empty! Even looked under the rug.', 'No “{q}”. Spelling is hard. For you or me, unclear.', 'Nothing! That is not my fault. Probably.'],
+      open: ['Mine— I mean, here you go!', 'Ooh, this one is good. Read it quick!', 'Careful, it is heavy with words.', 'There. Do not tell the DM I showed you.', 'Snatched it fresh for you.', 'Shiny! Take it.', 'Read slow, it bites a little.', 'Here! I only chewed the corner.'],
+      load: ['Digging through the pile…', 'Rummaging…', 'Hold on, something is stuck in my pocket…', 'Sniff sniff…'] },
+    kobold: { name: 'Kobold',
+      greet: ['H-hello! It is safe. Mostly safe. What do you need?', 'I checked for traps. Twice. Ask away!', 'Please do not step on the third floor tile. Anyway, hi!', 'Oh! A customer! I mean a friend. What do you need?', 'I made notes. So many notes. Ask me anything.', 'This corridor is trap-free. Probably. Hello!', 'I read the whole book. Well, the scary parts first.', 'My dragon says I am very helpful. What is it?', 'Ready! I am always ready! Please ask quietly.', 'Do not worry, the crossbow is not loaded. Search?'],
+      found: ['Found {n}! None are trapped. I think.', '{n} results! I tested one. It was fine.', 'Here, {n} of them. Please do not tell my dragon I left my post.', '{n} matches. I tripped on three of them.', 'I got {n}! Is that good? It feels good!', 'Look, {n}! Lots of fine print, I checked.', '{n} things. They are all very important and also a little bit sticky.', 'Found {n}. I ran the whole way.', '{n}! I even dusted them for you.', 'Okay okay, {n}. Do not shout.'],
+      none: ['There is no “{q}”. I looked in every hole. Every one!', 'Nothing for “{q}”! Please do not be mad.', '“{q}” … not here. Is it in a trap?', 'I could not find “{q}”. Maybe it was eaten.', 'No “{q}”. I am so sorry. Try different words?', 'Empty! I swear I did not hide it.', '“{q}” does not exist. Or I am bad at looking. Probably the second one.', 'Nothing! Please try again and be gentle.'],
+      open: ['Here! I checked it for traps!', 'Careful, the corner is a bit sharp.', 'Please read this quickly, my dragon is coming.', 'Here you go! It is only mildly cursed.', 'This one is very good. I hid it from the goblins.', 'There! No spikes, I promise.', 'I polished it. Tiny bit. Do not look at the smudge.', 'Open! Do not breathe on it.'],
+      load: ['Checking for traps…', 'Tiptoeing…', 'Peeking around the corner…', 'Please wait, very small legs…'] },
+    gnome: { name: 'Gnome',
+      greet: ['Oh splendid, a question! Let me wind up the gears.', 'Ask away! I have 14 indexes and a spring-loaded satchel.', 'Hello, hello! What are we investigating?', 'Fascinating timing. I was just calibrating. What is it?', 'Spell, item or rule? I have a tool for each. Possibly two.', 'Careful, I might talk for a while. Ask anyway!', 'Everything in here is catalogued. Mostly correctly.', 'I made this helper out of spare brass. What do you need?', 'Right, I am listening. Sort of. I am also tinkering.', 'A new inquiry! Oh, I love a good inquiry!'],
+      found: ['{n} entries! Cross-referenced, mostly.', 'Aha! {n} hits, and one of them hums.', 'Found {n}. The gears are happy.', '{n} results, freshly sprocketed.', 'Eureka times {n}!', '{n} matches. I would explain the filing system but you would be here all day.', 'My calculations say {n}. Probably.', 'Ooh, {n}! The little bell on my index rang {n} times.', 'Here are {n}. Please do not shake them.', '{n} finds and not a single leftover screw.'],
+      none: ['Hm. “{q}”. My brass says nothing. Try different words?', 'No “{q}” in the cabinets. Maybe it is hiding behind another.', '“{q}” is not indexed. Yet! I will add it to my list.', 'Nothing for “{q}”. Fascinating! Disappointing, but fascinating.', 'Zero. The dial went all the way around. Try again?', '“{q}”? A gap in the catalogue. Could be a spelling issue.', 'The gears spun but turned up nothing for “{q}”.', 'No luck on “{q}”. Hold on, let me oil something.'],
+      open: ['Handle with care. And a magnifier.', 'Here it is! Look, look, the details!', 'Take your time. I will be over here tinkering.', 'I labelled it myself. Neatly, even.', 'A good one. I may have annotated the margins.', 'There! The footnotes are the best part.', 'Hot off the press. Slightly warm.', 'Now that is a well-built entry.'],
+      load: ['Winding up the gears…', 'Consulting the index…', 'Cogs are turning…', 'One moment, recalibrating…'] },
+    dwarf: { name: 'Dwarf',
+      greet: ['Aye. What do you need?', 'Speak up. The archive does not read itself.', 'I keep the records. Ask.', 'Stone, steel or spell. Name it.', 'Well? The ledgers are open.', 'Every page here is accounted for. What do you want?', 'You look like you need a rule. Out with it.', 'Records are in order. Ask your question.', 'Make it quick and I will make it accurate.', 'A good question is half the answer. Go on.'],
+      found: ['{n} entries. All in order.', 'Aye, {n} on the books.', '{n} records. Check my sums if you doubt me.', 'Found {n}. Read the small print.', '{n} matches. Nothing wasted.', 'There. {n} of them, filed properly.', '{n} entries, and I did not even sweat.', 'Pulled {n} from the vault.', '{n}. Solid work, if I say so.', '{n} on the shelf. Dusty, but sound.'],
+      none: ['Nothing for “{q}”. Check your spelling, lad.', 'Not in the ledgers: “{q}”.', 'No “{q}” on any shelf. Try another word.', '“{q}”? Never recorded. Try fewer words.', 'Hmph. No “{q}”. Better luck with a plainer word.', 'Empty. Not even a footnote for “{q}”.', 'No such entry as “{q}”. I checked it twice, and I do not check twice.', 'The records are silent on “{q}”.'],
+      open: ['Read it properly, now.', 'Here. Well made, that one.', 'Mind the footnotes. They matter.', 'Aye, that is the one.', 'Do not skim it. I will know.', 'Straight from the vault.', 'There it is, black on white.', 'Good entry. Treat it kindly.'],
+      load: ['Checking the ledgers…', 'Fetching from the vault…', 'Dusting off the shelf…', 'Hold on. Counting.'] }
+  };
+  function helperVoiceId() {
+    var v = profile && profile.prefs && profile.prefs.helperVoice;
+    if (!v) v = readLocal('av-helper-voice');
+    return HV[v] ? v : 'plain';
+  }
+  function helperMine() {
+    var m = profile && profile.prefs && profile.prefs.helperLines;
+    if (!m) { try { m = JSON.parse(readLocal('av-helper-lines') || 'null'); } catch (e) { m = null; } }
+    return m && typeof m === 'object' ? m : {};
+  }
+  var HV_LAST = {};
+  function helperSay(cat, vars) {
+    var base = (HV[helperVoiceId()] || HV.plain)[cat] || [], pool = base.concat(((helperMine()[cat]) || []).filter(Boolean));
+    if (!pool.length) return '';
+    var recent = HV_LAST[cat] || (HV_LAST[cat] = []), pick, tries = 0;
+    do { pick = pool[Math.floor(Math.random() * pool.length)]; tries++; } while (recent.indexOf(pick) >= 0 && tries < 12 && pool.length > recent.length);
+    recent.push(pick); if (recent.length > Math.min(4, pool.length - 1)) recent.shift();
+    vars = vars || {};
+    return pick.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : ''; });
+  }
+  // Keep the same line while someone is typing, so it doesn't flicker on every key.
+  function helperKeep(cat, v) {
+    var K = HELP.keep = HELP.keep || {};
+    if (cat === 'found') { delete K.none; if (!K.found || K.found.n !== v) K.found = { n: v, t: v === 1 ? ['Just the one.', 'Found one.', 'One match.'][Math.floor(Math.random() * 3)] : helperSay('found', { n: v }) }; return K.found.t; }
+    delete K.found; if (!K.none) K.none = { t: helperSay('none', { q: '\u0001' }) };
+    return K.none.t.replace('\u0001', v);
+  }
+  function saveHelperVoice(voice, lines) {
+    writeLocal('av-helper-voice', voice); writeLocal('av-helper-lines', JSON.stringify(lines));
+    if (profile) {
+      var prefs = Object.assign({}, profile.prefs || {}); prefs.helperVoice = voice; prefs.helperLines = lines; profile.prefs = prefs;
+      sb.from('profiles').update({ prefs: prefs }).eq('id', uid()).then(function (r) { if (r.error) fail(r.error, 'Could not save that. It is kept on this device for now.'); });
+    }
+  }
+  function helperVoiceHtml() {
+    var cur = helperVoiceId(), mine = helperMine();
+    function ta(id, label, hint, key) { return '<div class="field"><label for="' + id + '">' + label + '</label><textarea id="' + id + '" style="min-height:70px" placeholder="' + esc(hint) + '">' + esc((mine[key] || []).join('\n')) + '</textarea></div>'; }
+    return '<section class="group-box" style="margin-top:20px"><h2>Helper voice</h2><p class="note" style="margin-top:0">Pick who answers, and add your own lines. Yours get mixed in with the voice’s own, so it never repeats itself for long. One line per row.</p>' +
+      '<div class="field"><label for="hv-voice">Voice</label><select id="hv-voice">' + Object.keys(HV).map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(HV[k].name) + '</option>'; }).join('') + '</select></div>' +
+      ta('hv-greet', 'Your greetings', 'Something it says when you open it', 'greet') + ta('hv-found', 'Your “found it” lines', 'Use {n} for how many it found', 'found') + ta('hv-none', 'Your “can’t find it” lines', 'Use {q} for what you typed', 'none') +
+      '<div class="actions"><button type="button" class="btn primary" data-act="helper-save">Save the voice</button></div></section>';
+  }
+  function helperSaveFromForm() {
+    function lines(id) { var el = document.getElementById(id); return el ? el.value.split('\n').map(function (x) { return x.trim().slice(0, 140); }).filter(Boolean).slice(0, 12) : []; }
+    var v = (document.getElementById('hv-voice') || {}).value;
+    saveHelperVoice(HV[v] ? v : 'plain', { greet: lines('hv-greet'), found: lines('hv-found'), none: lines('hv-none') });
+    toast('Saved');
+  }
   function helperBuild() {
     var out = [];
     (spells || []).forEach(function (sp) {
@@ -13993,7 +14077,7 @@
       var a = articleBySlug(r.slug);
       body = (a && a.summary ? '<p>' + inline(a.summary) + '</p>' : '<p class="note">No summary yet.</p>') + '<div class="actions"><button type="button" class="btn small" data-hp="page" data-slug="' + esc(r.slug) + '">Open the page</button></div>';
     }
-    return '<button type="button" class="btn small quiet" data-hp="back">← Results</button>' + head + body;
+    return '<button type="button" class="btn small quiet" data-hp="back">← Results</button>' + head + '<p class="hp-say">' + esc(helperSay('open')) + '</p>' + body;
   }
   function helperShow() {
     var box = document.getElementById('hp-body'); if (!box) return;
@@ -14002,11 +14086,11 @@
   }
   function helperResults() {
     var box = document.getElementById('hp-body'); if (!box || HELP.sel) return;
-    if (!HELP.idx) { box.innerHTML = '<p class="note">Opening the books…</p>'; return; }
+    if (!HELP.idx) { box.innerHTML = '<p class="note">' + esc(helperSay('load')) + '</p>'; return; }
     var q = HELP.q.trim();
-    if (!q) { box.innerHTML = '<p class="note hp-hint">Look up a spell, feat, background, species, class feature, item or a page of the wiki. Try “fireball”, “wizard cantrips” or “longsword”.</p>'; return; }
+    if (!q) { HELP.greet = HELP.greet || helperSay('greet'); box.innerHTML = '<p class="hp-say">' + esc(HELP.greet) + '</p><p class="note hp-hint">Look up a spell, feat, background, species, class feature, item or a page of the wiki. Try “fireball”, “wizard cantrips” or “longsword”.</p>'; return; }
     var r = helperSearch(q);
-    box.innerHTML = r.length ? '<div class="list">' + r.map(function (o, i) { return '<button type="button" class="row hp-row" data-hp="pick" data-i="' + HELP.idx.indexOf(o) + '"><span class="row-main"><b>' + esc(o.t) + '</b><span>' + esc(o.k + ' · ' + o.s) + '</span></span></button>'; }).join('') + '</div>' : '<p class="note">Nothing found for “' + esc(q) + '”.</p>';
+    box.innerHTML = r.length ? '<p class="hp-say">' + esc(helperKeep('found', r.length)) + '</p><div class="list">' + r.map(function (o, i) { return '<button type="button" class="row hp-row" data-hp="pick" data-i="' + HELP.idx.indexOf(o) + '"><span class="row-main"><b>' + esc(o.t) + '</b><span>' + esc(o.k + ' · ' + o.s) + '</span></span></button>'; }).join('') + '</div>' : '<p class="hp-say">' + esc(helperKeep('none', q)) + '</p>';
   }
   function helperMount() {
     if (HELP.mounted) return;
@@ -14028,7 +14112,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && HELP.open) helperToggle(false); });
   }
   function helperToggle(open) {
-    HELP.open = !!open;
+    HELP.open = !!open; if (open) { HELP.greet = null; HELP.keep = {}; }
     var sh = document.getElementById('hp-sheet'), b = document.getElementById('hp-btn'); if (!sh) return;
     sh.hidden = !HELP.open; b.setAttribute('aria-expanded', String(HELP.open));
     if (HELP.open) {

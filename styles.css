@@ -1560,3 +1560,4 @@ details.acc .field { margin: 8px 0; }
 .hp-h { margin: 10px 0 0; font-family: 'Cinzel', serif; color: #d9a94e; }
 .hp-sub { margin: 2px 0 10px; opacity: .7; font-size: 13px; }
 .hp-hint { margin: 6px 0; }
+.hp-say { margin: 2px 0 10px; font-style: italic; opacity: .9; }
