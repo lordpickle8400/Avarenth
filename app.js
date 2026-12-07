@@ -347,10 +347,10 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['wiki', 'World'], ['map', 'Map'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
-  var TAB_DEFAULT = { dm: ['map', 'wiki', 'party', 'screen', 'shops'], player: ['map', 'characters', 'rules', 'spells', 'quests'] };
+  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'characters', 'rules', 'spells'] };
   function tabRole() { return isDM() ? 'dm' : 'player'; }
   function tabPins() {
     var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; });
@@ -434,7 +434,7 @@
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-      var psec = ({ '': 'map', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
+      var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return '#/' + k; });
       $tabs.hidden = false;
       return;
@@ -527,6 +527,8 @@
     if (!TABLE) startTable();
     if (r.name !== 'map' && r.name !== '' && r.name !== 'a') document.body.classList.remove('atlas-mode');
     switch (r.name) {
+      case 'wiki': return renderHome();
+      case 'campaign': return renderCampaign(r.arg);
       case 'quests': return renderQuests();
       case 'calendar': return renderCalendar(r.arg);
       case 'weather': return renderWeather(r.arg);
@@ -543,7 +545,8 @@
       case 'account': return renderAccount();
       case 'support': return renderSupport();
       case 'a': if (articleBySlug(r.arg)) { AT.sel = { t: 'article', slug: r.arg }; } location.replace('#/map'); return;
-      default: document.body.classList.add('atlas-mode'); return renderAtlas('');
+      case 'map': case '': document.body.classList.add('atlas-mode'); return renderAtlas(r.arg);
+      default: return renderHome();
     }
   }
 
@@ -971,7 +974,7 @@
       if (camps.length) {
         html += '<div class="cats">';
         camps.forEach(function (c) {
-          html += '<a class="cat" href="#/campaign/' + encodeURIComponent(c.slug) + '" style="text-decoration:none;color:inherit"><b>' + esc(c.name) + '</b><span>' + (c.status === 'finished' ? 'Finished' : 'Open campaign') + '</span></a>';
+          html += '<button type="button" class="cat" data-act="open-camp" data-id="' + esc(c.id) + '" style="color:inherit"><b>' + esc(c.name) + '</b><span>' + (c.status === 'finished' ? 'Finished' : isDM() ? 'Open the map' : 'Open your character') + '</span></button>';
         });
         html += '</div>';
       } else {
@@ -11559,6 +11562,14 @@
       case 'reload-members': loadMembers().then(renderMembers).catch(function (err) { fail(err); }); break;
       case 'newchar': ui.newChar = true; renderCharacters(); var f = document.getElementById('nc-name'); if (f) f.focus(); break;
       case 'newchar-cancel': ui.newChar = false; renderCharacters(); break;
+      case 'open-camp':
+        var ocamp = campaignById(el.getAttribute('data-id'));
+        if (!ocamp) break;
+        writeLocal('avarenth-camp', ocamp.id); AT.key = null; AT.sel = null;
+        if (isDM()) { go('#/map'); break; }
+        var mine = characters.filter(function (c) { return c.campaign_id === ocamp.id && c.owner_id === uid(); });
+        go(mine.length === 1 ? '#/c/' + encodeURIComponent(mine[0].id) : '#/campaign/' + encodeURIComponent(ocamp.slug));
+        break;
       case 'blueprint-on': ui.blueprint = parseRoute().arg; ui.sheetTab = 'Features'; render(); break;
       case 'blueprint-off': ui.blueprint = null; render(); break;
       case 'sheet-edit': ui.sheetEdit = !ui.sheetEdit; ui.pendingDelete = null; render(); break;
@@ -12431,7 +12442,11 @@
     if (CITIES) return Promise.resolve(CITIES);
     return fetch('cities/index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) { CITIES = d || {}; return CITIES; }).catch(function () { CITIES = {}; return CITIES; });
   }
-  function activeCamp() { return campaigns.filter(function (c) { return c.status !== 'finished'; })[0] || campaigns[0] || null; }
+  function activeCamp() {
+    var pick = readLocal('avarenth-camp'), mine = isDM() ? campaigns : myCampaigns();
+    var chosen = pick && mine.filter(function (c) { return c.id === pick; })[0];
+    return chosen || campaigns.filter(function (c) { return c.status !== 'finished'; })[0] || campaigns[0] || null;
+  }
   function islesMap() {
     var camp = activeCamp(), t = camp && travel[camp.id];
     return (t && t.map_id && mapById(t.map_id)) || maps.filter(function (m) { return !!m.miles_across; })[0] || maps[0] || null;
