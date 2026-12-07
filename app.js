@@ -592,7 +592,8 @@
     });
     html += '<p class="note">Worth about ' + (Math.round(gp * 100) / 100) + ' gp in all.</p></section>';
     // Gear and counters
-    html += supGroup(cid, 'gear', 'Shared gear', 'Wagon, mounts, tents, loot nobody is carrying yet.', 'e.g. Wagon');
+    html += supGroup(cid, 'stash', 'Party stash · Briarholt cellar', 'Hidden in the cellar under the burned keep. Only the party knows it’s there. What goes down here stays down here until someone carries it out.', 'e.g. Chest of silver plate');
+    html += supGroup(cid, 'gear', 'Shared gear', 'Wagon, mounts, tents and anything the party carries together.', 'e.g. Wagon');
     var others = supOf(cid, 'counter').filter(function (s) { return !/^water$/i.test(s.name); });
     html += supGroup(cid, 'counter', 'Counters', 'Torches, arrows, ship supplies, anything with a number.', 'e.g. Torches', others);
     html += '</div>';
@@ -611,7 +612,7 @@
     var h = '<section class="group-box"><h2>' + title + '</h2><p class="note">' + hint + '</p>' + (list.length ? list.map(supRow).join('') : '<div class="empty" style="padding:10px 14px">Nothing here yet.</div>');
     h += '<div class="sp-add"><div class="two"><div class="field"><label for="sp-n-' + kind + '">Name</label><input type="text" id="sp-n-' + kind + '" maxlength="60" placeholder="' + ph + '"></div>' +
       '<div class="field"><label for="sp-q-' + kind + '">How many</label><input type="number" id="sp-q-' + kind + '" inputmode="numeric" min="0" step="1" value="1"></div></div>' +
-      '<div class="field"><label for="sp-u-' + kind + '">' + (kind === 'gear' ? 'Note' : 'Unit') + ' <span class="note">(optional)</span></label><input type="text" id="sp-u-' + kind + '" maxlength="60"></div>' +
+      '<div class="field"><label for="sp-u-' + kind + '">' + (kind === 'gear' || kind === 'stash' ? 'Note' : 'Unit') + ' <span class="note">(optional)</span></label><input type="text" id="sp-u-' + kind + '" maxlength="60"></div>' +
       '<div class="actions tight"><button type="button" class="btn small primary" data-act="sp-add" data-kind="' + kind + '">Add</button></div>';
     if (kind === 'counter') h += '<div class="sp-quick">' + SUPPLY_QUICK.filter(function (q) { return q[0] !== 'Water'; }).map(function (q) { return '<button type="button" class="chip" data-act="sp-quick" data-name="' + esc(q[0]) + '" data-unit="' + esc(q[1]) + '">+ ' + esc(q[0]) + '</button>'; }).join('') + '</div>';
     return h + '</div></section>';
@@ -662,7 +663,7 @@
       var dup = supOf(cid, kind).filter(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })[0];
       if (dup) { if (act === 'sp-add') { dup.qty = supNum(dup.qty + qty); render(); supSave(sb.from('party_resources').update({ qty: dup.qty, updated_at: now }).eq('id', dup.id), 'Could not save that.'); } return true; }
       var rowNew = { campaign_id: cid, kind: kind, name: name, qty: qty, sort: 100 };
-      if (kind === 'gear') rowNew.note = extra || null; else rowNew.unit = extra || null;
+      if (kind === 'gear' || kind === 'stash') rowNew.note = extra || null; else rowNew.unit = extra || null;
       supSave(sb.from('party_resources').insert(rowNew).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not add that.');
       return true;
     }
