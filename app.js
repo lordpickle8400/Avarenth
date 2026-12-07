@@ -12853,6 +12853,10 @@
   function userMoved() { clearTimeout(userMoved.t); userMoved.t = setTimeout(sendLink, 250); }
 
   function tapAt(sx, sy, e) {
+    try { tapAt0(sx, sy, e); }
+    catch (err) { try { console.error(err); toast('Tap error: ' + String(err && err.message || err).slice(0, 120)); } catch (e2) {} }
+  }
+  function tapAt0(sx, sy, e) {
     var el = document.elementFromPoint(e.clientX, e.clientY), pin = el && el.closest ? el.closest('[data-pin]') : null;
     var w = screenToWorld(sx, sy);
     if (AT.placing === 'tpin') { AT.placing = null; openSel({ t: 'tpin-new', x: w.x, y: w.y }, true); return; }
