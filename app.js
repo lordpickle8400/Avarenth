@@ -13677,7 +13677,9 @@
           else grids[m.id] = false;
         }
       }
-      travel = {}; if (w.travel && w.campaign) travel[w.campaign] = w.travel;
+      // The table's travel record is trimmed. Players and the DM keep their full one (arrival, food and so on) and just take the fresh position on top.
+      if (isTable()) { travel = {}; if (w.travel && w.campaign) travel[w.campaign] = w.travel; }
+      else if (w.travel && w.campaign) travel[w.campaign] = Object.assign({}, travel[w.campaign] || {}, w.travel);
       TBL.trail = w.trail || [];
       loaded.wiki = true; loaded.maps = true; if (isTable()) loaded.shops = false;
       return m ? sb.from('table_pins').select('*').eq('map_id', m.id).order('created_at') : null;
@@ -13703,7 +13705,7 @@
         .subscribe();
     }
     clearInterval(startTable.poll);
-    startTable.poll = setInterval(function () { if (!document.hidden) loadTable().then(function () { if (document.getElementById('atlas')) refreshAtlas(); }).catch(function () {}); }, 30000);
+    startTable.poll = setInterval(function () { if (!document.hidden) (isTable() ? loadTable() : loadTravel().then(loadTable)).then(function () { if (document.getElementById('atlas')) refreshAtlas(); }).catch(function () {}); }, 30000);
   }
   // The DM pushed something onto the table: fly there and open it.
   function tableShow(p) {
