@@ -253,7 +253,7 @@
       sb.from('articles').select('id, slug, title, template, summary, fields, sections, hidden, campaign_id, updated_at, table_state').order('updated_at', { ascending: false }),
       sb.from('templates').select('id, name, blurb, sidebar, sections, dm').order('name'),
       sb.from('settings').select('look').eq('id', 1).maybeSingle(),
-      sb.from('campaigns').select('id, slug, name, summary, status, start_level, created_at').order('created_at'),
+      sb.from('campaigns').select('id, slug, name, summary, status, start_level, created_at, icon').order('created_at'),
       sb.from('campaign_members').select('campaign_id, user_id')
     ];
     if (isDM()) {
@@ -347,10 +347,10 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['wiki', 'World'], ['map', 'Map'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'World'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
-  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'characters', 'rules', 'spells'] };
+  var TAB_DEFAULT = { dm: ['map', 'wiki', 'party', 'screen', 'shops'], player: ['map', 'wiki', 'characters', 'rules', 'spells'] };
   function tabRole() { return isDM() ? 'dm' : 'player'; }
   function tabPins() {
     var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; });
@@ -953,37 +953,39 @@
     return html + '</section>';
   }
 
+  var EMBLEMS = [['circle', 'Disc'], ['ring', 'Ring'], ['shield', 'Shield'], ['hex', 'Hex'], ['diamond', 'Diamond']];
+  function campEmblem(c, name) {
+    var d = EMBLEMS.some(function (e) { return e[0] === c.icon; }) ? c.icon : 'circle', ch = (String(c.name || '?').replace(/^(the|a|an)\s+/i, '').trim().charAt(0) || '?').toUpperCase();
+    return '<span class="emb emb-' + d + '" aria-hidden="true"><b>' + esc(name || ch) + '</b></span>';
+  }
   function renderHome() {
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
     var all = visibleArticles();
     var q = ui.homeQuery.trim().toLowerCase();
     var html = '<section class="hero"><div class="hero-in"><p class="eyebrow">The World</p><h1>Avarenth</h1>' +
       '</div></section><div class="page">';
+    var world = all.filter(function (a) { return !a.campaign_id; });
+    // Campaigns come first: a round emblem with the campaign's name under it.
+    var camps = myCampaigns().slice().sort(function (a, b) { return (a.status === 'finished') - (b.status === 'finished'); });
+    html += '<section class="block camps-row"><h2 class="sec-title">Campaigns' + (!isDM() ? '<small><a class="btn small quiet" href="#/join">Join a campaign</a></small>' : '') + '</h2>';
+    if (camps.length) {
+      html += '<div class="camps">' + camps.map(function (c) {
+        return '<button type="button" class="camp-btn" data-act="open-camp" data-id="' + esc(c.id) + '"' + (c.status === 'finished' ? ' data-done="1"' : '') + '>' + campEmblem(c) + '<span class="camp-name">' + esc(c.name) + '</span></button>';
+      }).join('') + '</div>';
+    } else {
+      html += '<div class="empty">' + (isDM() ? 'No campaigns yet. Tap “New campaign” to start one.' : 'You’re not in a campaign yet. Ask your DM for the campaign PIN, then tap “Join a campaign”.') + '</div>';
+    }
+    html += '</section>';
     if (dmView()) {
       html += '<div class="actions"><button type="button" class="btn primary" data-act="new-article" data-campaign="">+ World article</button><a class="btn" href="#/campaign-edit">+ New campaign</a><a class="btn" href="#/customize">Customize</a></div>';
     }
-    // The world page only ever shows world lore; campaign articles live on their campaign's page.
-    var world = all.filter(function (a) { return !a.campaign_id; });
     html += '<label class="search"><span class="sr">Search world lore</span>' + SEARCH_ICON +
       '<input id="home-search" type="search" placeholder="Search world lore…" value="' + esc(ui.homeQuery) + '" autocomplete="off"></label>';
-
     if (q) {
       var hits = world.filter(function (a) { return String(a.title || '').toLowerCase().indexOf(q) >= 0; });
       html += '<section class="block"><h2 class="sec-title">Search results<small>' + hits.length + '</small></h2>' +
         (hits.length ? '<div class="list">' + hits.map(function (a) { return articleRow(a, false); }).join('') + '</div>' : '<div class="empty">No world lore matches that search.</div>') + '</section>';
     } else {
-      var camps = myCampaigns().slice().sort(function (a, b) { return (a.status === 'finished') - (b.status === 'finished'); });
-      html += '<section class="block"><h2 class="sec-title">Campaigns' + (!isDM() ? '<small><a class="btn small quiet" href="#/join">Join a campaign</a></small>' : '') + '</h2>';
-      if (camps.length) {
-        html += '<div class="cats">';
-        camps.forEach(function (c) {
-          html += '<button type="button" class="cat" data-act="open-camp" data-id="' + esc(c.id) + '" style="color:inherit"><b>' + esc(c.name) + '</b><span>' + (c.status === 'finished' ? 'Finished' : isDM() ? 'Open the map' : 'Open your character') + '</span></button>';
-        });
-        html += '</div>';
-      } else {
-        html += '<div class="empty">' + (isDM() ? 'No campaigns yet. Tap “New campaign” to start one.' : 'You’re not in a campaign yet. Ask your DM for the campaign PIN, then tap “Join a campaign”.') + '</div>';
-      }
-      html += '</section>';
       var wmaps = mapsFor(null);
       if (wmaps.length || dmView()) {
         html += '<section class="block"><h2 class="sec-title">World maps' + (dmView() ? '<small><button type="button" class="btn small quiet" data-act="new-map" data-campaign="">+ Add map</button></small>' : '') + '</h2>' +
@@ -994,6 +996,7 @@
     html += '</div>';
     $view.innerHTML = html;
   }
+
 
   /* ================= Campaigns ================= */
   function renderCampaign(slug) {
@@ -1049,6 +1052,7 @@
       '<div><p class="eyebrow">' + (camp ? 'Edit campaign' : 'New campaign') + '</p><h1 class="page-title">' + (camp ? esc(camp.name) : 'Start a campaign') + '</h1></div>' +
       '<div class="field"><label for="cp-name">Campaign name</label><input type="text" id="cp-name" maxlength="80" value="' + esc(c.name) + '" placeholder="e.g. The Dornish Isles"></div>' +
       '<div class="field"><label for="cp-summary">Summary</label><textarea id="cp-summary" style="min-height:90px" placeholder="What this campaign is about">' + esc(c.summary) + '</textarea></div>' +
+      '<div class="field"><span class="lbl">Emblem</span><div class="emb-pick">' + EMBLEMS.map(function (e) { return '<label class="emb-opt"><input type="radio" name="cp-icon" value="' + e[0] + '"' + ((c.icon || 'circle') === e[0] ? ' checked' : '') + '>' + campEmblem({ name: c.name || 'A', icon: e[0] }) + '<span>' + e[1] + '</span></label>'; }).join('') + '</div><p class="note" style="margin:6px 0 0">Shows the first letter of the campaign name.</p></div>' +
       '<div class="field"><label for="cp-pin">Join PIN</label><input type="text" id="cp-pin" maxlength="12" autocomplete="off" value="' + esc(camp ? (pins[camp.id] || '') : '') + '" placeholder="4 to 12 letters or numbers"><span class="hint">Players enter this to join. Leave it empty to add players only by hand.</span></div>' +
       '<div class="field"><label for="cp-level">Starting level</label><input type="number" id="cp-level" min="1" max="20" inputmode="numeric" value="' + num(c.start_level, 1) + '"><p class="note" style="margin:4px 0 0">New characters in this campaign must be built at this level to finish. Raise it later to level everyone up.</p></div>' +
       '<div class="field"><label for="cp-status">Status</label><select id="cp-status"><option value="active"' + (c.status === 'active' ? ' selected' : '') + '>Active</option><option value="finished"' + (c.status === 'finished' ? ' selected' : '') + '>Finished (PIN stops working)</option></select></div>' +
@@ -1064,7 +1068,7 @@
     var pin = document.getElementById('cp-pin').value.trim();
     if (!name) { toast('Name the campaign first.'); return document.getElementById('cp-name').focus(); }
     if (pin && !/^[A-Za-z0-9]{4,12}$/.test(pin)) return toast('Use 4 to 12 letters or numbers for the PIN.');
-    var row = { name: name, summary: document.getElementById('cp-summary').value.trim(), status: document.getElementById('cp-status').value, start_level: Math.max(1, Math.min(20, num(document.getElementById('cp-level').value, 1))) };
+    var row = { name: name, summary: document.getElementById('cp-summary').value.trim(), status: document.getElementById('cp-status').value, start_level: Math.max(1, Math.min(20, num(document.getElementById('cp-level').value, 1))), icon: ((document.querySelector('input[name=cp-icon]:checked') || {}).value) || 'circle' };
     var btn = document.getElementById('cp-save');
     btn.disabled = true;
     var write;

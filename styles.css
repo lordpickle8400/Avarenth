@@ -1562,3 +1562,31 @@ details.acc .field { margin: 8px 0; }
 .hp-hint { margin: 6px 0; }
 .hp-say { margin: 2px 0 10px; font-style: italic; opacity: .9; }
 .hp-sheet.picking .hp-search { visibility: hidden; }
+
+/* Campaign emblems */
+.camps { display: flex; gap: 18px; overflow-x: auto; padding: 6px 2px 10px; -webkit-overflow-scrolling: touch; }
+.camp-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 84px; max-width: 110px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.camp-btn[data-done] { opacity: .6; }
+.camp-name { font-size: 13px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.emb { --emb: #d9a94e; width: 68px; height: 68px; display: grid; place-items: center; position: relative; color: var(--emb); font-family: 'Cinzel', serif; }
+.emb b { font-size: 30px; line-height: 1; position: relative; z-index: 1; }
+.emb::before { content: ""; position: absolute; inset: 0; background: var(--emb); }
+.emb::after { content: ""; position: absolute; inset: 3px; background: #17181d; }
+.emb-circle::before, .emb-circle::after, .emb-ring::before, .emb-ring::after { border-radius: 50%; }
+.emb-circle::after { inset: 0; background: #17181d; border: 3px solid var(--emb); box-sizing: border-box; background: radial-gradient(circle, #232530, #14151a); }
+.emb-circle::before { display: none; }
+.emb-ring::after { inset: 7px; background: #17181d; }
+.emb-ring::before { background: none; border: 3px solid var(--emb); box-sizing: border-box; }
+.emb-shield::before { clip-path: polygon(0 4%, 50% 0, 100% 4%, 100% 58%, 50% 100%, 0 58%); }
+.emb-shield::after { clip-path: polygon(0 4%, 50% 0, 100% 4%, 100% 58%, 50% 100%, 0 58%); inset: 3px; }
+.emb-hex::before { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.emb-hex::after { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); inset: 3px; }
+.emb-diamond::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.emb-diamond::after { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); inset: 3px; }
+.camp-btn:hover .emb, .camp-btn:focus-visible .emb { filter: brightness(1.25); }
+.emb-pick { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.emb-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; padding: 6px; border: 1px solid transparent; border-radius: 10px; }
+.emb-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.emb-opt:has(input:checked) { border-color: #d9a94e; background: rgba(217,169,78,.1); }
+.emb-opt .emb { width: 48px; height: 48px; }
+.emb-opt .emb b { font-size: 22px; }
