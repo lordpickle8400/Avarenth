@@ -346,8 +346,8 @@
     return { name: parts[0] || 'wiki', arg: parts[1] || '' };
   }
 
-  var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
   var TAB_DEFAULT = { dm: ['map', 'wiki', 'party', 'screen', 'shops'], player: ['map', 'characters', 'rules', 'spells', 'quests'] };
@@ -434,7 +434,7 @@
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-      var psec = ({ '': 'map', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
+      var psec = ({ '': 'map', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return '#/' + k; });
       $tabs.hidden = false;
       return;
@@ -445,7 +445,7 @@
       return;
     }
     $barRight.innerHTML = barClockHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
+    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
     var camp = activeCamp(), cs = camp ? '/' + encodeURIComponent(camp.slug) : '';
     $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
     $tabs.hidden = false;
@@ -482,6 +482,7 @@
       case 'rules': return renderRules(r.arg);
       case 'join': location.replace('#/party'); return;
       case 'party': return renderParty(r.arg);
+      case 'supplies': return renderSupplies();
       case 'wiki': return renderHome();
       case 'pins': return renderMap(r.arg);
       case 'account': return renderAccount();
@@ -513,6 +514,7 @@
       case 'recap': return renderRecap();
       case 'combat': return renderCombat();
       case 'loot': return renderLoot();
+      case 'supplies': return renderSupplies();
       case 'quests': return renderQuests();
       case 'calendar': return renderCalendar(r.arg);
       case 'weather': return renderWeather(r.arg);
@@ -543,6 +545,128 @@
       case 'a': if (articleBySlug(r.arg)) { AT.sel = { t: 'article', slug: r.arg }; } location.replace('#/map'); return;
       default: document.body.classList.add('atlas-mode'); return renderAtlas('');
     }
+  }
+
+  /* ================= Party supplies: food, water, coin, gear and counters everyone shares ================= */
+  var supplies = null;
+  var COINS = [['Copper', 'cp', 0.01], ['Silver', 'sp', 0.1], ['Gold', 'gp', 1], ['Platinum', 'pp', 10]];
+  var SUPPLY_QUICK = [['Water', 'skins'], ['Torches', ''], ['Arrows', ''], ['Oil flasks', ''], ['Ship supplies', 'crates'], ['Horse feed', 'days']];
+  function loadSupplies() {
+    return sb.from('party_resources').select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at').order('sort').order('name').then(function (r) {
+      if (r.error) throw r.error;
+      supplies = r.data || [];
+    });
+  }
+  function supOf(campId, kind) { return (supplies || []).filter(function (s) { return s.campaign_id === campId && s.kind === kind; }); }
+  function supNum(v) { var n = Math.round(parseFloat(v) * 100) / 100; return isFinite(n) ? n : 0; }
+  function renderSupplies() {
+    var camp = activeCamp();
+    if (!camp) { $view.innerHTML = '<div class="page narrow"><div class="empty">No campaign yet.</div></div>'; return; }
+    if (supplies == null) {
+      $view.innerHTML = '<div class="page narrow"><div class="empty">Loading the party’s supplies…</div></div>';
+      loadSupplies().then(render).catch(function (e) { supplies = []; fail(e, 'Could not load the supplies.'); render(); });
+      return;
+    }
+    var t = travel[camp.id], cid = camp.id;
+    var html = '<div class="page narrow"><p class="eyebrow">Shared by the whole party</p><h1 class="page-title">Supplies<small>' + esc(camp.name) + '</small></h1>' +
+      helpNote('supplies', 'Everything the party holds in common. Anyone at the table can add or spend here, and it updates live on every phone. Food is the same stock the journey uses each day.');
+    // Food and water
+    html += '<section class="group-box"><h2>Food and water</h2>';
+    if (t) {
+      var perDay = (t.party_size || 1) * (parseFloat(t.food_per_person) || 1), left = perDay > 0 ? Math.floor((parseFloat(t.food) || 0) / perDay) : 0;
+      html += '<div class="sp-row"><div class="sp-main"><b>Food</b><span class="note">' + supNum(t.food) + ' rations · ' + (t.party_size || 1) + ' in the party · about ' + left + ' day' + (left === 1 ? '' : 's') + ' left</span></div>' +
+        '<div class="sp-btns">' + [-5, -1, 1, 5, 10].map(function (d) { return '<button type="button" class="btn small" data-act="sp-food" data-d="' + d + '" aria-label="' + (d > 0 ? 'Add ' : 'Use ') + Math.abs(d) + ' ration' + (Math.abs(d) === 1 ? '' : 's') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</button>'; }).join('') + '</div></div>';
+    } else html += '<p class="note">Food shows up once the journey has started.</p>';
+    var water = supOf(cid, 'counter').filter(function (s) { return /^water$/i.test(s.name); })[0];
+    html += water ? supRow(water) : '<div class="sp-row"><div class="sp-main"><b>Water</b><span class="note">Not tracked yet</span></div><div class="sp-btns"><button type="button" class="btn small" data-act="sp-quick" data-name="Water" data-unit="skins">Track water</button></div></div>';
+    html += '</section>';
+    // Coin
+    var coins = supOf(cid, 'coin'), gp = 0;
+    html += '<section class="group-box"><h2>Party purse</h2>';
+    COINS.forEach(function (c) {
+      var row = coins.filter(function (s) { return s.name === c[0]; })[0], q = row ? supNum(row.qty) : 0; gp += q * c[2];
+      html += '<div class="sp-row"><div class="sp-main"><b>' + c[0] + '</b><span class="note">' + q + ' ' + c[1] + '</span></div><div class="sp-btns">' +
+        '<input type="number" inputmode="numeric" min="0" step="1" class="sp-amt" id="sp-c-' + c[1] + '" placeholder="0" aria-label="' + c[0] + ' amount">' +
+        '<button type="button" class="btn small primary" data-act="sp-coin" data-name="' + c[0] + '" data-sign="1">Add</button>' +
+        '<button type="button" class="btn small" data-act="sp-coin" data-name="' + c[0] + '" data-sign="-1">Spend</button></div></div>';
+    });
+    html += '<p class="note">Worth about ' + (Math.round(gp * 100) / 100) + ' gp in all.</p></section>';
+    // Gear and counters
+    html += supGroup(cid, 'gear', 'Shared gear', 'Wagon, mounts, tents, loot nobody is carrying yet.', 'e.g. Wagon');
+    var others = supOf(cid, 'counter').filter(function (s) { return !/^water$/i.test(s.name); });
+    html += supGroup(cid, 'counter', 'Counters', 'Torches, arrows, ship supplies, anything with a number.', 'e.g. Torches', others);
+    html += '</div>';
+    $view.innerHTML = html;
+  }
+  function supRow(s) {
+    var open = ui.spDel === s.id;
+    return '<div class="sp-row"><div class="sp-main"><b>' + esc(s.name) + '</b><span class="note">' + supNum(s.qty) + (s.unit ? ' ' + esc(s.unit) : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span></div><div class="sp-btns">' +
+      '<button type="button" class="btn small" data-act="sp-adj" data-id="' + esc(s.id) + '" data-d="-1" aria-label="One less ' + esc(s.name) + '">−1</button>' +
+      '<button type="button" class="btn small" data-act="sp-adj" data-id="' + esc(s.id) + '" data-d="1" aria-label="One more ' + esc(s.name) + '">+1</button>' +
+      '<button type="button" class="btn small" data-act="sp-adj" data-id="' + esc(s.id) + '" data-d="10" aria-label="Ten more ' + esc(s.name) + '">+10</button>' +
+      '<button type="button" class="btn small' + (open ? ' danger' : '') + '" data-act="sp-del" data-id="' + esc(s.id) + '">' + (open ? 'Sure?' : '✕') + '</button></div></div>';
+  }
+  function supGroup(cid, kind, title, hint, ph, list) {
+    list = list || supOf(cid, kind);
+    var h = '<section class="group-box"><h2>' + title + '</h2><p class="note">' + hint + '</p>' + (list.length ? list.map(supRow).join('') : '<div class="empty" style="padding:10px 14px">Nothing here yet.</div>');
+    h += '<div class="sp-add"><div class="two"><div class="field"><label for="sp-n-' + kind + '">Name</label><input type="text" id="sp-n-' + kind + '" maxlength="60" placeholder="' + ph + '"></div>' +
+      '<div class="field"><label for="sp-q-' + kind + '">How many</label><input type="number" id="sp-q-' + kind + '" inputmode="numeric" min="0" step="1" value="1"></div></div>' +
+      '<div class="field"><label for="sp-u-' + kind + '">' + (kind === 'gear' ? 'Note' : 'Unit') + ' <span class="note">(optional)</span></label><input type="text" id="sp-u-' + kind + '" maxlength="60"></div>' +
+      '<div class="actions tight"><button type="button" class="btn small primary" data-act="sp-add" data-kind="' + kind + '">Add</button></div>';
+    if (kind === 'counter') h += '<div class="sp-quick">' + SUPPLY_QUICK.filter(function (q) { return q[0] !== 'Water'; }).map(function (q) { return '<button type="button" class="chip" data-act="sp-quick" data-name="' + esc(q[0]) + '" data-unit="' + esc(q[1]) + '">+ ' + esc(q[0]) + '</button>'; }).join('') + '</div>';
+    return h + '</div></section>';
+  }
+  function supSave(promise, fallback) {
+    return promise.then(function (r) { if (r && r.error) { fail(r.error, fallback); return loadSupplies().then(render); } }).catch(function (e) { fail(e, fallback); });
+  }
+  function suppliesClick(el, act) {
+    var camp = activeCamp(); if (!camp) return true;
+    var cid = camp.id, id = el.getAttribute('data-id'), row = id ? (supplies || []).filter(function (s) { return s.id === id; })[0] : null;
+    var now = new Date().toISOString();
+    if (act === 'sp-food') {
+      var d = parseFloat(el.getAttribute('data-d')), t = travel[cid]; if (!t) return true;
+      var nf = Math.max(0, supNum((parseFloat(t.food) || 0) + d)); t.food = nf; render();
+      supSave(sb.rpc('party_adjust_food', { p_campaign: cid, p_delta: d }), 'Could not change the food.');
+      return true;
+    }
+    if (act === 'sp-adj' && row) {
+      var q = Math.max(0, supNum(row.qty + parseFloat(el.getAttribute('data-d')))); row.qty = q; render();
+      supSave(sb.from('party_resources').update({ qty: q, updated_at: now }).eq('id', row.id), 'Could not save that.');
+      return true;
+    }
+    if (act === 'sp-del' && row) {
+      if (ui.spDel !== row.id) { ui.spDel = row.id; render(); return true; }
+      ui.spDel = null; supplies = supplies.filter(function (s) { return s.id !== row.id; }); render();
+      supSave(sb.from('party_resources').delete().eq('id', row.id), 'Could not remove that.');
+      return true;
+    }
+    if (act === 'sp-coin') {
+      var nm = el.getAttribute('data-name'), sign = parseFloat(el.getAttribute('data-sign')), c = COINS.filter(function (x) { return x[0] === nm; })[0];
+      var inp = document.getElementById('sp-c-' + c[1]), amt = Math.floor(parseFloat(inp && inp.value) || 0);
+      if (amt <= 0) { toast('Type an amount first.'); return true; }
+      var cr = supOf(cid, 'coin').filter(function (s) { return s.name === nm; })[0], have = cr ? supNum(cr.qty) : 0;
+      if (sign < 0 && amt > have) { toast('The party only has ' + have + ' ' + c[1] + '.'); return true; }
+      var nq = have + sign * amt;
+      if (cr) { cr.qty = nq; cr.updated_at = now; render(); supSave(sb.from('party_resources').update({ qty: nq, updated_at: now }).eq('id', cr.id), 'Could not save the coin.'); }
+      else { supSave(sb.from('party_resources').insert({ campaign_id: cid, kind: 'coin', name: nm, qty: nq, sort: COINS.indexOf(c) }).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not save the coin.'); }
+      return true;
+    }
+    if (act === 'sp-add' || act === 'sp-quick') {
+      var kind = act === 'sp-quick' ? 'counter' : el.getAttribute('data-kind'), name, qty, extra;
+      if (act === 'sp-quick') { name = el.getAttribute('data-name'); qty = 0; extra = el.getAttribute('data-unit') || ''; }
+      else {
+        name = ((document.getElementById('sp-n-' + kind) || {}).value || '').trim(); qty = Math.max(0, supNum((document.getElementById('sp-q-' + kind) || {}).value));
+        extra = ((document.getElementById('sp-u-' + kind) || {}).value || '').trim();
+        if (!name) { toast('Give it a name first.'); return true; }
+      }
+      var dup = supOf(cid, kind).filter(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })[0];
+      if (dup) { if (act === 'sp-add') { dup.qty = supNum(dup.qty + qty); render(); supSave(sb.from('party_resources').update({ qty: dup.qty, updated_at: now }).eq('id', dup.id), 'Could not save that.'); } return true; }
+      var rowNew = { campaign_id: cid, kind: kind, name: name, qty: qty, sort: 100 };
+      if (kind === 'gear') rowNew.note = extra || null; else rowNew.unit = extra || null;
+      supSave(sb.from('party_resources').insert(rowNew).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not add that.');
+      return true;
+    }
+    return false;
   }
 
   /* ================= Auth & account ================= */
@@ -8897,6 +9021,7 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_state' }, function () { liveRefresh(loadTravel); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'travel_log' }, function () { liveRefresh(loadTravel); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'crimes' }, function () { liveRefresh(loadCrimes); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'party_resources' }, function () { if (supplies !== null) liveRefresh(loadSupplies); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reputation' }, function () { liveRefresh(loadReputation); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'holdings' }, function () { if (loaded.holdings) liveRefresh(loadHoldings); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'estates' }, function () { if (loaded.holdings) liveRefresh(loadHoldings); })
@@ -11142,6 +11267,7 @@
     if (/^tabs-/.test(act) && tabsClick(el, act)) return;
     if (act === 'help') { var hk = el.getAttribute('data-k'); ui.helpOpen = ui.helpOpen || {}; ui.helpOpen[hk] = !ui.helpOpen[hk]; render(); return; }
     if (/^tk-/.test(act) && ticketClick(el, act)) return;
+    if (/^sp-/.test(act) && suppliesClick(el, act)) return;
     if (/^(cb|lt|q)-/.test(act) && cbqClick(el, act)) return;
     if (act === 'backup') { downloadBackup(); return; }
     if (act === 'recap-view') { ui.recapView = el.getAttribute('data-v'); render(); return; }

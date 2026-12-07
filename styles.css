@@ -1483,3 +1483,14 @@ details.acc > summary { cursor: pointer; padding: 12px 0; list-style: none; }
 details.acc > summary::-webkit-details-marker { display: none; }
 details.acc[open] > summary { border-bottom: 1px solid var(--line, #8886); margin-bottom: 8px; }
 details.acc .field { margin: 8px 0; }
+
+/* Party supplies */
+.sp-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.sp-row:first-of-type { border-top: 0; }
+.sp-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 140px; }
+.sp-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sp-btns .btn.small { min-width: 44px; min-height: 40px; }
+.sp-amt { width: 84px; min-height: 40px; }
+.sp-add { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sp-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-quick .chip { min-height: 36px; cursor: pointer; }
