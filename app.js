@@ -13977,21 +13977,22 @@
       none: ['No “{q}”. Ogre looked everywhere. Even under rock.', 'Nothing for “{q}”. Maybe it hiding.', '“{q}”? Ogre not know that word. Sorry.', 'Not found. Try small word.', 'No “{q}”. Ogre sad now.', 'Me looked and looked. No “{q}”.', 'Empty. Me shook the book. Nothing fell out.', 'No “{q}”. Maybe you spell it wrong. Me spell good, you spell … less good.'],
       open: ['Here! Careful, ogre hands big.', 'Read it. Me hold it.', 'This one good one.', 'Me did not eat it. See?', 'There. Many words. Take your time.', 'Page here. Smell nice.', 'Ogre found it first!', 'Here. Do not tell goblin me helped.'],
       load: ['Ogre thinking…', 'Looking. Slow. But looking.', 'Lifting big book…', 'Hold on. Me counting.'] },
-    treefolk: { name: 'Treefolk',
-      tag: "Slow, calm and ancient",
+    eldent: { name: 'Eldent',
+      tag: "Slow, calm, guards its grove",
       pick: ["Mm… you chose me. A good seed was planted today. I will tend your questions.", "Ah… thank you, little one. I will grow with you.", "Mm. You chose well. The roots are glad."],
-      greet: ['…Hello, little one. Ask… and I will listen… slowly.', 'The roots are deep. The answers are older. What do you seek?', 'Mm. Welcome. The wind said you were coming.', 'Sit. Breathe. Then ask.', 'I have watched a thousand seasons turn. Your question will not take long.', 'Ah. A visitor. There is no hurry here.', 'The forest remembers everything. Ask what you wish to know.', 'Speak softly. The saplings are sleeping.', 'Mm… hello. I was just thinking. For about a decade.', 'Rain, root and rule… what shall we find?'],
+      greet: ['…Hello, little one. Ask… and I will listen… slowly.', 'The roots are deep. The answers are older. What do you seek?', 'Mm. Welcome. The wind said you were coming.', 'Sit. Breathe. Then ask.', 'I have watched a thousand seasons turn. Your question will not take long.', 'Ah. A visitor. There is no hurry here.', 'The forest remembers everything. Ask what you wish to know.', 'Speak softly. The saplings are sleeping.', 'Mm… hello. I was just thinking. For about a decade.', 'Rain, root and rule… what shall we find?', 'I will answer a question, give a warning, and only then act. Ask.', 'I stood very still, as eldents do. You did not notice me. Ask.'],
       found: ['Mm… {n} things. The leaves rustle in approval.', '{n} found. They grew right where I expected.', 'There… {n}. Gathered like acorns.', '{n}. Plucked gently from the branches.', 'Mm. {n} blooms on the page.', 'The roots brought up {n}. Look closely.', '{n} … a small harvest, but a good one.', 'Here are {n}. Each one took only a moment. For me, that is fast.', '{n} found, dear traveller.', 'The wind carried {n} to me.'],
-      none: ['Mm… nothing for “{q}”. Perhaps the word has not sprouted yet.', 'The soil is bare for “{q}”. Try another seed.', 'No “{q}”. The forest is silent on this.', '“{q}”… I have not heard it, in all my seasons.', 'Nothing. Even the oldest root knows no “{q}”.', 'It has not grown here. Try a different word.', 'Hm… no “{q}”. Be patient, and try again.', 'The branches hold no “{q}”. Perhaps it hides under another name.'],
+      none: ['Mm… nothing for “{q}”. Perhaps the word has not sprouted yet.', 'The soil is bare for “{q}”. Try another seed.', 'No “{q}”. The forest is silent on this.', '“{q}”… I have not heard it, in all my seasons.', 'Nothing. Even the oldest root knows no “{q}”.', 'It has not grown here. Try a different word.', 'Hm… no “{q}”. Be patient, and try again.', 'The branches hold no “{q}”. Perhaps it hides under another name.', 'No “{q}” in my grove. And I would know.'],
       open: ['Here… take your time. I will wait.', 'Mm. This one has good roots.', 'Read slowly. Words, like trees, take time.', 'There. Warm from the sun.', 'This page grew well.', 'Handle it gently. It is still growing.', 'Here is what the forest knows.', 'Ah. A fine entry. Read on.'],
       load: ['Mm… listening to the roots…', 'Slowly… slowly…', 'The leaves are turning…', 'Waiting for the wind…'] }
   };
   function helperVoiceId() {
     var v = profile && profile.prefs && profile.prefs.helperVoice;
     if (!v) v = readLocal('av-helper-voice');
+    if (v === 'treefolk') v = 'eldent';
     return HV[v] ? v : 'plain';
   }
-  function helperChosen() { var v = profile && profile.prefs && profile.prefs.helperVoice; return !!(v && HV[v]) || !!(readLocal('av-helper-voice') && HV[readLocal('av-helper-voice')]); }
+  function helperChosen() { var v = (profile && profile.prefs && profile.prefs.helperVoice) || readLocal('av-helper-voice'); return v === 'treefolk' || !!(v && HV[v]); }
   function helperMine() {
     var m = profile && profile.prefs && profile.prefs.helperLines;
     if (!m) { try { m = JSON.parse(readLocal('av-helper-lines') || 'null'); } catch (e) { m = null; } }
