@@ -8933,7 +8933,6 @@
         : '<p class="note" style="margin:0">' + (dm ? 'No wiki page for ' + esc(ar.label) + ' yet.' : 'Nothing written about this place yet.') + '</p>');
     if (dm) html += rumoursHere(camp.id, ar.slug, ar.label, 3);
     if (dm && !compact) {
-      if (a) html += '<p class="note" style="margin:8px 0 0">' + (a.hidden ? 'Players can’t see this page.' : 'Players can see this page now.') + ' <button type="button" class="btn small quiet" data-act="arr-hide" data-id="' + esc(a.id) + '">' + (a.hidden ? 'Show it to them' : 'Hide it again') + '</button></p>';
       if (a && loaded.shops) {
         var here = shopsAt(a.id);
         html += '<p class="eyebrow" style="margin:12px 0 4px;font-size:11px">Shops here · tap one to open it</p>' + (here.length ? shopRows(here) : '<div class="empty">No shops written for ' + esc(a.title) + ' yet.</div>') +
