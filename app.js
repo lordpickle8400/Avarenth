@@ -13911,6 +13911,102 @@
     }).catch(function (e) { fail(e, 'Could not save the character.'); });
   }
 
+  /* ================= Intro: a spinning globe while the archive loads ================= */
+  var INTRO = null;
+  function introWanted() {
+    var h = location.hash;
+    if (!(h === '' || h === '#' || h === '#/' || h === '#/wiki')) return false;
+    try { if (sessionStorage.getItem('av-intro')) return false; } catch (e) {}
+    return true;
+  }
+  function introStart() {
+    if (INTRO || !introWanted()) return;
+    var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
+    el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">The world of</p><h1>Avarenth</h1></div>' +
+      '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
+      '<svg class="intro-line" aria-hidden="true"><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
+      '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><button type="button" class="btn primary intro-go" id="intro-go" hidden>Continue</button></div>';
+    document.body.appendChild(el);
+    var cv = el.querySelector('#intro-cv'), d = Math.round(Math.min(innerWidth * 0.94, innerHeight * 0.5)), S = Math.min(520, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
+    cv.style.width = d + 'px'; cv.style.height = d + 'px'; cv.width = S; cv.height = S;
+    INTRO = { el: el, cv: cv, ready: false, raf: 0, last: 0, saved: { lon0: GL.lon0, lat0: GL.lat0, zoom: GL.zoom }, facts: [], fi: 0, anchor: false, closing: 0 };
+    GL.zoom = 1; GL.lat0 = 0.35; GL.vLon = 0;
+    el.querySelector('#intro-go').addEventListener('click', introClose);
+    loadWorld().then(function () {
+      if (GL.tex) return;
+      return new Promise(function (res) {
+        var im = new Image();
+        im.onload = function () {
+          var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+          var x = c.getContext('2d'); x.drawImage(im, 0, 0);
+          GL.tex = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; res();
+        };
+        im.onerror = res; im.src = WORLD.src;
+      });
+    }).then(function () { if (INTRO && !INTRO.raf) INTRO.raf = requestAnimationFrame(introFrame); }).catch(function () {});
+  }
+  function introFrame(ts) {
+    var I = INTRO; if (!I) return;
+    I.raf = requestAnimationFrame(introFrame);
+    if (ts - I.last < 33) return;
+    var dt = Math.min(100, ts - I.last || 16); I.last = ts;
+    if (!GL.tex) return;
+    if (I.closing) {
+      var k = Math.min(1, (Date.now() - I.closing) / 700); GL.zoom = 1 + k * k * 2.2;
+      if (k >= 1) return introDone();
+    } else if (I.anchor) {
+      var tl = (WORLD.isles[0] - 0.5) * 2 * Math.PI, tla = (0.5 - WORLD.isles[1]) * Math.PI, dl = tl - GL.lon0;
+      dl = Math.atan2(Math.sin(dl), Math.cos(dl)); GL.lon0 += dl * 0.07; GL.lat0 += (tla - GL.lat0) * 0.07;
+    } else { GL.lon0 += 0.0032 * dt / 16; GL.lat0 += (0.35 - GL.lat0) * 0.04; }
+    drawGlobe(I.cv);
+    var ln = document.getElementById('intro-ln'), dot = document.getElementById('intro-dot'), fact = document.getElementById('intro-fact');
+    if (ln && dot && fact) {
+      var show = I.anchor && !I.closing && GL.isles && GL.isles.z > 0.15;
+      ln.style.opacity = dot.style.opacity = show ? 1 : 0;
+      if (show) {
+        var r = I.cv.getBoundingClientRect(), fr = fact.getBoundingClientRect(), px = r.left + GL.isles.x / I.cv.width * r.width, py = r.top + GL.isles.y / I.cv.height * r.height;
+        ln.setAttribute('x1', fr.left + fr.width / 2); ln.setAttribute('y1', fr.top - 6); ln.setAttribute('x2', px); ln.setAttribute('y2', py + 8);
+        dot.setAttribute('cx', px); dot.setAttribute('cy', py + 8);
+      }
+    }
+  }
+  function introFacts() {
+    var f = [{ t: 'The Dornish Isles. Where the current campaign unfolds.', a: 'isles' }, { t: 'A world the size of Earth.' }];
+    if (WORLD.dots && WORLD.dots.length) f.push({ t: WORLD.dots.length + ' small islands are scattered across the seas.' });
+    var n = 0; try { n = visibleArticles().length; } catch (e) {}
+    if (n) f.push({ t: n + ' pages are written in the archive so far.' });
+    f.push({ t: 'Pick a campaign to step in.' });
+    return f;
+  }
+  function introNext() {
+    var I = INTRO; if (!I || I.closing) return;
+    var f = I.facts[I.fi % I.facts.length], el = document.getElementById('intro-fact'); I.fi++;
+    if (!el) return;
+    el.classList.add('swap');
+    setTimeout(function () { if (!INTRO) return; el.textContent = f.t; I.anchor = f.a === 'isles'; el.classList.remove('swap'); }, 350);
+    I.timer = setTimeout(introNext, 4600);
+  }
+  function introReady() {
+    var I = INTRO; if (!I || I.ready) return;
+    if (isTable() || !session) return introDone(true);
+    I.ready = true; I.facts = introFacts();
+    var go = document.getElementById('intro-go'); if (go) go.hidden = false;
+    introNext();
+  }
+  function introClose() {
+    var I = INTRO; if (!I || I.closing) return;
+    clearTimeout(I.timer); I.closing = Date.now(); I.anchor = false; I.el.classList.add('out');
+    if (!I.raf) I.raf = requestAnimationFrame(introFrame);
+    setTimeout(introDone, 900);
+  }
+  function introDone(quick) {
+    var I = INTRO; if (!I) return;
+    INTRO = null; clearTimeout(I.timer); cancelAnimationFrame(I.raf);
+    GL.lon0 = I.saved.lon0; GL.lat0 = I.saved.lat0; GL.zoom = I.saved.zoom; GL.dirty = true;
+    try { sessionStorage.setItem('av-intro', '1'); } catch (e) {}
+    if (I.el.parentNode) I.el.parentNode.removeChild(I.el);
+  }
+
   /* ================= Boot ================= */
   try { var cached = readLocal('avarenth-look'); if (cached) look = normalizeLook(JSON.parse(cached)); } catch (e) {}
   applyTheme();
@@ -13922,13 +14018,16 @@
   function onSession(s) {
     var prev = uid();
     session = s;
+    if (!s) introDone(true);
     if (!s) { stopLive(); TABLE = false; document.body.classList.remove('table-mode'); clearInterval(startTable.poll); if (tableChannel) { sb.removeChannel(tableChannel); tableChannel = null; } $view.innerHTML = ''; profile = null; articles = []; secrets = {}; characters = []; members = []; spells = null; loaded = { wiki: false, chars: false, members: false }; render(); return; }
     if (prev === s.user.id && booted) return;
     booted = loadProfile()
+      .then(function (pr) { if (isTable()) introDone(true); return pr; })
       .then(function () { render(); if (isTable()) loadSrd(); if (isMember()) return loadAll().then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return loadTable().then(render); }); })
-      .then(render)
-      .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); });
+      .then(function () { render(); introReady(); })
+      .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); introReady(); });
   }
+  introStart();
   sb.auth.getSession().then(function (r) { onSession(r.data.session); });
   sb.auth.onAuthStateChange(function (event, s) {
     if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') onSession(s);
