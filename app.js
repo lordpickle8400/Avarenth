@@ -478,7 +478,7 @@
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
       var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       var pcamp = activeCamp();
-      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : '#/' + k; });
+      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k; });
       $tabs.hidden = false;
       return;
     }
@@ -490,7 +490,7 @@
     $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
     var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
     var camp = activeCamp(), cs = camp ? '/' + encodeURIComponent(camp.slug) : '';
-    $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return k === 'wiki' && camp ? '#/campaign/' + encodeURIComponent(camp.slug) : '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
+    $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return k === 'wiki' && camp ? '#/campaign/' + encodeURIComponent(camp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
     $tabs.hidden = false;
   }
 
@@ -11603,7 +11603,7 @@
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
         if (!ocamp) break;
-        writeLocal('avarenth-camp', ocamp.id); AT.key = null; AT.sel = null;
+        writeLocal('avarenth-camp', ocamp.id); AT.key = 'isles'; AT.sel = null;
         if (isDM()) { go('#/campaign/' + encodeURIComponent(ocamp.slug)); break; }
         go('#/campaign/' + encodeURIComponent(ocamp.slug));
         break;
@@ -12638,6 +12638,7 @@
       $view.innerHTML = '<div class="page"><div class="empty">Unrolling the map…</div></div>'; return;
     }
     if (arg === 'world') AT.key = 'world';
+    if (arg !== AT.lastArg) { AT.lastArg = arg; if (arg === 'isles') AT.key = 'isles'; }
     if (arg && /^city:/.test(arg) && CITIES[arg.split(':')[1]]) AT.key = arg;
     if (!AT.key) { var saved = readLocal('avarenth-view'); AT.key = saved && (saved === 'isles' || saved === 'world' || cityOfKey(saved)) ? saved : 'isles'; }
     var im = islesMap();
