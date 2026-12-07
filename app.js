@@ -428,11 +428,28 @@
     return '<span class="bar-clock"><a href="#/calendar/' + q + '" aria-label="Open the calendar">' + esc(dt.m ? dt.d + ' ' + CAL_MONTHS[dt.m - 1][0] : 'Crowning Day') + '</a>' +
       '<a href="#/weather/' + q + '" aria-label="Open the weather">' + (e ? e.hi + '° ' + esc(e.c) : 'Weather') + '</a></span>';
   }
+  // Two headers: the world's (lore, globe, rules, spells) and the campaign's (map, party, shops and the rest).
+  var WORLD_ROUTES = { wiki: 1, rules: 1, spells: 1, 'spell-new': 1, 'spell-edit': 1, homebrew: 1, customize: 1, join: 1, 'campaign-edit': 1, monsters: 1 };
+  var WORLD_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['homebrew', 'Homebrew', '#/homebrew']];
+  function headerLevel(r) {
+    if (WORLD_ROUTES[r.name]) return 'world';
+    if (r.name === 'map' && r.arg === 'world') return 'world';
+    if (r.name === 'a') { var a = articleBySlug(r.arg); if (a && !a.campaign_id) return 'world'; }
+    return 'campaign';
+  }
+  function worldChrome(r) {
+    $barRight.innerHTML = '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
+    var cur = r.name === 'map' ? 'globe' : r.name === 'a' || r.name === 'customize' || r.name === 'join' || r.name === 'campaign-edit' ? 'wiki' : r.name === 'spell-new' || r.name === 'spell-edit' ? 'spells' : r.name === 'monsters' ? 'homebrew' : r.name;
+    $tabs.innerHTML = WORLD_TABS.map(function (t) { return '<a href="' + t[2] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
+    $tabs.hidden = false;
+  }
   function renderChrome() {
     helperSync();
     var r = parseRoute();
     document.body.classList.toggle('table-mode', isTable());
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
+    var brand = document.querySelector('.brand'); if (brand) brand.setAttribute('href', '#/wiki');
+    if (session && isMember() && headerLevel(r) === 'world') { worldChrome(r); return; }
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
       var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
