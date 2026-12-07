@@ -429,6 +429,7 @@
       '<a href="#/weather/' + q + '" aria-label="Open the weather">' + (e ? e.hi + '° ' + esc(e.c) : 'Weather') + '</a></span>';
   }
   function renderChrome() {
+    helperSync();
     var r = parseRoute();
     document.body.classList.toggle('table-mode', isTable());
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
@@ -819,6 +820,7 @@
       '<p class="note" style="margin:6px 0 0">' + esc(session.user.email || '') + ' · ' + (isDM() ? 'Dungeon Master' : 'Player') + '</p></div>' +
       '<form class="form" id="account-form" novalidate><div class="field"><label for="acc-name">Display name</label><input type="text" id="acc-name" value="' + esc(profile.display_name) + '" maxlength="60"></div>' +
       '<div class="actions"><button type="submit" class="btn primary">Save name</button><button type="button" class="btn" data-act="signout">Sign out</button></div></form>' +
+      '<section class="group-box" style="margin-top:20px"><h2>Helper</h2><p class="note" style="margin-top:0">The round search button in the corner. It looks up spells, rules, items and lore without leaving the page you are on.</p><div class="actions"><button type="button" class="btn' + (helperPref() === 'on' ? ' primary' : '') + '" data-act="helper-toggle" aria-pressed="' + (helperPref() === 'on') + '">' + (helperPref() === 'on' ? 'Helper is on. Tap to turn it off' : 'Helper is off. Tap to turn it on') + '</button></div></section>' +
       (isDM() ? '<section class="group-box" style="margin-top:20px"><h2>Backup</h2><p class="note" style="margin-top:0">Downloads everything: the wiki, maps and pins, campaigns, characters, shops, crimes, quests, homebrew, the lot, as one file. Keep it somewhere safe. If anything is ever lost, that file puts it all back.</p>' +
         '<div class="actions"><button type="button" class="btn primary" data-act="backup">Download a backup</button></div>' + (ui.lastBackup ? '<p class="note">Last one: ' + esc(ui.lastBackup) + '</p>' : '') + '</section>' : '') + '</div>';
   }
@@ -11562,6 +11564,7 @@
       case 'reload-members': loadMembers().then(renderMembers).catch(function (err) { fail(err); }); break;
       case 'newchar': ui.newChar = true; renderCharacters(); var f = document.getElementById('nc-name'); if (f) f.focus(); break;
       case 'newchar-cancel': ui.newChar = false; renderCharacters(); break;
+      case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
         if (!ocamp) break;
@@ -13911,6 +13914,137 @@
     }).catch(function (e) { fail(e, 'Could not save the character.'); });
   }
 
+  /* ================= Helper: a little search bubble for rules, spells and lore ================= */
+  var HELP = { open: false, q: '', sel: null, idx: null, built: 0, mounted: false };
+  function helperPref() {
+    var v = profile && profile.prefs && profile.prefs.helper;
+    if (v !== 'on' && v !== 'off') v = readLocal('av-helper');
+    return v === 'off' ? 'off' : 'on';
+  }
+  function helperOn() { return !!(session && profile && isMember() && !isTable() && !INTRO && helperPref() === 'on'); }
+  function setHelperPref(v) {
+    writeLocal('av-helper', v);
+    if (profile) {
+      var prefs = Object.assign({}, profile.prefs || {}); prefs.helper = v; profile.prefs = prefs;
+      sb.from('profiles').update({ prefs: prefs }).eq('id', uid()).then(function (r) { if (r.error) fail(r.error, 'Could not save that. It is kept on this device for now.'); });
+    }
+    if (v === 'off') HELP.open = false;
+    helperSync();
+  }
+  function arr(x) { return Array.isArray(x) ? x.join(', ') : String(x || ''); }
+  function helperBuild() {
+    var out = [];
+    (spells || []).forEach(function (sp) {
+      if (sp.status === 'pending' && !isDM()) return;
+      out.push({ k: 'Spell', t: sp.name, s: levelText(sp.level) + (sp.school ? ' · ' + sp.school : ''), h: arr(sp.classes) + ' ' + (sp.school || '') + ' ' + (sp.concentration ? 'concentration' : '') + ' ' + (sp.ritual ? 'ritual' : ''), ref: sp.name });
+    });
+    if (SRD) {
+      (SRD.feats || []).forEach(function (f) { out.push({ k: 'Feat', t: f.name, s: f.kind || f.category || 'Feat', h: f.prereq || '', ref: f }); });
+      Object.keys(SRD.backgrounds || {}).forEach(function (n) { out.push({ k: 'Background', t: n, s: 'Background', h: JSON.stringify(SRD.backgrounds[n]), ref: { bg: n } }); });
+      Object.keys(SRD.species || {}).forEach(function (n) { out.push({ k: 'Species', t: n, s: 'Species', h: (SRD.species[n].type || ''), ref: { sp: n } }); });
+      Object.keys(SRD.classes || {}).forEach(function (c) { (SRD.classes[c] || []).forEach(function (f) { out.push({ k: 'Class', t: f[1], s: c + ' · level ' + f[0], h: c, ref: { blocks: f[2] } }); }); });
+      Object.keys(SRD.options || {}).forEach(function (g) { (SRD.options[g] || []).forEach(function (o) { out.push({ k: 'Option', t: o.name, s: g, h: g, ref: { blocks: o.text } }); }); });
+    }
+    if (GEAR) {
+      ['weapons', 'armor', 'gear', 'tools', 'magic'].forEach(function (g) {
+        (GEAR[g] || []).forEach(function (it) {
+          var sub = g === 'weapons' ? (it.cat + ' · ' + (it.dmg || '') + ' ' + (it.type || '')) : g === 'magic' ? (it.rarity || 'Magic item') : g === 'armor' ? 'Armor' : g === 'tools' ? 'Tool' : 'Gear';
+          out.push({ k: g === 'magic' ? 'Magic item' : 'Gear', t: it.name, s: sub.trim(), h: arr(it.props) + ' ' + (it.mastery || ''), ref: { gear: it } });
+        });
+      });
+    }
+    visibleArticles().forEach(function (a) { if (!isTrash(a) && a.title) out.push({ k: 'Wiki', t: a.title, s: a.template || 'Article', h: String(a.summary || ''), ref: { slug: a.slug } }); });
+    out.forEach(function (o) { o.lt = String(o.t).toLowerCase(); o.lh = (o.lt + ' ' + o.s + ' ' + o.k + ' ' + o.h).toLowerCase(); });
+    return out;
+  }
+  function helperLoad() {
+    var ps = [];
+    if (spells === null) ps.push(loadSpells().catch(function () {}));
+    ps.push(loadSpellText(), loadSrd(), loadGear());
+    return Promise.all(ps).catch(function () {}).then(function () { HELP.idx = helperBuild(); HELP.built = articles.length; if (HELP.open) helperResults(); });
+  }
+  function helperSearch(q) {
+    var toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!toks.length || !HELP.idx) return [];
+    var res = [];
+    HELP.idx.forEach(function (o) {
+      var sc = 0;
+      for (var i = 0; i < toks.length; i++) {
+        var t = toks[i], at = o.lt.indexOf(t);
+        if (at === 0) sc += 60; else if (at > 0 && o.lt.charAt(at - 1) === ' ') sc += 40; else if (at > 0) sc += 22; else if (o.lh.indexOf(t) >= 0) sc += 6; else return;
+      }
+      if (o.lt === toks.join(' ')) sc += 100;
+      res.push({ o: o, sc: sc - Math.min(o.t.length, 40) * 0.1 });
+    });
+    res.sort(function (a, b) { return b.sc - a.sc; });
+    return res.slice(0, 30).map(function (r) { return r.o; });
+  }
+  function helperDetail(o) {
+    var r = o.ref, head = '<h3 class="hp-h">' + esc(o.t) + '</h3><p class="hp-sub">' + esc(o.k + ' · ' + o.s) + '</p>', body = '';
+    if (o.k === 'Spell') { body = spellBodyHtml(spellByName(o.ref) || { name: o.ref, level: 0 }); if (!SPTEXT) loadSpellText().then(function () { if (HELP.sel === o) helperShow(); }); }
+    else if (o.k === 'Feat') body = (r.prereq ? '<p class="note">Prerequisite: ' + esc(r.prereq) + '</p>' : '') + '<div class="srd-body">' + srdBlocks(r.text) + '</div>';
+    else if (o.k === 'Background') { var b = SRD.backgrounds[r.bg]; body = '<dl class="sp-facts">' + Object.keys(b).filter(function (k) { return typeof b[k] === 'string'; }).map(function (k) { return '<div><dt>' + esc(k) + '</dt><dd>' + esc(b[k]) + '</dd></div>'; }).join('') + '</dl>'; }
+    else if (o.k === 'Species') { var sp = SRD.species[r.sp]; body = '<p class="note">' + esc([sp.type, sp.size, sp.speed && 'Speed ' + sp.speed].filter(Boolean).join(' · ')) + '</p><div class="srd-body">' + srdBlocks(sp.text) + '</div>'; }
+    else if (r.blocks) body = '<div class="srd-body">' + srdBlocks(r.blocks) + '</div>';
+    else if (r.gear) {
+      var g = r.gear;
+      body = '<dl class="sp-facts">' + Object.keys(g).filter(function (k) { return k !== 'name' && k !== 'text' && k !== 'head' && g[k] !== '' && g[k] != null && typeof g[k] !== 'object' || k === 'props'; }).map(function (k) { return '<div><dt>' + esc(k) + '</dt><dd>' + esc(arr(g[k])) + '</dd></div>'; }).join('') + '</dl>' + (g.text ? '<p>' + esc(String(g.text)) + '</p>' : '');
+    } else if (r.slug) {
+      var a = articleBySlug(r.slug);
+      body = (a && a.summary ? '<p>' + inline(a.summary) + '</p>' : '<p class="note">No summary yet.</p>') + '<div class="actions"><button type="button" class="btn small" data-hp="page" data-slug="' + esc(r.slug) + '">Open the page</button></div>';
+    }
+    return '<button type="button" class="btn small quiet" data-hp="back">← Results</button>' + head + body;
+  }
+  function helperShow() {
+    var box = document.getElementById('hp-body'); if (!box) return;
+    if (HELP.sel) { box.innerHTML = helperDetail(HELP.sel); box.scrollTop = 0; return; }
+    helperResults();
+  }
+  function helperResults() {
+    var box = document.getElementById('hp-body'); if (!box || HELP.sel) return;
+    if (!HELP.idx) { box.innerHTML = '<p class="note">Opening the books…</p>'; return; }
+    var q = HELP.q.trim();
+    if (!q) { box.innerHTML = '<p class="note hp-hint">Look up a spell, feat, background, species, class feature, item or a page of the wiki. Try “fireball”, “wizard cantrips” or “longsword”.</p>'; return; }
+    var r = helperSearch(q);
+    box.innerHTML = r.length ? '<div class="list">' + r.map(function (o, i) { return '<button type="button" class="row hp-row" data-hp="pick" data-i="' + HELP.idx.indexOf(o) + '"><span class="row-main"><b>' + esc(o.t) + '</b><span>' + esc(o.k + ' · ' + o.s) + '</span></span></button>'; }).join('') + '</div>' : '<p class="note">Nothing found for “' + esc(q) + '”.</p>';
+  }
+  function helperMount() {
+    if (HELP.mounted) return;
+    HELP.mounted = true;
+    var el = document.createElement('div'); el.id = 'helper'; el.hidden = true;
+    el.innerHTML = '<button type="button" class="hp-btn" id="hp-btn" data-hp="toggle" aria-label="Open the helper" aria-expanded="false">' + SEARCH_ICON + '</button>' +
+      '<section class="hp-sheet" id="hp-sheet" role="dialog" aria-label="Helper" hidden><div class="hp-top"><label class="hp-search"><span class="sr">Search rules, spells and lore</span><input type="search" id="hp-q" placeholder="Search spells, rules, lore…" autocomplete="off" autocapitalize="off"></label><button type="button" class="icon-btn" data-hp="close" aria-label="Close the helper">✕</button></div><div class="hp-body" id="hp-body"></div></section>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-hp]'); if (!t) return;
+      var a = t.getAttribute('data-hp');
+      if (a === 'toggle') helperToggle(!HELP.open);
+      else if (a === 'close') helperToggle(false);
+      else if (a === 'back') { HELP.sel = null; helperShow(); }
+      else if (a === 'pick') { HELP.sel = HELP.idx[num(t.getAttribute('data-i'), 0)] || null; helperShow(); }
+      else if (a === 'page') { helperToggle(false); go('#/a/' + encodeURIComponent(t.getAttribute('data-slug'))); }
+    });
+    el.querySelector('#hp-q').addEventListener('input', function (e) { HELP.q = e.target.value; HELP.sel = null; helperResults(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && HELP.open) helperToggle(false); });
+  }
+  function helperToggle(open) {
+    HELP.open = !!open;
+    var sh = document.getElementById('hp-sheet'), b = document.getElementById('hp-btn'); if (!sh) return;
+    sh.hidden = !HELP.open; b.setAttribute('aria-expanded', String(HELP.open));
+    if (HELP.open) {
+      if (!HELP.idx || HELP.built !== articles.length) helperLoad();
+      helperShow();
+      var q = document.getElementById('hp-q'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus();
+    }
+  }
+  function helperSync() {
+    var on = helperOn();
+    if (on) helperMount();
+    var el = document.getElementById('helper'); if (!el) return;
+    el.hidden = !on;
+    if (!on && HELP.open) { HELP.open = false; var sh = document.getElementById('hp-sheet'); if (sh) sh.hidden = true; }
+  }
+
   /* ================= Intro: a spinning globe while the archive loads ================= */
   var INTRO = null;
   function introWanted() {
@@ -14005,6 +14139,7 @@
     GL.lon0 = I.saved.lon0; GL.lat0 = I.saved.lat0; GL.zoom = I.saved.zoom; GL.dirty = true;
     try { sessionStorage.setItem('av-intro', '1'); } catch (e) {}
     if (I.el.parentNode) I.el.parentNode.removeChild(I.el);
+    helperSync();
   }
 
   /* ================= Boot ================= */
