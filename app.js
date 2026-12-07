@@ -428,6 +428,23 @@
     return '<span class="bar-clock"><a href="#/calendar/' + q + '" aria-label="Open the calendar">' + esc(dt.m ? dt.d + ' ' + CAL_MONTHS[dt.m - 1][0] : 'Crowning Day') + '</a>' +
       '<a href="#/weather/' + q + '" aria-label="Open the weather">' + (e ? e.hi + '° ' + esc(e.c) : 'Weather') + '</a></span>';
   }
+  // A back button on pages that sit outside the menu. The account page also drops the top bar.
+  var BACK_ROUTES = { account: 1, campaign: 1, 'campaign-edit': 1, join: 1, customize: 1, a: 1, c: 1, build: 1, 'level-up': 1, multiclass: 1, shop: 1, 'shop-edit': 1, 'map-edit': 1, pins: 1, 'new': 1, edit: 1, builder: 1, members: 1 };
+  var NAVN = 0, BACKING = false;
+  window.addEventListener('hashchange', function () { if (BACKING) { BACKING = false; NAVN = Math.max(0, NAVN - 1); } else NAVN++; });
+  function goBack() { if (NAVN > 0) { BACKING = true; history.back(); } else go('#/wiki'); }
+  function backbarSync(r) {
+    var on = !!(session && profile && isMember() && !isTable() && BACK_ROUTES[r.name] && !INTRO);
+    var bar = document.getElementById('backbar');
+    if (on && !bar) {
+      bar = document.createElement('div'); bar.id = 'backbar'; bar.className = 'backbar';
+      bar.innerHTML = '<button type="button" class="back-btn" aria-label="Go back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>';
+      var hdr = document.querySelector('header.bar'); hdr.parentNode.insertBefore(bar, hdr.nextSibling);
+      bar.addEventListener('click', goBack);
+    }
+    if (bar) bar.hidden = !on;
+    document.body.classList.toggle('no-bar', on && r.name === 'account');
+  }
   // Two headers: the world's (lore, globe, rules, spells) and the campaign's (map, party, shops and the rest).
   var WORLD_ROUTES = { wiki: 1, rules: 1, spells: 1, 'spell-new': 1, 'spell-edit': 1, homebrew: 1, customize: 1, join: 1, 'campaign-edit': 1, monsters: 1 };
   var WORLD_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['homebrew', 'Homebrew', '#/homebrew']];
@@ -446,6 +463,7 @@
   function renderChrome() {
     helperSync();
     var r = parseRoute();
+    backbarSync(r);
     document.body.classList.toggle('table-mode', isTable());
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
     var brand = document.querySelector('.brand'); if (brand) brand.setAttribute('href', '#/wiki');

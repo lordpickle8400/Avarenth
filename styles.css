@@ -1603,3 +1603,10 @@ details.acc .field { margin: 8px 0; }
 .atlas.is-globe .at-globe { filter: drop-shadow(0 0 26px rgba(110, 170, 255, .35)); }
 .atlas.is-globe .at-tools { display: none; }
 .atlas.is-globe .at-crumbs { right: 10px; }
+
+/* Back button on pages outside the menu */
+.backbar { padding: 6px 12px; background: var(--bg, #0f1013); }
+.back-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px 0 6px; background: none; border: 0; color: var(--accent-ink, #d9a94e); font: inherit; font-size: 15px; cursor: pointer; border-radius: 10px; }
+.back-btn:hover, .back-btn:focus-visible { background: rgba(217,169,78,.12); }
+body.no-bar .bar { display: none; }
+body.no-bar .backbar { position: sticky; top: 0; z-index: 30; padding-top: max(6px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
