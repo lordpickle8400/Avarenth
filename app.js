@@ -12381,7 +12381,7 @@
     });
     if (!best) { if (AT.sel) closePanel(); return; }
     if (best.t === 'isles') return openSel({ t: 'article', slug: 'the-dornish-isles' });
-    openSel({ t: 'wdot', i: best.i });
+    openSel({ t: 'article', slug: 'small-islands' });
   }
   function globeHint() {
     var el = document.getElementById('at-hint'); if (!el) return;
