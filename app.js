@@ -471,7 +471,6 @@
     helperSync();
     var r = parseRoute();
     backbarSync(r);
-    document.body.classList.toggle('table-mode', isTable());
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
     var brand = document.querySelector('.brand'); if (brand) brand.setAttribute('href', '#/wiki');
     if (session && isMember() && headerLevel(r) === 'world') { worldChrome(r); return; }
@@ -500,7 +499,6 @@
     if (!sb) return renderNoLibrary();
     if (!session) return renderAuth();
     if (!profile) return renderMessage('Setting up your account…', 'This only takes a moment. If it sticks, refresh the page.');
-    if (isTable()) { if (!TABLE) startTable(); return renderAtlas(''); }
     if (!isMember()) return renderPending();
     if (!isDM()) return renderPlayer(parseRoute());
     var r = parseRoute();
@@ -3556,7 +3554,7 @@
           return '<div class="npc-row"><span class="k">' + p[1] + '</span><span class="v">' + esc(npc[p[0]]) + '</span><button type="button" class="linkish" data-act="npc-reroll" data-part="' + p[0] + '" aria-label="New ' + p[1].toLowerCase() + '">↻</button></div>';
         }).join('') + (npc.clock ? '<div class="npc-row"><span class="k">Clockwork</span><span class="v">Owns ' + esc(npc.clock) + '</span></div>' : '') + (npc.words ? '<div class="npc-row"><span class="k">You said</span><span class="v">' + esc(npc.words) + '</span></div>' : '') +
         '<div class="actions"><button type="button" class="btn primary" data-act="npc-save">Save to the wiki</button><button type="button" class="btn" data-act="npc-again">Another like this</button></div>' +
-        '<p class="note">Saved NPCs start hidden from the table: the party only sees them once you mark them met.</p></section>';
+        '<p class="note">Saved NPCs start hidden from the party: they only see them once you mark them met.</p></section>';
     }
     $view.innerHTML = html + '</div>';
   }
@@ -11527,8 +11525,6 @@
       case 'newchar-in': go('#/party/new'); break;
       case 'pc-edit': ui.pcEdit = el.getAttribute('data-id'); render(); break;
       case 'tstate': setTableState(el.getAttribute('data-slug'), el.getAttribute('data-state')); break;
-      case 'tshow': tableSend('show', { slug: el.getAttribute('data-slug') }); toast('Sent to the table'); break;
-      case 'tshow-party': tableSend('show', { party: true }); toast('Sent to the table'); break;
       case 'pc-cancel': ui.pcEdit = null; render(); break;
       case 'pc-delete':
         var pcd = el.getAttribute('data-id');
@@ -12616,7 +12612,7 @@
       '<div class="at-fade" id="at-fade"></div>' +
       '<div class="at-top">' +
       '<div class="at-search"><label class="sr" for="at-q">Search places, people and shops</label>' + SEARCH_ICON + '<input id="at-q" type="search" placeholder="' + (TABLE ? 'Find a place or person you know…' : 'Find a place, person or shop…') + '" autocomplete="off" value="' + esc(AT.q) + '"><div class="at-results" id="at-results" hidden></div></div>' +
-      (TABLE ? '<div class="at-tools"><button type="button" class="at-btn" data-at="party">Party</button>' + (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="pins" aria-pressed="' + !AT.hidePins + '" title="Show or hide the place pins">Pins</button>') + '<button type="button" class="at-btn" data-at="tpin-add" aria-pressed="' + (AT.placing === 'tpin') + '">+ Pin</button><button type="button" class="at-btn" data-at="measure" aria-pressed="' + !!AT.measure + '">Measure</button><button type="button" class="at-btn icon" data-at="full" aria-label="Full screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="at-btn icon" data-at="menu" aria-label="More">⋯</button></div></div>' : '') +
+      (TABLE ? '<div class="at-tools"><button type="button" class="at-btn" data-at="party">Party</button>' + (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="pins" aria-pressed="' + !AT.hidePins + '" title="Show or hide the place pins">Pins</button>') + '<button type="button" class="at-btn" data-at="tpin-add" aria-pressed="' + (AT.placing === 'tpin') + '">+ Pin</button><button type="button" class="at-btn" data-at="measure" aria-pressed="' + !!AT.measure + '">Measure</button><button type="button" class="at-btn icon" data-at="full" aria-label="Full screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>' : '') +
       (TABLE ? '' : '<div class="at-tools">' +
       (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="party" title="The party">Party</button>') +
       (cityOfKey(AT.key) ? '<button type="button" class="at-btn" data-at="cityshops" aria-pressed="' + (AT.sel && AT.sel.t === 'cityshops' ? 'true' : 'false') + '" title="Shops in this city">Shops</button>' : '') +
@@ -12627,7 +12623,6 @@
       '<button type="button" class="at-btn icon" data-at="full" title="Full screen (F)" aria-label="Full screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>' +
       '</div></div>') +
       '<div class="at-crumbs" id="at-crumbs"></div>' +
-      (TABLE ? '<div class="at-layers" id="at-menu" hidden><button type="button" class="btn small" data-at="tsignout">Sign out of the table</button></div>' : '') +
       '<div class="at-layers" id="at-layers" hidden></div>' +
       '<div class="at-hint" id="at-hint" hidden></div>' +
       '<div class="at-zoom"><button type="button" class="at-btn icon" data-at="zin" aria-label="Zoom in">+</button><button type="button" class="at-btn icon" data-at="zout" aria-label="Zoom out">−</button></div>' +
@@ -13113,7 +13108,7 @@
       title.textContent = 'The journey' + (camp && travel[camp.id] ? ' · ' + dateShort(travel[camp.id]) : '');
       var pmk = m ? partyMarker(m.id) : null;
       body.innerHTML = '<div class="at-acts">' + (pmk ? '<button type="button" class="btn small" data-at="fly" data-x="' + pmk.x + '" data-y="' + pmk.y + '">Show the party</button>' : '') +
-        '<button type="button" class="btn small" data-at="place" data-what="party">Move the party</button><button type="button" class="btn small" data-at="place" data-what="dest">Set destination</button><button type="button" class="btn small" data-act="tshow-party">Show the table</button><a class="btn small quiet" href="#/party">Roster</a></div>' + partyStrip() + '<div id="at-journey"></div>';
+        '<button type="button" class="btn small" data-at="place" data-what="party">Move the party</button><button type="button" class="btn small" data-at="place" data-what="dest">Set destination</button><a class="btn small quiet" href="#/party">Roster</a></div>' + partyStrip() + '<div id="at-journey"></div>';
       if (camp) intoPanel(document.getElementById('at-journey'), function () { renderTravel(camp.slug, 'panel'); });
     } else if (sel.t === 'mark') {
       var c = cityOfKey(sel.key), mk2 = c ? (c.level.marks || []).filter(function (x) { return x.n === sel.n; })[0] : null;
@@ -13206,10 +13201,6 @@
         if (TBL.pendingDel !== tid) { TBL.pendingDel = tid; return renderPanel(); }
         TBL.pendingDel = null;
         return sb.from('table_pins').delete().eq('id', tid).then(function (r) { if (r.error) return fail(r.error, 'Could not delete the pin.'); TBL.pins = TBL.pins.filter(function (p) { return p.id !== tid; }); AT.sel = null; refreshAtlas(); toast('Pin removed'); });
-      case 'menu': var mn = document.getElementById('at-menu'); if (mn) mn.hidden = !mn.hidden; return;
-      case 'tsignout':
-        if (!TBL.confirmOut) { TBL.confirmOut = true; el.textContent = 'Tap again: you’ll need the table password to get back in'; return; }
-        TBL.confirmOut = false; return sb.auth.signOut();
       case 'zin': case 'zout': if (globeShown()) { GL.zoom = Math.max(0.6, Math.min(10, GL.zoom * (a === 'zin' ? 1.4 : 0.71))); GL.dirty = true; return; } var s = stageSize(); zoomAt(s.w / 2, s.h / 2, a === 'zin' ? 1.6 : 1 / 1.6); return userMoved();
     }
   }
@@ -13241,8 +13232,6 @@
     }
     var lp = document.getElementById('at-layers');
     if (lp && !lp.hidden && !e.target.closest('#at-layers')) { lp.hidden = true; }
-    var mn = document.getElementById('at-menu');
-    if (mn && !mn.hidden && !e.target.closest('#at-menu')) { mn.hidden = true; TBL.confirmOut = false; }
     var res = document.getElementById('at-results');
     if (res && !res.hidden && !e.target.closest('.at-search')) res.hidden = true;
   }, true);
@@ -13646,26 +13635,19 @@
     $view.innerHTML = html;
   }
 
-  /* ================= The table screen =================
-     A laptop in the middle of the table, signed in as the 'table' account. It shows the map, the party,
-     their route and trail, their own pins, and the wiki pages they know. The database only ever hands it
-     what the party knows (table_world), so there are no secrets on this screen to find. */
+  /* ================= The players' map =================
+     What a player sees on their phone: the map, the party, their route and trail, party pins, and the places
+     they know. The database only hands over what the party knows (table_world), so no secrets reach the phone. */
   var TABLE = false;
   var TBL = { trail: [], pins: [], loading: null, flash: null };
   var PIN_COLORS = { gold: '#e2b552', red: '#e0675a', blue: '#5aa2e0', green: '#5ec27a', purple: '#b07ce0', white: '#f2efe6' };
-  function isTable() { return !!profile && profile.role === 'table'; }
+  function isTable() { return false; } // the shared table sign-in is gone; every phone runs the same player map
 
   function loadTable() {
     if (TBL.loading) return TBL.loading;
     TBL.loading = sb.rpc('table_world').then(function (r) {
       if (r.error) throw r.error;
       var w = r.data || {}, m = w.map;
-      if (isTable() && w.campaign && !campaigns.some(function (c) { return c.id === w.campaign; })) campaigns = campaigns.concat([{ id: w.campaign, slug: 'table', name: '', status: 'active' }]);
-      // Only the table screen runs on the table's trimmed article list. Players and the DM keep the real wiki, so campaign lore and what a player may read are not cut down to what the table knows.
-      if (isTable()) {
-        articles = (w.articles || []).map(function (a) { return { id: 'a:' + a.slug, slug: a.slug, title: a.title, template: a.template, summary: a.summary || '', fields: a.fields || {}, sections: a.sections || [], hidden: false, state: a.state, campaign_id: null }; });
-        secrets = {};
-      }
       if (m) {
         maps = [{ id: m.id, name: m.name, image_path: m.image_path, width: m.width, height: m.height, miles_across: m.miles_across }];
         var list = (w.spots || []).map(function (s) { var a = articleBySlug(s.slug); return { id: 'spot:' + s.slug, map_id: m.id, kind: 'place', article_slug: s.slug, label: a ? a.title : s.slug, x: s.x, y: s.y, info: s.type ? { type: s.type } : null }; });
@@ -13677,11 +13659,10 @@
           else grids[m.id] = false;
         }
       }
-      // The table's travel record is trimmed. Players and the DM keep their full one (arrival, food and so on) and just take the fresh position on top.
-      if (isTable()) { travel = {}; if (w.travel && w.campaign) travel[w.campaign] = w.travel; }
-      else if (w.travel && w.campaign) travel[w.campaign] = Object.assign({}, travel[w.campaign] || {}, w.travel);
+      // The map's travel record is trimmed. Keep the full one (arrival, food and so on) and just take the fresh position on top.
+      if (w.travel && w.campaign) travel[w.campaign] = Object.assign({}, travel[w.campaign] || {}, w.travel);
       TBL.trail = w.trail || [];
-      loaded.wiki = true; loaded.maps = true; if (isTable()) loaded.shops = false;
+      loaded.maps = true;
       return m ? sb.from('table_pins').select('*').eq('map_id', m.id).order('created_at') : null;
     }).then(function (r) {
       if (r && !r.error) TBL.pins = r.data || [];
@@ -13693,25 +13674,17 @@
     TABLE = true;
     AT.linked = false;
     AT.layers = { towns: true, labels: false, ruins: false, tolls: false, party: true, shops: false, marks: false, grid: false, districts: true };
-    if (isTable()) document.body.classList.add('table-mode');
     loadTable().then(render).catch(function (e) { fail(e, 'Could not load the table map.'); });
     // The DM previewing the player screen doesn't get pulled around by his own table pushes or the refresh timer.
     if (realDM()) return;
     if (sb.channel && !tableChannel) {
       tableChannel = sb.channel('avarenth-table', { config: { broadcast: { self: false } } })
         .on('broadcast', { event: 'refresh' }, function () { loadTable().then(function () { if (document.getElementById('atlas')) refreshAtlas(); }).catch(function () {}); })
-        .on('broadcast', { event: 'show' }, function (msg) { var p = msg.payload || {}; loadTable().then(function () { tableShow(p); }).catch(function () {}); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'table_pins' }, function () { loadTable().then(function () { if (document.getElementById('atlas')) refreshAtlas(); }).catch(function () {}); })
         .subscribe();
     }
     clearInterval(startTable.poll);
-    startTable.poll = setInterval(function () { if (!document.hidden) (isTable() ? loadTable() : loadTravel().then(loadTable)).then(function () { if (document.getElementById('atlas')) refreshAtlas(); }).catch(function () {}); }, 30000);
-  }
-  // The DM pushed something onto the table: fly there and open it.
-  function tableShow(p) {
-    if (p.slug && articleBySlug(p.slug)) { openSel({ t: 'article', slug: p.slug }, true); var pin = pinForArticle(articleBySlug(p.slug)); if (pin) { animateTo(pin.x, pin.y, Math.max(AT.k, AT.fit * 3), 600, true); flashAt(pin.x, pin.y); } }
-    else if (p.party) { var pm = islesMap() && partyMarker(islesMap().id); if (pm) { animateTo(pm.x, pm.y, Math.max(AT.k, AT.fit * 2.5), 600, true); } openSel({ t: 'journey' }, true); }
-    else if (p.x != null) { animateTo(p.x, p.y, Math.max(AT.k, AT.fit * 3), 600, true); flashAt(p.x, p.y); }
+    startTable.poll = setInterval(function () { if (!document.hidden) loadTravel().then(loadTable).then(function () { if (document.getElementById('atlas')) refreshAtlas(); }).catch(function () {}); }, 30000);
   }
   function flashAt(x, y) { TBL.flash = { x: x, y: y }; refreshAtlas(); clearTimeout(flashAt.t); flashAt.t = setTimeout(function () { TBL.flash = null; if (document.getElementById('atlas')) refreshAtlas(); }, 2600); }
 
@@ -13816,8 +13789,8 @@
   function tableStateBar(a) {
     var s = a.table_state || 'unknown', place = a.template === 'Settlement' || a.template === 'Location';
     var opts = [['unknown', 'Unknown'], ['heard', 'Heard of'], ['known', place ? 'Visited' : 'Met']];
-    return '<div class="tstate"><span class="eyebrow">At the table</span><div class="seg" role="group" aria-label="What the party knows">' + opts.map(function (o) { return '<button type="button" data-act="tstate" data-slug="' + esc(a.slug) + '" data-state="' + o[0] + '" aria-pressed="' + (s === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-      (s !== 'unknown' ? '<button type="button" class="btn small" data-act="tshow" data-slug="' + esc(a.slug) + '">Show the table</button>' : '') + '</div>';
+    return '<div class="tstate"><span class="eyebrow">What the party knows</span><div class="seg" role="group" aria-label="What the party knows">' + opts.map(function (o) { return '<button type="button" data-act="tstate" data-slug="' + esc(a.slug) + '" data-state="' + o[0] + '" aria-pressed="' + (s === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+      '</div>';
   }
   function setTableState(slug, state) {
     var a = articleBySlug(slug); if (!a) return;
@@ -13825,7 +13798,7 @@
     if (state !== 'unknown' && a.hidden) patch.hidden = false;
     sb.from('articles').update(patch).eq('id', a.id).then(function (r) {
       if (r.error) return fail(r.error, 'Could not save that.');
-      a.table_state = state; if (patch.hidden === false) { a.hidden = false; toast('Unhidden, so the table can see it'); }
+      a.table_state = state; if (patch.hidden === false) { a.hidden = false; toast('Unhidden, so the party can see it'); }
       tableNudge(); render();
     });
   }
@@ -13846,7 +13819,7 @@
       if (a && !a.hidden && a.table_state !== 'known' && near(mk.x, mk.y)) { ids.push(a.id); a.table_state = 'known'; }
     });
     if (!ids.length) return;
-    sb.from('articles').update({ table_state: 'known' }).in('id', ids).then(function (r) { if (!r.error) { tableNudge(); toast(ids.length === 1 ? 'Marked visited for the table' : ids.length + ' places marked visited for the table'); } });
+    sb.from('articles').update({ table_state: 'known' }).in('id', ids).then(function (r) { if (!r.error) { tableNudge(); toast(ids.length === 1 ? 'Marked visited for the party' : ids.length + ' places marked visited for the party'); } });
   }
 
   /* ================= Party: the DM's roster and class cheat sheets ================= */
@@ -14331,7 +14304,7 @@
   }
   function introReady() {
     var I = INTRO; if (!I || I.ready) return;
-    if (isTable() || !session) return introDone(true);
+    if (!session) return introDone(true);
     I.ready = true; I.facts = introFacts();
     var go = document.getElementById('intro-go'); if (go) go.hidden = false;
     introNext();
@@ -14363,11 +14336,10 @@
     var prev = uid();
     session = s;
     if (!s) introDone(true);
-    if (!s) { stopLive(); TABLE = false; document.body.classList.remove('table-mode'); clearInterval(startTable.poll); if (tableChannel) { sb.removeChannel(tableChannel); tableChannel = null; } $view.innerHTML = ''; profile = null; articles = []; secrets = {}; characters = []; members = []; spells = null; loaded = { wiki: false, chars: false, members: false }; render(); return; }
+    if (!s) { stopLive(); TABLE = false; clearInterval(startTable.poll); if (tableChannel) { sb.removeChannel(tableChannel); tableChannel = null; } $view.innerHTML = ''; profile = null; articles = []; secrets = {}; characters = []; members = []; spells = null; loaded = { wiki: false, chars: false, members: false }; render(); return; }
     if (prev === s.user.id && booted) return;
     booted = loadProfile()
-      .then(function (pr) { if (isTable()) introDone(true); return pr; })
-      .then(function () { render(); if (isTable()) loadSrd(); if (isMember()) return loadAll().then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return loadTable().then(render); }); })
+      .then(function () { render(); if (isMember()) return loadAll().then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return loadTable().then(render); }); })
       .then(function () { render(); introReady(); keepScroll(); })
       .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); introReady(); });
   }
