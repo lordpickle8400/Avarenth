@@ -12455,6 +12455,8 @@
     return m ? { map: m, w: m.width || 2048, h: m.height || 1536, name: m.name } : null;
   }
   function placeTier(mk) {
+    var pt = mk.info && mk.info.type;
+    if (pt) return /^(capital|noble|city)$/.test(pt) ? 1 : /^(castle|town|monastery|college)$/.test(pt) ? 2 : 3;
     var a = mk.article_slug ? articleBySlug(mk.article_slug) : null, ty = String(a && a.fields ? (a.fields.Type || '') : '');
     if (/capital|city/i.test(ty) || (CITIES && mk.article_slug && CITIES[mk.article_slug])) return 1;
     if (/town|castle|fort|keep|port|seat|hold|monastery/i.test(ty)) return 2;
@@ -12498,7 +12500,7 @@
       var sel = AT.sel && ((AT.sel.t === 'marker' && AT.sel.id === mk.id) || (AT.sel.t === 'article' && mk.article_slug && AT.sel.slug === mk.article_slug));
       var n = L.shops && (mk.kind === 'place' || mk.kind === 'stop') ? shopCount(mk.article_slug) : 0;
       var city = CITIES && mk.article_slug && CITIES[mk.article_slug];
-      html += '<button type="button" class="ap ap-' + mk.kind + ' t' + tier + (sel ? ' sel' : '') + (city ? ' has-city' : '') + '" style="left:' + (mk.x * w.w) + 'px;top:' + (mk.y * w.h) + 'px" data-pin="marker" data-id="' + esc(mk.id) + '" aria-label="' + esc(markerLabel(mk)) + '"><i></i>' +
+      html += '<button type="button" class="ap ap-' + mk.kind + ' t' + tier + (mk.info && mk.info.type ? ' ty-' + mk.info.type : '') + (sel ? ' sel' : '') + (city ? ' has-city' : '') + '" style="left:' + (mk.x * w.w) + 'px;top:' + (mk.y * w.h) + 'px" data-pin="marker" data-id="' + esc(mk.id) + '" aria-label="' + esc(markerLabel(mk)) + '"><i></i>' +
         (L.labels ? '<span class="lbl">' + esc(markerLabel(mk)) + (n ? '<small>' + n + '</small>' : '') + '</span>' : '') + '</button>';
     });
     if (isDM() && L.shops && loaded.shops) shops.filter(function (sp) { return sp.map_id === m.id && sp.map_x != null; }).forEach(function (sp) {
@@ -13603,7 +13605,7 @@
       secrets = {};
       if (m) {
         maps = [{ id: m.id, name: m.name, image_path: m.image_path, width: m.width, height: m.height, miles_across: m.miles_across }];
-        var list = (w.spots || []).map(function (s) { var a = articleBySlug(s.slug); return { id: 'spot:' + s.slug, map_id: m.id, kind: 'place', article_slug: s.slug, label: a ? a.title : s.slug, x: s.x, y: s.y }; });
+        var list = (w.spots || []).map(function (s) { var a = articleBySlug(s.slug); return { id: 'spot:' + s.slug, map_id: m.id, kind: 'place', article_slug: s.slug, label: a ? a.title : s.slug, x: s.x, y: s.y, info: s.type ? { type: s.type } : null }; });
         if (w.party) list.push({ id: 'party', map_id: m.id, kind: 'party', label: 'The party', x: w.party.x, y: w.party.y });
         markers = {}; markers[m.id] = list;
         var tg = m.travel_grid;
