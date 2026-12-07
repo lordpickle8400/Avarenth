@@ -353,10 +353,10 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'World'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['characters', 'Characters'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
-  var TAB_DEFAULT = { dm: ['map', 'wiki', 'party', 'screen', 'shops'], player: ['map', 'wiki', 'characters', 'rules', 'spells'] };
+  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'characters', 'rules', 'spells'] };
   function tabRole() { return isDM() ? 'dm' : 'player'; }
   function tabPins() {
     var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; });
@@ -477,7 +477,8 @@
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
       var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
-      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return '#/' + k; });
+      var pcamp = activeCamp();
+      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : '#/' + k; });
       $tabs.hidden = false;
       return;
     }
@@ -489,7 +490,7 @@
     $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
     var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
     var camp = activeCamp(), cs = camp ? '/' + encodeURIComponent(camp.slug) : '';
-    $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
+    $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return k === 'wiki' && camp ? '#/campaign/' + encodeURIComponent(camp.slug) : '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
     $tabs.hidden = false;
   }
 
@@ -7762,8 +7763,8 @@
       out = { modes: r.modes.map(String), terrains: (r.terrains || []).map(String), speeds: r.speeds, paces: r.paces || { Normal: 1 }, ground: groundOf(r, r.terrains || []) };
     } else {
       // Older shape (mode miles x terrain multiplier): turn it into a grid.
-      var modes = Object.keys(r.modes || { Walking: 24 }), terrains = Object.keys(r.terrains || { Plains: 1 }), speeds = {};
-      terrains.forEach(function (tn) { speeds[tn] = {}; modes.forEach(function (mn) { speeds[tn][mn] = Math.round(Number(r.modes[mn] || 0) * Number(r.terrains[tn] || 1) * 10) / 10; }); });
+      var mm = r.modes || { Walking: 24 }, tm = r.terrains || { Plains: 1 }, modes = Object.keys(mm), terrains = Object.keys(tm), speeds = {};
+      terrains.forEach(function (tn) { speeds[tn] = {}; modes.forEach(function (mn) { speeds[tn][mn] = Math.round(Number(mm[mn] || 0) * Number(tm[tn] || 1) * 10) / 10; }); });
       out = { modes: modes, terrains: terrains, speeds: speeds, paces: r.paces || { Normal: 1 }, ground: groundOf(r, terrains) };
     }
     out.boats = boatsOf(r);
@@ -11617,7 +11618,7 @@
         var ocamp = campaignById(el.getAttribute('data-id'));
         if (!ocamp) break;
         writeLocal('avarenth-camp', ocamp.id); AT.key = null; AT.sel = null;
-        if (isDM()) { go('#/map'); break; }
+        if (isDM()) { go('#/campaign/' + encodeURIComponent(ocamp.slug)); break; }
         var mine = characters.filter(function (c) { return c.campaign_id === ocamp.id && c.owner_id === uid(); });
         go(mine.length === 1 ? '#/c/' + encodeURIComponent(mine[0].id) : '#/campaign/' + encodeURIComponent(ocamp.slug));
         break;
