@@ -11598,8 +11598,9 @@
       case 'view-as':
         // A clean restart, so the player screen boots exactly like a real player's: no DM data, timers or channels carried over.
         try { sessionStorage.setItem('av-as-player', asPlayer ? '0' : '1'); } catch (e) {}
+        // Stay on the same page and scroll spot, so you can compare what a player sees there.
+        try { sessionStorage.setItem('av-keep-y', String(Math.round(window.scrollY))); } catch (e) {}
         document.body.classList.add('switching');
-        location.hash = '#/wiki';
         setTimeout(function () { location.reload(); }, 60);
         break;
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
@@ -13660,8 +13661,11 @@
       if (r.error) throw r.error;
       var w = r.data || {}, m = w.map;
       if (isTable() && w.campaign && !campaigns.some(function (c) { return c.id === w.campaign; })) campaigns = campaigns.concat([{ id: w.campaign, slug: 'table', name: '', status: 'active' }]);
-      articles = (w.articles || []).map(function (a) { return { id: 'a:' + a.slug, slug: a.slug, title: a.title, template: a.template, summary: a.summary || '', fields: a.fields || {}, sections: a.sections || [], hidden: false, state: a.state, campaign_id: null }; });
-      secrets = {};
+      // Only the table screen runs on the table's trimmed article list. Players and the DM keep the real wiki, so campaign lore and what a player may read are not cut down to what the table knows.
+      if (isTable()) {
+        articles = (w.articles || []).map(function (a) { return { id: 'a:' + a.slug, slug: a.slug, title: a.title, template: a.template, summary: a.summary || '', fields: a.fields || {}, sections: a.sections || [], hidden: false, state: a.state, campaign_id: null }; });
+        secrets = {};
+      }
       if (m) {
         maps = [{ id: m.id, name: m.name, image_path: m.image_path, width: m.width, height: m.height, miles_across: m.miles_across }];
         var list = (w.spots || []).map(function (s) { var a = articleBySlug(s.slug); return { id: 'spot:' + s.slug, map_id: m.id, kind: 'place', article_slug: s.slug, label: a ? a.title : s.slug, x: s.x, y: s.y, info: s.type ? { type: s.type } : null }; });
@@ -14219,6 +14223,10 @@
     var y = window.scrollY;
     loadCharacters().then(function () { render(); window.scrollTo(0, y); }, function () {});
   }
+  function keepScroll() {
+    var y = null; try { y = sessionStorage.getItem('av-keep-y'); sessionStorage.removeItem('av-keep-y'); } catch (e) {}
+    if (y != null && +y > 0) setTimeout(function () { window.scrollTo(0, +y); }, 250);
+  }
   function sheetSync() {
     var show = !!(!EMBED && session && profile && isMember() && !isDM() && !isTable() && !INTRO && parseRoute().name !== 'c'), el = document.getElementById('sheet-fab');
     if (!show) { if (SHEET_OPEN) { var o = document.getElementById('sheet-ov'); if (o) o.hidden = true; SHEET_OPEN = false; } if (el) el.hidden = true; return; }
@@ -14358,7 +14366,7 @@
     booted = loadProfile()
       .then(function (pr) { if (isTable()) introDone(true); return pr; })
       .then(function () { render(); if (isTable()) loadSrd(); if (isMember()) return loadAll().then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return loadTable().then(render); }); })
-      .then(function () { render(); introReady(); })
+      .then(function () { render(); introReady(); keepScroll(); })
       .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); introReady(); });
   }
   introStart();
