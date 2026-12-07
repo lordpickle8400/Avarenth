@@ -12805,7 +12805,7 @@
       pts[e.pointerId] = p;
       var n = count();
       if (n === 1) {
-        if (!moved && start && Math.hypot(p.x - start.x, p.y - start.y) < 6) return;
+        if (!moved && start && Math.hypot(p.x - start.x, p.y - start.y) < (e.pointerType === 'mouse' ? 6 : 14)) return;
         moved = true; stage.classList.add('dragging');
         AT.x += p.x - prev.x; AT.y += p.y - prev.y; applyView();
       } else if (n === 2) {
