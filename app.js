@@ -11613,14 +11613,17 @@
         if (location.hash !== '#/wiki') location.hash = '#/wiki';
         loadAll().then(function () { render(); }, function () { render(); });
         break;
+      case 'sheet-fab':
+        if (parseRoute().name === 'c') { var ca = activeCamp(); go(SHEET_RET && SHEET_RET.indexOf('#/c/') !== 0 ? SHEET_RET : (ca ? '#/campaign/' + encodeURIComponent(ca.slug) : '#/wiki')); }
+        else { SHEET_RET = location.hash || '#/wiki'; go(sheetTarget()); }
+        break;
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
         if (!ocamp) break;
         writeLocal('avarenth-camp', ocamp.id); AT.key = null; AT.sel = null;
         if (isDM()) { go('#/campaign/' + encodeURIComponent(ocamp.slug)); break; }
-        var mine = characters.filter(function (c) { return c.campaign_id === ocamp.id && c.owner_id === uid(); });
-        go(mine.length === 1 ? '#/c/' + encodeURIComponent(mine[0].id) : '#/campaign/' + encodeURIComponent(ocamp.slug));
+        go('#/campaign/' + encodeURIComponent(ocamp.slug));
         break;
       case 'blueprint-on': ui.blueprint = parseRoute().arg; ui.sheetTab = 'Features'; render(); break;
       case 'blueprint-off': ui.blueprint = null; render(); break;
@@ -14202,7 +14205,31 @@
       var q = document.getElementById('hp-q'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus();
     }
   }
+  /* The character-sheet button: a round page icon above the helper. On a sheet it turns into an X that closes it. */
+  var SHEET_RET = '';
+  var FAB_PAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>';
+  var FAB_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function sheetTarget() {
+    var camp = activeCamp(), mine = characters.filter(function (c) { return c.owner_id === uid() && (!camp || c.campaign_id === camp.id); });
+    if (mine.length === 1) return '#/c/' + encodeURIComponent(mine[0].id);
+    var last = readLocal('av-last-char'), pick = mine.filter(function (c) { return c.id === last; })[0];
+    return pick ? '#/c/' + encodeURIComponent(pick.id) : '#/characters';
+  }
+  function sheetSync() {
+    var show = !!(session && profile && isMember() && !isDM() && !isTable() && !INTRO), el = document.getElementById('sheet-fab');
+    if (!show) { if (el) el.hidden = true; return; }
+    if (!el) {
+      el = document.createElement('button'); el.type = 'button'; el.id = 'sheet-fab'; el.className = 'sheet-fab'; el.setAttribute('data-act', 'sheet-fab');
+      document.body.appendChild(el);
+    }
+    var r = parseRoute(), onSheet = r.name === 'c';
+    if (onSheet) writeLocal('av-last-char', r.arg);
+    el.hidden = false; el.classList.toggle('up', helperOn()); el.classList.toggle('open', onSheet);
+    el.setAttribute('aria-label', onSheet ? 'Close character sheet' : 'Open character sheet');
+    el.innerHTML = onSheet ? FAB_X : FAB_PAGE;
+  }
   function helperSync() {
+    sheetSync();
     var on = helperOn();
     if (on) helperMount();
     var el = document.getElementById('helper'); if (!el) return;

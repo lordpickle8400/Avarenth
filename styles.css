@@ -1623,3 +1623,9 @@ body.no-bar .backbar { border-bottom: 1px solid var(--line); }
 .role-sw.on .rs-track { background: var(--accent, #d9a94e); }
 .role-sw.on .rs-knob { transform: translateX(16px); background: #17181d; }
 .role-sw.on .rs-lbl { opacity: 1; color: var(--accent, #d9a94e); }
+
+.sheet-fab { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 899; width: 52px; height: 52px; border-radius: 50%; border: 2px solid #0b0c10; background: #1f2027; color: #d9a94e; display: grid; place-items: center; box-shadow: 0 4px 16px rgba(0,0,0,.5); cursor: pointer; padding: 0; }
+.sheet-fab.up { bottom: calc(76px + env(safe-area-inset-bottom)); }
+.sheet-fab.open { background: #d9a94e; color: #15161a; }
+.sheet-fab svg { width: 24px; height: 24px; }
+.sheet-fab[hidden] { display: none; }
