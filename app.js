@@ -260,7 +260,7 @@
       sb.from('articles').select('id, slug, title, template, summary, fields, sections, hidden, campaign_id, updated_at, table_state').order('updated_at', { ascending: false }),
       sb.from('templates').select('id, name, blurb, sidebar, sections, dm').order('name'),
       sb.from('settings').select('look').eq('id', 1).maybeSingle(),
-      sb.from('campaigns').select('id, slug, name, summary, status, start_level, created_at, icon').order('created_at'),
+      sb.from('campaigns').select('id, slug, name, summary, status, start_level, created_at, icon, item_keeper').order('created_at'),
       sb.from('campaign_members').select('campaign_id, user_id')
     ];
     if (isDM()) {
@@ -650,13 +650,16 @@
   }
 
   function myCampChars(cid) { return campaignChars(cid).filter(function (c) { return canEditChar(c) && !(c.sheet && c.sheet.standin); }); }
+  function keeperChar(cid) { var c = campaignById(cid); return c && c.item_keeper ? charById(c.item_keeper) : null; }
+  function canKeep(cid) { var k = keeperChar(cid); return isDM() || !k || k.owner_id === uid(); }
   var PARTY_QUICK = ['Holy Symbol', 'Rations', 'Waterskin', 'Healer’s Kit', 'Tent', 'Torch'];
-  function partyItemRow(s, mine) {
+  function partyItemRow(s, mine, canK) {
     var f = GEAR ? gearFind(s.name) : null, nm = f ? peekBtn('item', f.it.name, esc(s.name)) : '<b>' + esc(s.name) + '</b>';
     var chars = mine.length ? '<select class="input mini" id="pi-to-' + esc(s.id) + '" aria-label="Take ' + esc(s.name) + ' to">' + mine.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="btn small" data-act="sp-item-take" data-id="' + esc(s.id) + '" data-n="1">Take 1</button>' +
       (supNum(s.qty) > 1 ? '<button type="button" class="btn small" data-act="sp-item-take" data-id="' + esc(s.id) + '" data-n="all">Take all</button>' : '') : '';
     var open = ui.spDel === s.id;
+    if (!canK) return '<div class="sp-row"><div class="sp-main">' + nm + '<span class="note">' + supNum(s.qty) + ' held' + (s.note ? ' \u00b7 ' + esc(s.note) : '') + '</span></div></div>';
     return '<div class="sp-row"><div class="sp-main">' + nm + '<span class="note">' + supNum(s.qty) + ' held' + (s.note ? ' · ' + esc(s.note) : '') + '</span></div><div class="sp-btns">' +
       '<button type="button" class="btn small" data-act="sp-adj" data-id="' + esc(s.id) + '" data-d="-1" aria-label="One less ' + esc(s.name) + '">−1</button>' +
       '<button type="button" class="btn small" data-act="sp-adj" data-id="' + esc(s.id) + '" data-d="1" aria-label="One more ' + esc(s.name) + '">+1</button>' + chars +
@@ -664,16 +667,19 @@
   }
   function partyItemsHtml(cid) {
     if (!GEAR && !ui.piGear) { ui.piGear = true; loadGear().then(function () { render(); }); }
-    var list = supOf(cid, 'item'), mine = myCampChars(cid);
+    var list = supOf(cid, 'item'), mine = myCampChars(cid), kp = keeperChar(cid), canK = canKeep(cid), camp0 = campaignById(cid);
     var names = GEAR ? ['weapons', 'armor', 'gear', 'tools', 'magic'].reduce(function (a, k) { return a.concat(GEAR[k].map(function (x) { return x.name; })); }, []) : [];
-    var h = '<section class="group-box"><h2>Party items</h2><p class="note">Weapons, armor, holy symbols, spare rations — anything the party owns together. Any item in a character’s pack can be made a party item with the Party button on its row, and anyone can take one back out here.</p>' +
-      (list.length ? list.map(function (x) { return partyItemRow(x, mine); }).join('') : '<div class="empty" style="padding:10px 14px">Nothing here yet.</div>');
-    h += '<datalist id="pi-list">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+    var h = '<section class="group-box"><h2>Party items</h2><p class="note">Weapons, armor, holy symbols, spare rations — anything the party owns together. Any item in a character’s pack can be made a party item with the Party button on its row, and it can be taken back out here.</p>' +
+      (list.length ? list.map(function (x) { return partyItemRow(x, mine, canK); }).join('') : '<div class="empty" style="padding:10px 14px">Nothing here yet.</div>');
+    if (kp) h = h.replace('</p>', '</p><p class="note"><b>' + esc(kp.name) + '</b> keeps the party items' + (canK ? '.' : ' \u2014 ask ' + esc(kp.name) + ' to hand something out. You can still make your own items party items.') + '</p>');
+    if (isDM()) h += '<div class="field" style="margin-top:8px"><label for="pi-keeper">Keeper of the party items</label><div style="display:flex;gap:6px"><select class="input" id="pi-keeper"><option value="">Nobody (anyone can use them)</option>' + campaignChars(cid).filter(function (c) { return !(c.sheet && c.sheet.standin); }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (camp0 && camp0.item_keeper === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="sp-keeper">Set</button></div></div>';
+    if (canK) h += '<datalist id="pi-list">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
       '<div class="sp-add"><div class="two"><div class="field"><label for="pi-n">Item</label><input type="text" id="pi-n" list="pi-list" maxlength="80" placeholder="Search weapons, armor, gear…" autocomplete="off"></div>' +
       '<div class="field"><label for="pi-q">How many</label><input type="number" id="pi-q" inputmode="numeric" min="1" step="1" value="1"></div></div>' +
       '<div class="field"><label for="pi-note">Note <span class="note">(optional)</span></label><input type="text" id="pi-note" maxlength="120"></div>' +
       '<div class="actions tight"><button type="button" class="btn small primary" data-act="sp-item-add">Add</button></div>' +
-      '<div class="sp-quick">' + PARTY_QUICK.map(function (q) { return '<button type="button" class="chip" data-act="sp-item-add" data-name="' + esc(q) + '">+ ' + esc(q) + '</button>'; }).join('') + '</div></div></section>';
+      '<div class="sp-quick">' + PARTY_QUICK.map(function (q) { return '<button type="button" class="chip" data-act="sp-item-add" data-name="' + esc(q) + '">+ ' + esc(q) + '</button>'; }).join('') + '</div></div>';
+    h += '</section>';
     return h;
   }
   function partyAddItem(cid, it) {
@@ -714,6 +720,14 @@
       supSave(sb.rpc('party_adjust_food', { p_campaign: cid, p_delta: d }), 'Could not change the food.');
       return true;
     }
+    if (act === 'sp-keeper') {
+      var ksel = document.getElementById('pi-keeper'), kv = ksel && ksel.value ? ksel.value : null, kc = campaignById(cid);
+      if (!isDM() || !kc) return true;
+      kc.item_keeper = kv; render();
+      supSave(sb.from('campaigns').update({ item_keeper: kv }).eq('id', cid), 'Could not set the keeper.');
+      return true;
+    }
+    if ((act === 'sp-item-add' || act === 'sp-item-take' || ((act === 'sp-adj' || act === 'sp-del') && row && row.kind === 'item')) && !canKeep(cid)) { var kk = keeperChar(cid); toast('Only ' + (kk ? kk.name : 'the keeper') + ' handles the party items.'); return true; }
     if (act === 'sp-item-add') {
       var pn = el.getAttribute('data-name'), pq = 1, pnote = '';
       if (!pn) { pn = ((document.getElementById('pi-n') || {}).value || '').trim(); pq = Math.max(1, Math.round(parseFloat((document.getElementById('pi-q') || {}).value) || 1)); pnote = ((document.getElementById('pi-note') || {}).value || '').trim(); }
