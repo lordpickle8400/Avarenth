@@ -12504,10 +12504,14 @@
     var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
     GL.isles = q;
     if (q.z > 0.05) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (q.z - 0.05) / 0.3));
       ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
       ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = '#d9a94e'; ctx.stroke();
       ctx.font = '600 ' + Math.round(W / 40) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#fff';
-      ctx.strokeText('The Dornish Isles', q.x, q.y - 14); ctx.fillText('The Dornish Isles', q.x, q.y - 14);
+      var lw = ctx.measureText('The Dornish Isles').width, ly = q.y - 14, half = Math.sqrt(Math.max(0, R * R - (ly - cy) * (ly - cy))) - lw / 2 - 6, lx = Math.max(cx - half, Math.min(cx + half, q.x));
+      if (half < 0) lx = q.x;
+      ctx.strokeText('The Dornish Isles', lx, ly); ctx.fillText('The Dornish Isles', lx, ly);
+      ctx.restore();
     }
   }
   function globeTap(p, cv) {
@@ -14371,8 +14375,8 @@
     drawGlobe(I.cv);
     var ln = document.getElementById('intro-ln'), dot = document.getElementById('intro-dot'), fact = document.getElementById('intro-fact');
     if (ln && dot && fact) {
-      var show = I.anchor && !I.closing && GL.isles && GL.isles.z > 0.15;
-      ln.style.opacity = dot.style.opacity = show ? 1 : 0;
+      var fade = I.anchor && !I.closing && GL.isles ? Math.max(0, Math.min(1, (GL.isles.z - 0.1) / 0.35)) : 0, show = fade > 0;
+      ln.style.opacity = dot.style.opacity = fade;
       if (show) {
         var r = I.cv.getBoundingClientRect(), fr = fact.getBoundingClientRect(), px = r.left + GL.isles.x / I.cv.width * r.width, py = r.top + GL.isles.y / I.cv.height * r.height;
         ln.setAttribute('x1', fr.left + fr.width / 2); ln.setAttribute('y1', fr.top - 6); ln.setAttribute('x2', px); ln.setAttribute('y2', py + 8);
