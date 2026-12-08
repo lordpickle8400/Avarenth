@@ -671,8 +671,8 @@
     var names = GEAR ? ['weapons', 'armor', 'gear', 'tools', 'magic'].reduce(function (a, k) { return a.concat(GEAR[k].map(function (x) { return x.name; })); }, []) : [];
     var h = '<section class="group-box"><h2>Party items</h2><p class="note">Weapons, armor, holy symbols, spare rations — anything the party owns together. Any item in a character’s pack can be made a party item with the Party button on its row, and it can be taken back out here.</p>' +
       (list.length ? list.map(function (x) { return partyItemRow(x, mine, canK); }).join('') : '<div class="empty" style="padding:10px 14px">Nothing here yet.</div>');
-    if (kp) h = h.replace('</p>', '</p><p class="note"><b>' + esc(kp.name) + '</b> keeps the party items' + (canK ? '.' : ' \u2014 ask ' + esc(kp.name) + ' to hand something out. You can still make your own items party items.') + '</p>');
-    if (isDM()) h += '<div class="field" style="margin-top:8px"><label for="pi-keeper">Keeper of the party items</label><div style="display:flex;gap:6px"><select class="input" id="pi-keeper"><option value="">Nobody (anyone can use them)</option>' + campaignChars(cid).filter(function (c) { return !(c.sheet && c.sheet.standin); }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (camp0 && camp0.item_keeper === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="sp-keeper">Set</button></div></div>';
+    if (kp) h = h.replace('</p>', '</p><p class="note"><b>' + esc(kp.name) + '</b> is the quartermaster' + (canK ? '.' : ' \u2014 ask ' + esc(kp.name) + ' to hand something out. You can still make your own items party items.') + '</p>');
+    if (isDM()) h += '<div class="field" style="margin-top:8px"><label for="pi-keeper">Quartermaster</label><div style="display:flex;gap:6px"><select class="input" id="pi-keeper"><option value="">Nobody (anyone can use them)</option>' + campaignChars(cid).filter(function (c) { return !(c.sheet && c.sheet.standin); }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (camp0 && camp0.item_keeper === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="sp-keeper">Set</button></div></div>';
     if (canK) h += '<datalist id="pi-list">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
       '<div class="sp-add"><div class="two"><div class="field"><label for="pi-n">Item</label><input type="text" id="pi-n" list="pi-list" maxlength="80" placeholder="Search weapons, armor, gear…" autocomplete="off"></div>' +
       '<div class="field"><label for="pi-q">How many</label><input type="number" id="pi-q" inputmode="numeric" min="1" step="1" value="1"></div></div>' +
@@ -724,10 +724,10 @@
       var ksel = document.getElementById('pi-keeper'), kv = ksel && ksel.value ? ksel.value : null, kc = campaignById(cid);
       if (!isDM() || !kc) return true;
       kc.item_keeper = kv; render();
-      supSave(sb.from('campaigns').update({ item_keeper: kv }).eq('id', cid), 'Could not set the keeper.');
+      supSave(sb.from('campaigns').update({ item_keeper: kv }).eq('id', cid), 'Could not set the quartermaster.');
       return true;
     }
-    if ((act === 'sp-item-add' || act === 'sp-item-take' || ((act === 'sp-adj' || act === 'sp-del') && row && row.kind === 'item')) && !canKeep(cid)) { var kk = keeperChar(cid); toast('Only ' + (kk ? kk.name : 'the keeper') + ' handles the party items.'); return true; }
+    if ((act === 'sp-item-add' || act === 'sp-item-take' || ((act === 'sp-adj' || act === 'sp-del') && row && row.kind === 'item')) && !canKeep(cid)) { var kk = keeperChar(cid); toast('Only ' + (kk ? kk.name : 'the quartermaster') + ' handles the party items.'); return true; }
     if (act === 'sp-item-add') {
       var pn = el.getAttribute('data-name'), pq = 1, pnote = '';
       if (!pn) { pn = ((document.getElementById('pi-n') || {}).value || '').trim(); pq = Math.max(1, Math.round(parseFloat((document.getElementById('pi-q') || {}).value) || 1)); pnote = ((document.getElementById('pi-note') || {}).value || '').trim(); }
