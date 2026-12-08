@@ -354,10 +354,10 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
-  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'rules', 'spells', 'quests'] };
+  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'party', 'spells', 'quests'] };
   function tabRole() { return isDM() ? 'dm' : 'player'; }
   function tabPins() {
     var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; });
@@ -476,7 +476,7 @@
     if (session && isMember() && headerLevel(r) === 'world') { worldChrome(r); return; }
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-      var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', supplies: 'supplies', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
+      var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', party: 'party', supplies: 'party', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       var pcamp = activeCamp();
       $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k; });
       $tabs.hidden = false;
@@ -558,6 +558,7 @@
       case 'loot': return renderLoot();
       case 'supplies': return renderSupplies();
       case 'quests': return renderQuests();
+      case 'party': case 'supplies': return renderSupplies();
       case 'calendar': return renderCalendar(r.arg);
       case 'weather': return renderWeather(r.arg);
       default: return renderAtlas('');
@@ -594,27 +595,18 @@
 
   /* ================= Party supplies: food, water, coin, gear and counters everyone shares ================= */
   var supplies = null;
-  var COINS = [['Copper', 'cp', 0.01], ['Silver', 'sp', 0.1], ['Gold', 'gp', 1], ['Platinum', 'pp', 10]];
+  var PARTY_COINS = [['Copper', 'cp', 0.01], ['Silver', 'sp', 0.1], ['Gold', 'gp', 1], ['Platinum', 'pp', 10]];
   var SUPPLY_QUICK = [['Water', 'skins'], ['Torches', ''], ['Arrows', ''], ['Oil flasks', ''], ['Ship supplies', 'crates'], ['Horse feed', 'days']];
   function loadSupplies() {
-    return sb.from('party_resources').select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at').order('sort').order('name').then(function (r) {
+    return sb.from('party_resources').select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at, data').order('sort').order('name').then(function (r) {
       if (r.error) throw r.error;
       supplies = r.data || [];
     });
   }
   function supOf(campId, kind) { return (supplies || []).filter(function (s) { return s.campaign_id === campId && s.kind === kind; }); }
   function supNum(v) { var n = Math.round(parseFloat(v) * 100) / 100; return isFinite(n) ? n : 0; }
-  function renderSupplies() {
-    var camp = activeCamp();
-    if (!camp) { $view.innerHTML = '<div class="page narrow"><div class="empty">No campaign yet.</div></div>'; return; }
-    if (supplies == null) {
-      $view.innerHTML = '<div class="page narrow"><div class="empty">Loading the party’s supplies…</div></div>';
-      loadSupplies().then(render).catch(function (e) { supplies = []; fail(e, 'Could not load the supplies.'); render(); });
-      return;
-    }
-    var t = travel[camp.id], cid = camp.id;
-    var html = '<div class="page narrow"><p class="eyebrow">Shared by the whole party</p><h1 class="page-title">Supplies<small>' + esc(camp.name) + '</small></h1>' +
-      helpNote('supplies', 'Everything the party holds in common. Anyone at the table can add or spend here, and it updates live on every phone. Food is the same stock the journey uses each day.');
+  function suppliesBody(camp) {
+    var t = travel[camp.id], cid = camp.id, html = '';
     // Food and water
     html += '<section class="group-box"><h2>Food and water</h2>';
     if (t) {
@@ -628,7 +620,7 @@
     // Coin
     var coins = supOf(cid, 'coin'), gp = 0;
     html += '<section class="group-box"><h2>Party purse</h2>';
-    COINS.forEach(function (c) {
+    PARTY_COINS.forEach(function (c) {
       var row = coins.filter(function (s) { return s.name === c[0]; })[0], q = row ? supNum(row.qty) : 0; gp += q * c[2];
       html += '<div class="sp-row"><div class="sp-main"><b>' + c[0] + '</b><span class="note">' + q + ' ' + c[1] + '</span></div><div class="sp-btns">' +
         '<input type="number" inputmode="numeric" min="0" step="1" class="sp-amt" id="sp-c-' + c[1] + '" placeholder="0" aria-label="' + c[0] + ' amount">' +
@@ -636,13 +628,60 @@
         '<button type="button" class="btn small" data-act="sp-coin" data-name="' + c[0] + '" data-sign="-1">Spend</button></div></div>';
     });
     html += '<p class="note">Worth about ' + (Math.round(gp * 100) / 100) + ' gp in all.</p></section>';
+    html += partyItemsHtml(cid);
     // Gear and counters
     html += supGroup(cid, 'stash', 'Party stash · Briarholt cellar', 'Hidden in the cellar under the burned keep. Only the party knows it’s there. What goes down here stays down here until someone carries it out.', 'e.g. Chest of silver plate');
     html += supGroup(cid, 'gear', 'Shared gear', 'Wagon, mounts, tents and anything the party carries together.', 'e.g. Wagon');
     var others = supOf(cid, 'counter').filter(function (s) { return !/^water$/i.test(s.name); });
     html += supGroup(cid, 'counter', 'Counters', 'Torches, arrows, ship supplies, anything with a number.', 'e.g. Torches', others);
-    html += '</div>';
+    return html;
+  }
+  function renderSupplies() {
+    var camp = activeCamp();
+    if (!camp) { $view.innerHTML = '<div class="page narrow"><div class="empty">No campaign yet.</div></div>'; return; }
+    if (supplies == null) {
+      $view.innerHTML = '<div class="page narrow"><div class="empty">Loading the party’s supplies…</div></div>';
+      loadSupplies().then(render).catch(function (e) { supplies = []; fail(e, 'Could not load the supplies.'); render(); });
+      return;
+    }
+    var html = '<div class="page narrow"><p class="eyebrow">Shared by the whole party</p><h1 class="page-title">Supplies<small>' + esc(camp.name) + '</small></h1>' +
+      helpNote('supplies', 'Everything the party holds in common. Anyone at the table can add or spend here, and it updates live on every phone. Food is the same stock the journey uses each day.') + suppliesBody(camp) + '</div>';
     $view.innerHTML = html;
+  }
+
+  function myCampChars(cid) { return campaignChars(cid).filter(function (c) { return canEditChar(c) && !(c.sheet && c.sheet.standin); }); }
+  var PARTY_QUICK = ['Holy Symbol', 'Rations', 'Waterskin', 'Healer’s Kit', 'Tent', 'Torch'];
+  function partyItemRow(s, mine) {
+    var f = GEAR ? gearFind(s.name) : null, nm = f ? peekBtn('item', f.it.name, esc(s.name)) : '<b>' + esc(s.name) + '</b>';
+    var chars = mine.length ? '<select class="input mini" id="pi-to-' + esc(s.id) + '" aria-label="Take ' + esc(s.name) + ' to">' + mine.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="btn small" data-act="sp-item-take" data-id="' + esc(s.id) + '" data-n="1">Take 1</button>' +
+      (supNum(s.qty) > 1 ? '<button type="button" class="btn small" data-act="sp-item-take" data-id="' + esc(s.id) + '" data-n="all">Take all</button>' : '') : '';
+    var open = ui.spDel === s.id;
+    return '<div class="sp-row"><div class="sp-main">' + nm + '<span class="note">' + supNum(s.qty) + ' held' + (s.note ? ' · ' + esc(s.note) : '') + '</span></div><div class="sp-btns">' +
+      '<button type="button" class="btn small" data-act="sp-adj" data-id="' + esc(s.id) + '" data-d="-1" aria-label="One less ' + esc(s.name) + '">−1</button>' +
+      '<button type="button" class="btn small" data-act="sp-adj" data-id="' + esc(s.id) + '" data-d="1" aria-label="One more ' + esc(s.name) + '">+1</button>' + chars +
+      '<button type="button" class="btn small' + (open ? ' danger' : '') + '" data-act="sp-del" data-id="' + esc(s.id) + '">' + (open ? 'Sure?' : '✕') + '</button></div></div>';
+  }
+  function partyItemsHtml(cid) {
+    if (!GEAR && !ui.piGear) { ui.piGear = true; loadGear().then(function () { render(); }); }
+    var list = supOf(cid, 'item'), mine = myCampChars(cid);
+    var names = GEAR ? ['weapons', 'armor', 'gear', 'tools', 'magic'].reduce(function (a, k) { return a.concat(GEAR[k].map(function (x) { return x.name; })); }, []) : [];
+    var h = '<section class="group-box"><h2>Party items</h2><p class="note">Weapons, armor, holy symbols, spare rations — anything the party owns together. Any item in a character’s pack can be made a party item with the Party button on its row, and anyone can take one back out here.</p>' +
+      (list.length ? list.map(function (x) { return partyItemRow(x, mine); }).join('') : '<div class="empty" style="padding:10px 14px">Nothing here yet.</div>');
+    h += '<datalist id="pi-list">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+      '<div class="sp-add"><div class="two"><div class="field"><label for="pi-n">Item</label><input type="text" id="pi-n" list="pi-list" maxlength="80" placeholder="Search weapons, armor, gear…" autocomplete="off"></div>' +
+      '<div class="field"><label for="pi-q">How many</label><input type="number" id="pi-q" inputmode="numeric" min="1" step="1" value="1"></div></div>' +
+      '<div class="field"><label for="pi-note">Note <span class="note">(optional)</span></label><input type="text" id="pi-note" maxlength="120"></div>' +
+      '<div class="actions tight"><button type="button" class="btn small primary" data-act="sp-item-add">Add</button></div>' +
+      '<div class="sp-quick">' + PARTY_QUICK.map(function (q) { return '<button type="button" class="chip" data-act="sp-item-add" data-name="' + esc(q) + '">+ ' + esc(q) + '</button>'; }).join('') + '</div></div></section>';
+    return h;
+  }
+  function partyAddItem(cid, it) {
+    var q = Math.max(1, num(it.qty, 1)), now = new Date().toISOString();
+    var dup = supOf(cid, 'item').filter(function (x) { return x.name.toLowerCase() === String(it.name).toLowerCase() && (x.note || '') === (it.notes || ''); })[0];
+    if (dup) { dup.qty = supNum(dup.qty + q); render(); return supSave(sb.from('party_resources').update({ qty: dup.qty, updated_at: now }).eq('id', dup.id), 'Could not save that.'); }
+    var d = JSON.parse(JSON.stringify(it)); delete d.eq; delete d.att; delete d.qty;
+    return supSave(sb.from('party_resources').insert({ campaign_id: cid, kind: 'item', name: it.name, qty: q, note: it.notes || null, data: d, sort: 100 }).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at, data').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not add that.');
   }
   function supRow(s) {
     var open = ui.spDel === s.id;
@@ -675,6 +714,32 @@
       supSave(sb.rpc('party_adjust_food', { p_campaign: cid, p_delta: d }), 'Could not change the food.');
       return true;
     }
+    if (act === 'sp-item-add') {
+      var pn = el.getAttribute('data-name'), pq = 1, pnote = '';
+      if (!pn) { pn = ((document.getElementById('pi-n') || {}).value || '').trim(); pq = Math.max(1, Math.round(parseFloat((document.getElementById('pi-q') || {}).value) || 1)); pnote = ((document.getElementById('pi-note') || {}).value || '').trim(); }
+      if (!pn) { toast('Name the item first.'); return true; }
+      var pf = GEAR ? gearFind(pn) : null, pit = { name: pf ? pf.it.name : pn, notes: pnote, qty: pq };
+      if (pf) pit.ref = { k: pf.k, n: pf.it.name };
+      partyAddItem(cid, pit);
+      return true;
+    }
+    if (act === 'sp-item-take' && row) {
+      var sel = document.getElementById('pi-to-' + row.id), ch = sel ? charById(sel.value) : null;
+      if (!ch || !canEditChar(ch)) { toast('Pick one of your characters.'); return true; }
+      var have = supNum(row.qty), tn = el.getAttribute('data-n') === 'all' ? have : Math.min(1, have);
+      if (tn <= 0) return true;
+      var back = row.data ? JSON.parse(JSON.stringify(row.data)) : { notes: row.note || '' };
+      back.name = row.name; back.qty = tn; back.eq = false; back.att = false;
+      ch.sheet.items = ch.sheet.items || [];
+      var same = ch.sheet.items.filter(function (x) { return x.name === back.name && (x.notes || '') === (back.notes || '') && !x.eq; })[0];
+      if (same) same.qty = num(same.qty, 1) + tn; else ch.sheet.items.push(back);
+      saveCharSoon(ch);
+      row.qty = supNum(have - tn);
+      if (row.qty <= 0) { supplies = supplies.filter(function (x) { return x.id !== row.id; }); supSave(sb.from('party_resources').delete().eq('id', row.id), 'Could not update the party items.'); }
+      else supSave(sb.from('party_resources').update({ qty: row.qty, updated_at: now }).eq('id', row.id), 'Could not update the party items.');
+      toast(tn + ' ' + row.name + ' to ' + ch.name + '.'); render();
+      return true;
+    }
     if (act === 'sp-adj' && row) {
       var q = Math.max(0, supNum(row.qty + parseFloat(el.getAttribute('data-d')))); row.qty = q; render();
       supSave(sb.from('party_resources').update({ qty: q, updated_at: now }).eq('id', row.id), 'Could not save that.');
@@ -687,14 +752,14 @@
       return true;
     }
     if (act === 'sp-coin') {
-      var nm = el.getAttribute('data-name'), sign = parseFloat(el.getAttribute('data-sign')), c = COINS.filter(function (x) { return x[0] === nm; })[0];
+      var nm = el.getAttribute('data-name'), sign = parseFloat(el.getAttribute('data-sign')), c = PARTY_COINS.filter(function (x) { return x[0] === nm; })[0];
       var inp = document.getElementById('sp-c-' + c[1]), amt = Math.floor(parseFloat(inp && inp.value) || 0);
       if (amt <= 0) { toast('Type an amount first.'); return true; }
       var cr = supOf(cid, 'coin').filter(function (s) { return s.name === nm; })[0], have = cr ? supNum(cr.qty) : 0;
       if (sign < 0 && amt > have) { toast('The party only has ' + have + ' ' + c[1] + '.'); return true; }
       var nq = have + sign * amt;
       if (cr) { cr.qty = nq; cr.updated_at = now; render(); supSave(sb.from('party_resources').update({ qty: nq, updated_at: now }).eq('id', cr.id), 'Could not save the coin.'); }
-      else { supSave(sb.from('party_resources').insert({ campaign_id: cid, kind: 'coin', name: nm, qty: nq, sort: COINS.indexOf(c) }).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not save the coin.'); }
+      else { supSave(sb.from('party_resources').insert({ campaign_id: cid, kind: 'coin', name: nm, qty: nq, sort: PARTY_COINS.indexOf(c) }).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at, data').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not save the coin.'); }
       return true;
     }
     if (act === 'sp-add' || act === 'sp-quick') {
@@ -709,7 +774,7 @@
       if (dup) { if (act === 'sp-add') { dup.qty = supNum(dup.qty + qty); render(); supSave(sb.from('party_resources').update({ qty: dup.qty, updated_at: now }).eq('id', dup.id), 'Could not save that.'); } return true; }
       var rowNew = { campaign_id: cid, kind: kind, name: name, qty: qty, sort: 100 };
       if (kind === 'gear' || kind === 'stash') rowNew.note = extra || null; else rowNew.unit = extra || null;
-      supSave(sb.from('party_resources').insert(rowNew).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not add that.');
+      supSave(sb.from('party_resources').insert(rowNew).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at, data').single().then(function (r) { if (!r.error) { supplies.push(r.data); render(); } return r; }), 'Could not add that.');
       return true;
     }
     return false;
@@ -4859,7 +4924,7 @@
         (edit ? '<span class="inv-edit"><label class="check"><input type="checkbox" data-istolen="' + i + '"' + (isStolen(it) ? ' checked' : '') + '> Stolen</label>' + (/weapon|armor|shield/.test(kind.k) ? '<label class="check"><input type="checkbox" data-ids="' + i + '"' + (isDornish(it) ? ' checked' : '') + (dornishBase(it.name) ? ' disabled' : '') + '> Dornish steel</label>' : '') + '<label for="iq-' + i + '">Quality</label><select class="input mini" id="iq-' + i + '" data-iq="' + i + '">' + QUALITY_NAMES.map(function (n, qi) { return '<option value="' + qi + '"' + (qi === itemQ(it) ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select><label for="ib-' + i + '">Magic +</label><input type="number" class="input mini" id="ib-' + i + '" data-ibonus="' + i + '" value="' + num(it.bonus, 0) + '" min="0" max="5"><label for="iw-' + i + '">Lb</label><input type="number" class="input mini" id="iw-' + i + '" data-iw="' + i + '" value="' + (typeof it.w === 'number' ? it.w : '') + '" placeholder="' + (w || 'lb') + '" min="0" step="0.25" inputmode="decimal"><button type="button" class="btn small danger" data-act="rm" data-list="items" data-i="' + i + '">Remove</button></span>' : '') + '</span>' +
         '<span class="wt">' + (w ? Math.round(w * num(it.qty, 1) * 100) / 100 + ' lb' : '—') + '</span>' +
         '<span class="qt">' + (can ? '<button type="button" class="btn small" data-act="qty" data-i="' + i + '" data-dir="-1" aria-label="One fewer ' + esc(it.name) + '">−</button><b>' + num(it.qty, 1) + '</b><button type="button" class="btn small" data-act="qty" data-i="' + i + '" data-dir="1" aria-label="One more ' + esc(it.name) + '">+</button>' : '<b>' + num(it.qty, 1) + '</b>') + '</span>' +
-        '<span class="ct">' + esc(g && g.cost ? g.cost : '—') + '</span><span class="tr">' + (can ? '<button type="button" class="inv-trash" data-act="item-trash" data-i="' + i + '" aria-label="Trash ' + esc(it.name) + '" title="Trash"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>' : '') + '</span></div>';
+        '<span class="ct">' + esc(g && g.cost ? g.cost : '—') + '</span><span class="tr">' + (can && c.campaign_id ? '<button type="button" class="inv-party" data-act="item-party" data-i="' + i + '" aria-label="Make ' + esc(it.name) + ' a party item" title="Make party item"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14a4 4 0 0 1 4 4v2"/></svg></button>' : '') + (can ? '<button type="button" class="inv-trash" data-act="item-trash" data-i="' + i + '" aria-label="Trash ' + esc(it.name) + '" title="Trash"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>' : '') + '</span></div>';
     };
     var eqd = rows.filter(function (o) { return o.it.eq; }), pack = rows.filter(function (o) { return !o.it.eq; });
     html += '<section class="act-sec"><h3 class="act-h">Equipment <small>' + eqd.length + ' in use</small></h3>' + (eqd.length ? head + eqd.map(rowHtml).join('') : '<p class="note">Nothing equipped. Tick the box beside a weapon, armor or magic item to use it.</p>') + '</section>';
@@ -11857,7 +11922,18 @@
         undoPush(c, (mdir > 0 ? 'Added ' : 'Took ') + mamt + ' ' + munit);
         setWallet(msh, mhave + mdir * mcp);
         render(); saveCharSoon(c); break;
+      case 'item-party':
+        if (!c || !c.campaign_id) return toast('Put this character in a campaign first.');
+        var pdi = num(el.getAttribute('data-i'), -1), pit2 = c.sheet.items[pdi];
+        if (!pit2) return;
+        var pcid = c.campaign_id, moved = JSON.parse(JSON.stringify(pit2));
+        undoPush(c, 'Made ' + pit2.name + ' a party item');
+        c.sheet.items.splice(pdi, 1);
+        render(); saveCharSoon(c);
+        (supplies == null ? loadSupplies() : Promise.resolve()).then(function () { partyAddItem(pcid, moved); toast(moved.name + ' is now a party item.'); }).catch(function (e) { fail(e, 'Could not move it to the party.'); });
+        break;
       case 'item-trash':
+
         if (!c) return;
         var tdi = num(el.getAttribute('data-i'), -1), tit = c.sheet.items[tdi];
         if (!tit) return;
@@ -13843,10 +13919,17 @@
         (s.standin ? '' : '<div class="pc-stats"><span><small>AC</small>' + esc(s.ac) + '</span><span><small>HP</small>' + esc(s.hp.max) + '</span><span><small>Prof</small>+' + profBonus(L) + '</span>' + (mana ? '<span><small>Mana</small>' + mana + '</span>' : '') + '<span><small>Passive</small>' + (10 + mod(s.abilities.wis) + (s.skills && s.skills.Perception ? profBonus(L) : 0)) + '</span></div>') +
         (res.length && !s.standin ? '<p class="note" style="margin:0">' + esc(res.join(' · ')) + '</p>' : '') + '</a>';
     }).join('') + '</div>';
+    if (camp) {
+      if (supplies == null) {
+        if (!ui.supLoading) { ui.supLoading = true; loadSupplies().then(function () { ui.supLoading = false; render(); }).catch(function (e) { ui.supLoading = false; supplies = []; fail(e, 'Could not load the supplies.'); render(); }); }
+        html += '<h2 class="sec-title" style="margin-top:22px">Party resources</h2><div class="empty">Loading the party’s resources…</div>';
+      } else html += '<h2 class="sec-title" style="margin-top:22px">Party resources<small>shared by the whole party</small></h2>' + suppliesBody(camp);
+    }
     html += '</div>';
     $view.innerHTML = html;
   }
-  function renderPartyMember(c, camp) {
+  function renderPartyMember
+(c, camp) {
     var s = normSheet(c ? c.sheet : null), editing = !c || ui.pcEdit === c.id;
     var classes = Object.keys(RULES.classes), species = Object.keys(RULES.species || {});
     var html = '<div class="page"><div><p class="crumbs"><a href="#/party">The party</a></p><h1 class="page-title">' + esc(c ? c.name : 'New character') + '</h1>' +
