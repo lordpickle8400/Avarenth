@@ -14379,8 +14379,8 @@
       ln.style.opacity = dot.style.opacity = fade;
       if (show) {
         var r = I.cv.getBoundingClientRect(), fr = fact.getBoundingClientRect(), px = r.left + GL.isles.x / I.cv.width * r.width, py = r.top + GL.isles.y / I.cv.height * r.height;
-        ln.setAttribute('x1', fr.left + fr.width / 2); ln.setAttribute('y1', fr.top - 6); ln.setAttribute('x2', px); ln.setAttribute('y2', py + 8);
-        dot.setAttribute('cx', px); dot.setAttribute('cy', py + 8);
+        ln.setAttribute('x1', fr.left + fr.width / 2); ln.setAttribute('y1', fr.top - 6); ln.setAttribute('x2', px); ln.setAttribute('y2', py + 7);
+        dot.setAttribute('cx', px); dot.setAttribute('cy', py);
       }
     }
   }

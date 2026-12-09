@@ -1537,8 +1537,8 @@ details.acc .field { margin: 8px 0; }
 .intro h1 { margin: 4px 0 0; font-family: 'Cinzel', serif; font-size: clamp(34px, 11vw, 56px); letter-spacing: .12em; color: #d9a94e; text-shadow: 0 2px 18px #000a; }
 .intro canvas { display: block; max-width: 100%; filter: drop-shadow(0 0 28px rgba(110, 170, 255, .35)); }
 .intro-line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.intro-line line { stroke: #d9a94e; stroke-width: 1.5; stroke-dasharray: 4 4; transition: opacity .4s; }
-.intro-line circle { fill: #d9a94e; transition: opacity .4s; }
+.intro-line line { stroke: #d9a94e; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.intro-line circle { fill: #d9a94e; }
 .intro-bot { min-height: 118px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .intro-fact { margin: 0; max-width: 30ch; font-size: 17px; line-height: 1.4; transition: opacity .35s; min-height: 48px; }
 .intro-fact.swap { opacity: 0; }
