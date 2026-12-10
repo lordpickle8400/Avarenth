@@ -12494,8 +12494,8 @@
       }
     }
     ctx.clearRect(0, 0, W, H); ctx.putImageData(GL.out, 0, 0);
-    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; var gg = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08); gg.addColorStop(0, 'rgba(110,170,255,.38)'); gg.addColorStop(1, 'rgba(110,170,255,0)'); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); ctx.restore();
-    ctx.beginPath(); ctx.arc(cx, cy, R - 0.5, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,190,255,.4)'; ctx.stroke();
+    if (cv.id !== 'intro-cv') {ctx.save(); ctx.globalCompositeOperation = 'destination-over'; var gg = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08); gg.addColorStop(0, 'rgba(110,170,255,.38)'); gg.addColorStop(1, 'rgba(110,170,255,0)'); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 0.5, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,190,255,.4)'; ctx.stroke();}
     // Small islands, then the isles.
     ctx.fillStyle = 'rgba(255,248,228,.9)'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1;
     WORLD.dots.forEach(function (d) {
@@ -14339,7 +14339,7 @@
     var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
     el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian</h1><p class="intro-tag">Worlds for your table</p></div>' +
       '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
-      '<svg class="intro-line" aria-hidden="true"><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
+      '<svg class="intro-line" aria-hidden="true"><defs><radialGradient id="intro-rg"><stop offset="0" stop-color="#6eaaff" stop-opacity="0"/><stop offset="90%" stop-color="#6eaaff" stop-opacity="0"/><stop offset="92%" stop-color="#6eaaff" stop-opacity=".35"/><stop offset="100%" stop-color="#6eaaff" stop-opacity="0"/></radialGradient></defs><circle id="intro-glow" fill="url(#intro-rg)" cx="0" cy="0" r="0"/><circle id="intro-rim" fill="none" stroke="rgba(140,190,255,.45)" stroke-width="1.5" cx="0" cy="0" r="0"/><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
       '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><button type="button" class="btn primary intro-go" id="intro-go" hidden>Continue</button></div>';
     document.body.appendChild(el);
     var cv = el.querySelector('#intro-cv'), d = Math.round(Math.min(innerWidth * 0.94, innerHeight * 0.5)), S = Math.min(520, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
@@ -14374,6 +14374,12 @@
       dl = Math.atan2(Math.sin(dl), Math.cos(dl)); GL.lon0 += dl * 0.07; GL.lat0 += (tla - GL.lat0) * 0.07;
     } else { GL.lon0 += 0.0032 * dt / 16; GL.lat0 += (0.35 - GL.lat0) * 0.04; }
     drawGlobe(I.cv);
+    var rim = document.getElementById('intro-rim'), glw = document.getElementById('intro-glow');
+    if (rim && glw) {
+      var rc = I.cv.getBoundingClientRect(), rr = Math.min(I.cv.width, I.cv.height) * 0.46 * GL.zoom / I.cv.width * rc.width, rcx = rc.left + rc.width / 2, rcy = rc.top + rc.height / 2;
+      rim.setAttribute('cx', rcx); rim.setAttribute('cy', rcy); rim.setAttribute('r', rr - 0.5);
+      glw.setAttribute('cx', rcx); glw.setAttribute('cy', rcy); glw.setAttribute('r', rr * 1.1);
+    }
     var ln = document.getElementById('intro-ln'), dot = document.getElementById('intro-dot'), fact = document.getElementById('intro-fact');
     if (ln && dot && fact) {
       var fade = I.anchor && !I.closing && GL.isles ? Math.max(0, Math.min(1, (GL.isles.z - 0.1) / 0.35)) : 0, show = fade > 0;

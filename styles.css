@@ -1538,7 +1538,7 @@ details.acc .field { margin: 8px 0; }
 .intro canvas { display: block; max-width: 100%; }
 .intro-line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .intro-line line { stroke: #d9a94e; stroke-width: 1.5; stroke-dasharray: 4 4; }
-.intro-line circle { fill: #d9a94e; }
+#intro-dot { fill: #d9a94e; }
 .intro-bot { min-height: 118px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .intro-fact { margin: 0; max-width: 30ch; font-size: 17px; line-height: 1.4; transition: opacity .35s; min-height: 48px; }
 .intro-fact.swap { opacity: 0; }
