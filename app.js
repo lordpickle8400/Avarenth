@@ -152,8 +152,13 @@
   function articleByTitle(title) {
     var t = String(title).trim().toLowerCase();
     var list = visibleArticles();
-    for (var i = 0; i < list.length; i++) if (String(list[i].title || '').toLowerCase() === t) return list[i];
-    return null;
+    var cid = null; try { var ac = activeCamp(); cid = ac && ac.id; } catch (e) {}
+    var hit = null;
+    for (var i = 0; i < list.length; i++) if (String(list[i].title || '').toLowerCase() === t) {
+      if (cid && list[i].campaign_id === cid) return list[i];
+      if (!hit || (!list[i].campaign_id && hit.campaign_id)) hit = list[i];
+    }
+    return hit;
   }
   function unescapeName(s) { return s.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
 
