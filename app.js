@@ -12504,6 +12504,7 @@
     });
     var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
     GL.isles = q;
+    if (cv.id === 'intro-cv' && INTRO && INTRO.tgt) GL.tq = globeProject((INTRO.tgt[0] - 0.5) * 2 * Math.PI, (0.5 - INTRO.tgt[1]) * Math.PI, R, W);
     if (q.z > 0.05 && cv.id !== 'intro-cv') {
       ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (q.z - 0.05) / 0.3));
       ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
@@ -14370,7 +14371,7 @@
       var k = Math.min(1, (Date.now() - I.closing) / 700); GL.zoom = 1 + k * k * 2.2;
       if (k >= 1) return introDone();
     } else if (I.anchor) {
-      var tl = (WORLD.isles[0] - 0.5) * 2 * Math.PI, tla = (0.5 - WORLD.isles[1]) * Math.PI, dl = tl - GL.lon0;
+      var tl = (I.tgt[0] - 0.5) * 2 * Math.PI, tla = (0.5 - I.tgt[1]) * Math.PI, dl = tl - GL.lon0;
       dl = Math.atan2(Math.sin(dl), Math.cos(dl)); GL.lon0 += dl * 0.07; GL.lat0 += (tla - GL.lat0) * 0.07;
     } else { GL.lon0 += 0.0032 * dt / 16; GL.lat0 += (0.35 - GL.lat0) * 0.04; }
     drawGlobe(I.cv);
@@ -14382,10 +14383,10 @@
     }
     var ln = document.getElementById('intro-ln'), dot = document.getElementById('intro-dot'), fact = document.getElementById('intro-fact');
     if (ln && dot && fact) {
-      var fade = I.anchor && !I.closing && GL.isles ? Math.max(0, Math.min(1, (GL.isles.z - 0.1) / 0.35)) : 0, show = fade > 0;
+      var fade = I.anchor && I.tgt && !I.closing && GL.tq ? Math.max(0, Math.min(1, (GL.tq.z - 0.1) / 0.35)) : 0, show = fade > 0;
       ln.style.opacity = dot.style.opacity = fade;
       if (show) {
-        var r = I.cv.getBoundingClientRect(), fr = fact.getBoundingClientRect(), px = r.left + GL.isles.x / I.cv.width * r.width, py = r.top + GL.isles.y / I.cv.height * r.height;
+        var r = I.cv.getBoundingClientRect(), fr = fact.getBoundingClientRect(), px = r.left + GL.tq.x / I.cv.width * r.width, py = r.top + GL.tq.y / I.cv.height * r.height;
         ln.setAttribute('x1', fr.left + fr.width / 2); ln.setAttribute('y1', fr.top - 6); ln.setAttribute('x2', px); ln.setAttribute('y2', py + 7);
         dot.setAttribute('cx', px); dot.setAttribute('cy', py);
         var rg = document.getElementById('intro-ring'); if (rg) { rg.setAttribute('cx', px); rg.setAttribute('cy', py); if (!I.popped && fade > 0.7) { I.popped = true; rg.classList.remove('pop'); void rg.getBoundingClientRect(); rg.classList.add('pop'); } }
@@ -14393,7 +14394,26 @@
     }
   }
   function introFacts() {
-    var f = [{ t: 'The Dornish Isles. Where the current campaign unfolds.', a: 'isles' }, { t: 'A world the size of Earth.' }];
+    var IS = WORLD.isles, f = [
+      { t: 'The Dornish Isles. Where the current campaign unfolds.', p: IS },
+      { t: 'Doresmere, the feudal kingdom of the Dornish Isles, is ruled by King Rook Dorn II.', p: IS },
+      { t: 'Six districts make up the kingdom, from the Golden Coast to the Wildreach.', p: IS },
+      { t: 'The Golden Coast is the richest district in the kingdom.', p: IS },
+      { t: 'The Strait March is the poorest district, held by the orcs of House Vor’nak.', p: IS },
+      { t: 'The Greywall Holds are the source of Dornish Steel.', p: IS },
+      { t: 'The Emberwood’s timber builds the kingdom’s ships.', p: IS },
+      { t: 'Airships sail the isles: dwarven bones, gnomish wings, and a feud that makes every one a small miracle.', p: IS },
+      { t: 'The isles have clocks and spyglasses, but no printing and no gunpowder.', p: IS },
+      { t: 'The Draconic Imperium once ruled this whole land, until settlers from across the sea arrived.', p: IS },
+      { t: 'The halflings of the Crownmere carry everything that reaches Loreaon by water.', p: IS },
+      { t: 'The Quilted Ocean’s patchwork of colours is the work of Coralyn, a sea-elf city that shapes its channels and currents.', p: [0.66, 0.17] },
+      { t: 'The Calvane Ocean fills the northwest of the world.', p: [0.27, 0.3] },
+      { t: 'The Rimwane is the world’s coldest ocean, and the bitterest.', p: [0.5, 0.7] },
+      { t: 'The Aldrenmar Ocean lies across the southern corners of the world.', p: [0.1, 0.7] },
+      { t: 'The Ember Ocean lies in the east, by the island of the dragon volcano.', p: [0.84, 0.47] },
+      { t: 'The Aurelian Sea lies inland, in the heart of Aurelia.', p: [0.74, 0.44] },
+      { t: 'A world the size of Earth.' }
+    ];
     if (WORLD.dots && WORLD.dots.length) f.push({ t: WORLD.dots.length + ' small islands are scattered across the seas.' });
     var n = 0; try { n = visibleArticles().length; } catch (e) {}
     if (n) f.push({ t: n + ' pages are written in the archive so far.' });
@@ -14409,8 +14429,8 @@
     var f = I.facts[I.fi % I.facts.length], el = document.getElementById('intro-fact'); I.fi++;
     if (!el) return;
     el.classList.add('swap');
-    setTimeout(function () { if (!INTRO) return; el.textContent = f.t; I.anchor = f.a === 'isles'; I.popped = false; el.classList.remove('swap'); }, 350);
-    I.timer = setTimeout(introNext, 4600);
+    setTimeout(function () { if (!INTRO) return; el.textContent = f.t; I.tgt = f.p || null; I.anchor = !!f.p; I.popped = false; el.classList.remove('swap'); }, 350);
+    I.timer = setTimeout(introNext, 5200);
   }
   function introReady() {
     var I = INTRO; if (!I || I.ready) return;
