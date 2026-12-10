@@ -12504,7 +12504,7 @@
     });
     var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
     GL.isles = q;
-    if (q.z > 0.05) {
+    if (q.z > 0.05 && cv.id !== 'intro-cv') {
       ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (q.z - 0.05) / 0.3));
       ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
       ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = '#d9a94e'; ctx.stroke();
@@ -14339,7 +14339,7 @@
     var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
     el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian</h1><p class="intro-tag">Worlds for your table</p></div>' +
       '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
-      '<svg class="intro-line" aria-hidden="true"><defs><radialGradient id="intro-rg"><stop offset="0" stop-color="#6eaaff" stop-opacity="0"/><stop offset="90%" stop-color="#6eaaff" stop-opacity="0"/><stop offset="92%" stop-color="#6eaaff" stop-opacity=".35"/><stop offset="100%" stop-color="#6eaaff" stop-opacity="0"/></radialGradient></defs><circle id="intro-glow" fill="url(#intro-rg)" cx="0" cy="0" r="0"/><circle id="intro-rim" fill="none" stroke="rgba(140,190,255,.45)" stroke-width="1.5" cx="0" cy="0" r="0"/><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
+      '<svg class="intro-line" aria-hidden="true"><defs><radialGradient id="intro-rg"><stop offset="0" stop-color="#6eaaff" stop-opacity="0"/><stop offset="90%" stop-color="#6eaaff" stop-opacity="0"/><stop offset="92%" stop-color="#6eaaff" stop-opacity=".35"/><stop offset="100%" stop-color="#6eaaff" stop-opacity="0"/></radialGradient></defs><circle id="intro-glow" fill="url(#intro-rg)" cx="0" cy="0" r="0"/><circle id="intro-rim" fill="none" stroke="rgba(140,190,255,.45)" stroke-width="1.5" cx="0" cy="0" r="0"/><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-ring" r="9" cx="0" cy="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
       '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><button type="button" class="btn primary intro-go" id="intro-go" hidden>Continue</button></div>';
     document.body.appendChild(el);
     var cv = el.querySelector('#intro-cv'), d = Math.round(Math.min(innerWidth * 0.94, innerHeight * 0.5)), S = Math.min(520, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
@@ -14377,8 +14377,8 @@
     var rim = document.getElementById('intro-rim'), glw = document.getElementById('intro-glow');
     if (rim && glw) {
       var rc = I.cv.getBoundingClientRect(), rr = Math.min(I.cv.width, I.cv.height) * 0.46 * GL.zoom / I.cv.width * rc.width, rcx = rc.left + rc.width / 2, rcy = rc.top + rc.height / 2;
-      rim.setAttribute('cx', rcx); rim.setAttribute('cy', rcy); rim.setAttribute('r', rr - 0.5);
-      glw.setAttribute('cx', rcx); glw.setAttribute('cy', rcy); glw.setAttribute('r', rr * 1.1);
+      rim.setAttribute('cx', rcx); rim.setAttribute('cy', rcy); rim.setAttribute('r', rr + 1);
+      glw.setAttribute('cx', rcx); glw.setAttribute('cy', rcy); glw.setAttribute('r', rr * 1.1 + 1);
     }
     var ln = document.getElementById('intro-ln'), dot = document.getElementById('intro-dot'), fact = document.getElementById('intro-fact');
     if (ln && dot && fact) {
@@ -14388,6 +14388,7 @@
         var r = I.cv.getBoundingClientRect(), fr = fact.getBoundingClientRect(), px = r.left + GL.isles.x / I.cv.width * r.width, py = r.top + GL.isles.y / I.cv.height * r.height;
         ln.setAttribute('x1', fr.left + fr.width / 2); ln.setAttribute('y1', fr.top - 6); ln.setAttribute('x2', px); ln.setAttribute('y2', py + 7);
         dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+        var rg = document.getElementById('intro-ring'); if (rg) { rg.setAttribute('cx', px); rg.setAttribute('cy', py); if (!I.popped && fade > 0.7) { I.popped = true; rg.classList.remove('pop'); void rg.getBoundingClientRect(); rg.classList.add('pop'); } }
       }
     }
   }
@@ -14408,7 +14409,7 @@
     var f = I.facts[I.fi % I.facts.length], el = document.getElementById('intro-fact'); I.fi++;
     if (!el) return;
     el.classList.add('swap');
-    setTimeout(function () { if (!INTRO) return; el.textContent = f.t; I.anchor = f.a === 'isles'; el.classList.remove('swap'); }, 350);
+    setTimeout(function () { if (!INTRO) return; el.textContent = f.t; I.anchor = f.a === 'isles'; I.popped = false; el.classList.remove('swap'); }, 350);
     I.timer = setTimeout(introNext, 4600);
   }
   function introReady() {
