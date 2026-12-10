@@ -14412,6 +14412,23 @@
       { t: 'The Aldrenmar Ocean lies across the southern corners of the world.', p: [0.1, 0.7] },
       { t: 'The Ember Ocean lies in the east, by the island of the dragon volcano.', p: [0.84, 0.47] },
       { t: 'The Aurelian Sea lies inland, in the heart of Aurelia.', p: [0.74, 0.44] },
+      { t: 'Settlers from across the sea landed during the Draconic Imperium’s civil war and brought the empire down.', p: IS },
+      { t: 'Doresmere is bound to the Aurelian Empire by treaty more than by chains.', p: IS },
+      { t: 'The king and twelve noble families hold all of Doresmere’s land.', p: IS },
+      { t: 'The Dornish Navy is run by House Caspian, the king’s closest and most loyal servants.', p: IS },
+      { t: 'Royal rooks carry the king’s word across the isles. A Sending spell is faster.', p: IS },
+      { t: 'The orcs have been the West’s wall since the Draconic War.', p: IS },
+      { t: 'The Brinewolves, pirates of the northern waters, are sworn to the Brine Lord of Wreckholm.', p: [0.6, 0.15] },
+      { t: 'Coralyn, a city of sea elves, lies far beneath the Quilted Ocean.', p: [0.66, 0.17] },
+      { t: 'Akorianism is the official religion of Doresmere.', p: IS },
+      { t: 'Akoron is the god of life and light, and leader of the gods.', p: IS },
+      { t: 'Azrul, Akoron’s brother, is the god of death and judge of the dead.', p: IS },
+      { t: 'Thorum is the god of storms and the ocean.', p: [0.5, 0.7] },
+      { t: 'Korinth, god of knowledge, is a son of Akoron.', p: IS },
+      { t: 'Roselle is the goddess of nature, and wife of Akoron.', p: IS },
+      { t: 'Rook, god of war, is the son of Azrul.', p: IS },
+      { t: 'Florin, god of trickery, is a child of Akoron.', p: IS },
+      { t: 'The gods rarely act in person. They work through their chosen.', p: IS },
       { t: 'A world the size of Earth.' }
     ];
     if (WORLD.dots && WORLD.dots.length) f.push({ t: WORLD.dots.length + ' small islands are scattered across the seas.' });
