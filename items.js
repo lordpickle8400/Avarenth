@@ -149,7 +149,18 @@
     frontier: { about: 'Frontier: survival gear, few luxuries, higher prices.' },
     holy: { about: 'Holy site: more holy goods and rites.' },
     military: { about: 'Garrison: plenty of weapons and armor.' },
-    remote: { about: 'Remote: everything costs more.' }
+    remote: { about: 'Remote: everything costs more.' },
+    fishing: { about: 'Fishing: fish, nets and boats. Feeds the coast.' },
+    salt: { about: 'Salt pans: salt to cure fish and meat, a staple export.' },
+    timber: { about: 'Timber: logs, planks and charcoal.' },
+    stone: { about: 'Quarry: cut stone for castles and cathedrals.' },
+    wool: { about: 'Sheep country: wool, mutton and dairy.' },
+    cloth: { about: 'Cloth and dye: weavers, dyers and tailors.' },
+    wine: { about: 'Vineyards: wine and fine drink.' },
+    brewing: { about: 'Brewing: ale, cider and malt.' },
+    shipyard: { about: 'Shipyard or naval stores: hulls, tar, rope and sailcloth.' },
+    horses: { about: 'Horse trade: mounts, tack and stables.' },
+    scholarly: { about: 'Learning: a school, library or university.' }
   };
 
 
