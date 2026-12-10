@@ -12490,11 +12490,12 @@
         var lat = Math.asin(yp < -1 ? -1 : yp > 1 ? 1 : yp), lon = GL.lon0 + Math.atan2(nx, zp);
         var u = lon * twp + TW / 2, v = (Math.PI / 2 - lat) * thp;
         var xi = ((u % TW) + TW) % TW | 0, yi = v < 0 ? 0 : v >= TH ? TH - 1 : v | 0, i = (yi * TW + xi) * 4, sh = 0.62 + 0.38 * z, o = (y * W + x) * 4;
-        buf[o] = td[i] * sh; buf[o + 1] = td[i + 1] * sh; buf[o + 2] = td[i + 2] * sh; buf[o + 3] = 255;
+        buf[o] = td[i] * sh; buf[o + 1] = td[i + 1] * sh; buf[o + 2] = td[i + 2] * sh; var ed = (1 - Math.sqrt(r2)) * R; buf[o + 3] = ed >= 1 ? 255 : ed * 255;
       }
     }
     ctx.clearRect(0, 0, W, H); ctx.putImageData(GL.out, 0, 0);
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(140,190,255,.35)'; ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; var gg = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08); gg.addColorStop(0, 'rgba(110,170,255,.38)'); gg.addColorStop(1, 'rgba(110,170,255,0)'); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 0.5, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,190,255,.4)'; ctx.stroke();
     // Small islands, then the isles.
     ctx.fillStyle = 'rgba(255,248,228,.9)'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1;
     WORLD.dots.forEach(function (d) {

@@ -1535,7 +1535,7 @@ details.acc .field { margin: 8px 0; }
 .intro-top { margin-top: 4vh; }
 .intro-eyebrow { margin: 0; letter-spacing: .3em; text-transform: uppercase; font-size: 12px; opacity: .7; }
 .intro h1 { margin: 4px 0 0; font-family: 'Cinzel', serif; font-size: clamp(34px, 11vw, 56px); letter-spacing: .12em; color: #d9a94e; text-shadow: 0 2px 18px #000a; }
-.intro canvas { display: block; max-width: 100%; filter: drop-shadow(0 0 28px rgba(110, 170, 255, .35)); }
+.intro canvas { display: block; max-width: 100%; }
 .intro-line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .intro-line line { stroke: #d9a94e; stroke-width: 1.5; stroke-dasharray: 4 4; }
 .intro-line circle { fill: #d9a94e; }
@@ -1600,7 +1600,7 @@ details.acc .field { margin: 8px 0; }
 .atlas.is-globe .at-stage { background:
   radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 82% 12%, #fff9 50%, transparent 51%), radial-gradient(1.5px 1.5px at 66% 34%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 28% 72%, #fff8 50%, transparent 51%), radial-gradient(1.5px 1.5px at 90% 78%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 8% 88%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 48% 8%, #fff7 50%, transparent 51%), radial-gradient(1px 1px at 38% 92%, #fff6 50%, transparent 51%), radial-gradient(1.5px 1.5px at 94% 44%, #fff6 50%, transparent 51%),
   radial-gradient(ellipse at 50% 50%, #16202e 0%, #0a0c12 75%); }
-.atlas.is-globe .at-globe { filter: drop-shadow(0 0 26px rgba(110, 170, 255, .35)); }
+.atlas.is-globe .at-globe { }
 .atlas.is-globe .at-tools { display: none; }
 .atlas.is-globe .at-crumbs { right: 10px; }
 
