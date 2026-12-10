@@ -358,11 +358,11 @@
     return { name: parts[0] || 'wiki', arg: parts[1] || '' };
   }
 
-  var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['shops', 'Shops'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
+  var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
   var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
-  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'shops'], player: ['wiki', 'map', 'party', 'spells', 'quests'] };
+  var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'supplies'], player: ['wiki', 'map', 'party', 'spells', 'quests'] };
   function tabRole() { return isDM() ? 'dm' : 'player'; }
   function tabPins() {
     var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; });
@@ -1145,7 +1145,7 @@
       html += '<section class="block"><h2 class="sec-title">Search results<small>' + hits.length + '</small></h2>' +
         (hits.length ? '<div class="list">' + hits.map(function (a) { return articleRow(a, true); }).join('') + '</div>' : '<div class="empty">Nothing matches that search.</div>') + '</section>';
     } else {
-      html += '<div class="actions tight">' + (dmView() ? '<a class="btn small" href="#/shops/' + encodeURIComponent(camp.slug) + '">Shops</a><a class="btn small" href="#/reputation/' + encodeURIComponent(camp.slug) + '">Reputation</a><a class="btn small" href="#/battles/' + encodeURIComponent(camp.slug) + '">Battles</a><a class="btn small" href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a>' : '') + '<a class="btn small" href="#/holdings/' + encodeURIComponent(camp.slug) + '">Holdings' + (dmView() && loaded.holdings && paydayDue(camp.id) ? ' <span class="badge">Payday</span>' : '') + '</a><a class="btn small" href="#/crimes/' + encodeURIComponent(camp.slug) + '">Criminal record</a><a class="btn small" href="#/party">Party roster</a></div>';
+      html += '<div class="actions tight">' + (dmView() ? '<a class="btn small" href="#/reputation/' + encodeURIComponent(camp.slug) + '">Reputation</a><a class="btn small" href="#/battles/' + encodeURIComponent(camp.slug) + '">Battles</a><a class="btn small" href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a>' : '') + '<a class="btn small" href="#/holdings/' + encodeURIComponent(camp.slug) + '">Holdings' + (dmView() && loaded.holdings && paydayDue(camp.id) ? ' <span class="badge">Payday</span>' : '') + '</a><a class="btn small" href="#/crimes/' + encodeURIComponent(camp.slug) + '">Criminal record</a><a class="btn small" href="#/party">Party roster</a></div>';
       html += articleBrowser(list, 'c-' + camp.id, dmView() ? 'No articles in this campaign yet.' : 'Nothing has been revealed in this campaign yet.', 'Lore');
     }
     html += '</div>';
@@ -7276,9 +7276,12 @@
     return '<div class="game-list"><p class="rumours-h">Trade here</p>' + bits + '</div>';
   }
   function articleShopsHtml(a) {
-    if (!dmView() || a.template !== 'Settlement' || !loaded.shops) return '';
-    return '<section class="secret shops-secret"><h2>SHOPS (DM)</h2>' + placeSettings(a) + shopRows(shopsAt(a.id)) +
-      '<div class="actions"><button type="button" class="btn small" data-act="new-shop" data-place="' + esc(a.id) + '" data-campaign="' + esc(a.campaign_id || '') + '">+ Add a shop</button></div><span class="note">Players never see shops. Open one when they walk in.</span></section>';
+    if (!dmView() || !loaded.shops) return '';
+    var here = shopsAt(a.id);
+    if (a.template !== 'Settlement' && a.template !== 'Location' && !here.length) return '';
+    var cid = a.campaign_id || (activeCamp() || {}).id || '';
+    return '<section class="secret shops-secret"><h2>SHOPS (DM)</h2>' + placeSettings(a) + shopRows(here) +
+      '<div class="actions"><button type="button" class="btn small" data-act="new-shop" data-place="' + esc(a.id) + '" data-campaign="' + esc(a.campaign_id || '') + '">+ Add a shop</button>' + (cid ? meetButton(cid, false, 'Roll a wandering merchant') : '') + '</div><span class="note">Players never see shops. Open one when they walk in.</span></section>';
   }
 
   // Which settlement a map shows: a pin elsewhere that opens this map, or the map's name.
@@ -7363,7 +7366,7 @@
     var cid = ui.shopChar[shop.id], c = cid ? charById(cid) : null;
     var s = c ? normSheet(c.sheet) : null;
     var qty = Math.max(1, num(ui.shopQty, 1));
-    var html = '<section class="hero"><div class="hero-in"><p class="crumbs">' + (camp ? '<a href="#/shops/' + encodeURIComponent(camp.slug) + '">Shops</a>' : '') + (place ? ' › <a href="#/a/' + encodeURIComponent(place.slug) + '">' + esc(place.title) + '</a>' : '') + '</p><h1>' + esc(shop.name) + '</h1>' +
+    var html = '<section class="hero"><div class="hero-in"><p class="crumbs">' + (place ? '<a href="#/a/' + encodeURIComponent(place.slug) + '">' + esc(place.title) + '</a>' : '') + '</p><h1>' + esc(shop.name) + '</h1>' +
       '<p class="crumbs">' + [esc(shop.trade && isWanderer(shop) ? 'Wandering merchant · ' + shop.trade : shop.kind), shop.keeper ? inline(shop.keeper) : '', shop.faction_id ? factionLinkHtml(shop.faction_id) : '', place ? esc(placeSummary(placeOf(place.id))) : ''].filter(Boolean).join(' · ') + '</p></div></section><div class="page">';
     if (isWanderer(shop) && shop.saved === false) html += '<div class="group-box new-face"><p class="eyebrow" style="margin:0 0 4px;font-size:11px">A stranger on the road</p><p style="margin:0 0 8px">Like this one? Keep them and they can turn up again. Otherwise they\u2019re gone the next time you meet someone new.</p><div class="actions" style="margin:0"><button type="button" class="btn small primary" data-act="shop-keep" data-id="' + esc(shop.id) + '">Keep this merchant</button>' + (shop.campaign_id ? meetButton(shop.campaign_id, false, 'Someone else') : '') + '</div></div>';
     var kr = keeperRank(shop); if (kr >= 0) html += '<p class="shop-quirk keeper-rank"><span aria-hidden="true">⚒</span> ' + (ui.shopEdit ? '<label for="keeper-rank">The keeper is a</label> <select class="input mini" id="keeper-rank" data-id="' + esc(shop.id) + '">' + CRAFT_RANKS.map(function (n, i) { return '<option value="' + i + '"' + (i === kr ? ' selected' : '') + '>' + n.toLowerCase() + '</option>'; }).join('') + '</select> ' + esc(keeperWord(shop)) : 'The keeper is ' + (kr === 0 ? 'an apprentice ' : 'a ' + CRAFT_RANKS[kr].toLowerCase() + ' ') + esc(keeperWord(shop)) + '. ' + ['Rough and sound work, mostly.', 'Sound and good work, now and then something fine.', 'Good and fine work, the odd masterwork.', 'Fine work and masterworks. People travel for this.'][kr]) + '</p>';
