@@ -7017,6 +7017,36 @@
     art: ['Ask if they’d paint you', 'They step back, squint, and frame your face with their thumbs. “Yes. Your left side. Never the right.” They are already reaching for charcoal.']
   };
 
+  /* Food has its own rules. Price comes from how much of its own food a place grows (the food percent): a surplus is cheap, a shortfall dear.
+     No town-size markup and no tag discounts stack on top. Fish follows the water, spices and wine come in by sea. Ration class follows
+     the town: Normal everywhere, Deluxe from a market town, Fine only in a city or a seat of trade. */
+  function isFoodGood(it) { return it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0; }
+  function foodStock(K, p, size, eff) {
+    if (K.fence || K.wander || (K.kinds || []).indexOf('f') < 0) return [];
+    var tavern = (K.tags || []).indexOf('lodging') >= 0, fd = p.food == null ? 100 : num(p.food, 100);
+    var dear = Math.max(0.6, Math.min(1.6, 1 + (100 - fd) / 100 * 1.5)), fat = Math.max(0.5, Math.min(1.6, fd / 100));
+    var coast = hasTag(p, 'fishing') || hasTag(p, 'port'), out = [];
+    ITEMS.items.forEach(function (it) {
+      if (!isFoodGood(it)) return;
+      var t = function (x) { return it.tags.indexOf(x) >= 0; };
+      if (tavern && !t('ration')) return;                    // inns cook; raw goods are for stalls and stores
+      if (t('fine') && eff < 3) return;
+      if (t('deluxe') && eff < 1) return;
+      var chance = t('ration') ? 0.95 : 0.9, price = it.price * dear * fnum(p.price_mod, 1) * (0.95 + Math.random() * 0.1);
+      if (t('deluxe')) chance = 0.5 + 0.1 * eff;
+      if (t('fine')) chance = (eff >= 4 ? 0.55 : 0.35) * (tavern ? 1.5 : 1);
+      if (t('vegan')) chance *= 0.75; else if (t('veg')) chance *= 0.9;
+      if (t('fish')) { chance *= coast ? 0.95 : hasTag(p, 'river') ? 0.7 : 0.35; price *= coast ? 0.75 : hasTag(p, 'river') ? 1 : 1.25; }
+      if (it.name === 'Salt (sack)' && hasTag(p, 'salt')) price *= 0.6;
+      if (it.name === 'Spices (pouch)') { chance = (eff >= 3 ? 0.4 : 0.2) * (hasTag(p, 'port') ? 1.6 : 1); price *= hasTag(p, 'port') ? 0.85 : 1.15; }
+      if (it.name === 'Honey (jar)') chance = (eff >= 1 ? 0.7 : 0.35) * (hasTag(p, 'farming') ? 1.2 : 1);
+      if (hasTag(p, 'remote') || hasTag(p, 'frontier')) price *= 1.1;
+      if (Math.random() > Math.min(1, chance)) return;
+      var f = [0.4, 0.6, 1, 1.5, 2][size] * fat, q = it.price < 1 ? Math.max(1, Math.round(rint(4, 15) * f)) : Math.max(1, Math.round(rint(2, 8) * f));
+      out.push({ n: it.name, k: it.kind, p: niceCp(price * 100) / 100, q: q });
+    });
+    return out;
+  }
   function stockFor(shop) {
     var K = ITEMS.shopKinds[shop.kind] || ITEMS.shopKinds['General store'];
     if (K.wander) return wanderStock(shop);
@@ -7029,6 +7059,7 @@
       var extra = (K.extra || []).indexOf(it.name) >= 0;
       var inShop = extra || (K.kinds || []).indexOf(it.kind) >= 0 || (K.tags || []).some(function (t) { return it.tags.indexOf(t) >= 0; });
       if (!inShop) return;
+      if (isFoodGood(it)) return;   // rations and ingredients have their own rules, in foodStock
       if (!extra && (K.skipKinds || []).indexOf(it.kind) >= 0) return;
       var magicOk = K.magicFrom && eff >= K.magicFrom && it.tags.indexOf('magic') >= 0;
       // Under the counter: what this shop could get but the town is too small for, and its magic, kept back for good customers.
@@ -7057,24 +7088,13 @@
       if (hasTag(p, 'trade')) chance *= 1.15;
       if (it.size === eff && it.size > 0) chance *= 0.6;   // the best a place can carry is rarer
       if (it.tags.indexOf('rare') >= 0) chance *= 0.2;   // rare reagents: seldom on any shelf
-      if ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0)) {
-        // Hungry places carry less food; fish only where there is water to fish; the finer classes follow the town's size.
-        if (p.food != null) chance *= Math.max(0.6, Math.min(1.3, num(p.food, 100) / 100));
-        if (it.tags.indexOf('fish') >= 0 && !hasTag(p, 'fishing') && !hasTag(p, 'port') && !hasTag(p, 'river')) chance *= 0.4;
-        if (it.tags.indexOf('vegan') >= 0) chance *= 0.7;
-      }
       if (it.tags.indexOf('dornish') >= 0) chance *= hasTag(p, 'forge') ? 0.8 : 0.25;   // dwarf steel: common at the forges, rare elsewhere
       if (Math.random() > chance) return;
-      var price = it.price * ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0) ? 1 : [1.3, 1.15, 1, 0.95, 0.9][size]) * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
+      var price = it.price * [1.3, 1.15, 1, 0.95, 0.9][size] * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
       function pm(tag, itTag, x) { if (hasTag(p, tag) && (!itTag || it.tags.indexOf(itTag) >= 0 || it.kind === itTag)) price *= x; }
-      pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); if (!((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0) && p.food != null)) { pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8); }   // rations and ingredients follow the food percent instead
+      pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8);
       pm('mining', 'mining', 0.85); pm('port', 'nautical', 0.9); pm('holy', 'holy', 0.9);
       if (hasTag(p, 'forge') && WEAPON_ARMOR.indexOf(it.kind) >= 0) price *= 0.85;
-      if ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0)) {
-        // Food follows the harvest: a place that grows less than it eats pays more, one with a surplus pays less.
-        if (p.food != null) price *= Math.max(0.65, Math.min(1.5, 1 + (100 - num(p.food, 100)) / 100 * 1.2));
-        if (it.tags.indexOf('fish') >= 0) price *= (hasTag(p, 'fishing') || hasTag(p, 'port')) ? 0.8 : hasTag(p, 'river') ? 1 : 1.2;
-      }
       if (K.fence) price *= it.kind === 'x' ? 1 : 0.7;   // stolen goods go cheap
       var f = [0.4, 0.6, 1, 1.5, 2][size], q;
       if (it.kind === 's') q = null;
@@ -7091,6 +7111,7 @@
     });
     // One keeper in four has a quirk, decided the first time the shop is stocked and kept.
     if (shop.id && (shop.quirk === undefined || shop.quirk === null) && !K.wander) shop.quirk = !K.fence && Math.random() < 0.25 ? rpick(QUIRKS)[0] : '';
+    out = out.concat(foodStock(K, p, size, eff));
     if (!K.wander) out = out.concat(oddsStock(shop, size, p.price_mod));
     return out;
   }
