@@ -7062,7 +7062,7 @@
       }
       if (it.tags.indexOf('dornish') >= 0) chance *= hasTag(p, 'forge') ? 0.8 : 0.25;   // dwarf steel: common at the forges, rare elsewhere
       if (Math.random() > chance) return;
-      var price = it.price * [1.3, 1.15, 1, 0.95, 0.9][size] * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
+      var price = it.price * (it.tags.indexOf('ration') >= 0 ? 1 : [1.3, 1.15, 1, 0.95, 0.9][size]) * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
       function pm(tag, itTag, x) { if (hasTag(p, tag) && (!itTag || it.tags.indexOf(itTag) >= 0 || it.kind === itTag)) price *= x; }
       pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8);
       pm('mining', 'mining', 0.85); pm('port', 'nautical', 0.9); pm('holy', 'holy', 0.9);
