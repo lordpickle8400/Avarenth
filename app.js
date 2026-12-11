@@ -9557,7 +9557,8 @@
     if (h.kind === 'siege') return a.on === 'siege' || a.on === v || (a.on === 'throw' && SIEGE[v] && SIEGE[v].throw);
     return false;
   }
-  function slotsOf(h) { return h.kind === 'ship' && vesselName(h) === 'Rowboat' ? SLOTS.rowboat : SLOTS[h.kind] || []; }
+  var SMALL_CRAFT = ['Fishing boat', 'River barge', 'Keelboat'];
+  function slotsOf(h) { var v = vesselName(h); if (h.kind === 'ship' && v === 'Rowboat') return SLOTS.rowboat; if (h.kind === 'ship' && SMALL_CRAFT.indexOf(v) >= 0) return ['hull', 'rigging', 'deck', 'figurehead']; if (h.kind === 'ship' && v === 'Longship') return ['bow', 'hull', 'rigging', 'deck', 'figurehead', 'weapon']; return SLOTS[h.kind] || []; }
   function mountsOf(h) { return h.kind === 'caravan' ? (fitIn(h, 'body') === 'War wagons' ? 1 : 0) : MOUNTS[vesselName(h)] || 0; }
   function fitIn(h, slot) { var f = ((h.data || {}).fits || []).filter(function (x) { return (ATT[x.name] || {}).slot === slot; })[0]; return f ? f.name : ''; }
   function hullPrice(h) {
@@ -9565,7 +9566,34 @@
     if (h.kind === 'siege') return (SIEGE[vesselName(h)] || {}).price || 300;
     var c = commissionOf(h.kind, vesselName(h)); return c ? c[0] : 8000;
   }
-  function attachCost(h, a) { return Math.max(a.pct ? 1 : 0, Math.round(hullPrice(h) * a.pct / 100)); }
+  /* What a fitting costs and how long it takes. The cost is a share of what a hull of that class is worth (not of the price paid, so a cheap boat does
+     not get cheap cannon), and bigger hulls take longer. Where it is fitted matters: a shipyard does it at list, a small port at a quarter more, a beach at
+     half again; dwarf work, gnome work and blessings want a forge, a tinkers' shop or a temple, or the maker has to be brought in. */
+  var FIT_BASIS = { 'Rowboat': 300, 'Fishing boat': 1200, 'River barge': 1800, 'Keelboat': 2800, 'Cog': 4500, 'Longship': 6500, 'Sailing ship': 10000, 'Warship': 16000, 'Galley': 14000 };
+  var FIT_SRC = {
+    dwarf: ['Ironclad plating', 'Iron-capped ram', 'Second lift rune', 'Spike prow'],
+    gnome: ['Gnome trim-vanes', 'Ballast tanks', 'Storm keel', 'Drop chutes'],
+    holy: ['Blessed figurehead'],
+    any: ['Fearsome figurehead', 'Lucky figurehead', 'Gilded figurehead', 'Good quarters']
+  };
+  var FIT_SRC_OF = {}; Object.keys(FIT_SRC).forEach(function (k) { FIT_SRC[k].forEach(function (n) { FIT_SRC_OF[n] = k; }); });
+  var FIT_SRC_WORD = { dwarf: 'dwarf work', gnome: 'gnome work', holy: 'needs a blessing' };
+  function fitBasis(h) { return h.kind === 'ship' ? (FIT_BASIS[vesselName(h)] || hullPrice(h)) : hullPrice(h); }
+  function yardMod(h, a) {
+    var none = { c: 1, t: 1, note: '' };
+    if (h.kind !== 'ship') return none;
+    var src = FIT_SRC_OF[a.n] || 'yard'; if (src === 'any') return none;
+    var label = holdMode(h).at, art = label ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === label; })[0] : null;
+    if (!art || !places.length || !loaded.shops) return none;
+    var p = placeOf(art.id), kinds = shops.filter(function (x) { return x.place_id === art.id; }).map(function (x) { return x.kind; });
+    if (src === 'dwarf') return hasTag(p, 'forge') || art.title === 'Stonehelm' || art.title === 'Hornmarket' ? none : { c: 1.75, t: 1.5, note: 'a dwarf has to be brought in' };
+    if (src === 'gnome') return kinds.indexOf('Tinker & toolmaker') >= 0 || kinds.indexOf('Clockworks') >= 0 ? none : { c: 1.75, t: 1.5, note: 'a gnome has to be brought in' };
+    if (src === 'holy') return hasTag(p, 'holy') || kinds.indexOf('Temple') >= 0 ? none : { c: 1.25, t: 1.25, note: 'no temple here' };
+    return hasTag(p, 'shipyard') ? none : hasTag(p, 'port') ? { c: 1.25, t: 1.25, note: 'a small yard' } : { c: 1.5, t: 1.5, note: 'no yard here' };
+  }
+  function attachCost(h, a) { return Math.max(a.pct ? 1 : 0, Math.round(fitBasis(h) * a.pct / 100 * yardMod(h, a).c)); }
+  function attachDays(h, a) { var ts = h.kind === 'ship' ? Math.max(0.6, Math.min(1.6, 0.5 + 0.5 * Math.sqrt(fitBasis(h) / 4500))) : 1; return Math.max(1, Math.ceil(a.days * ts * yardMod(h, a).t)); }
+  function attachWord(h, a) { var y = yardMod(h, a), w = FIT_SRC_WORD[FIT_SRC_OF[a.n]]; return [w, y.note].filter(Boolean).join(', '); }
   // Fitted attachments (done) plus the class bonus, summed. Wagons also get defense from their guards.
   function shipStats(h) {
     var d = h.data || {}, t = travel[h.campaign_id], day = t ? t.day : 0, v = vesselName(h);
@@ -9736,13 +9764,13 @@
     if (lt.what === 'fit') {
       var a = ATT[arg.name || arg]; if (!a) return who + ' could not make sense of a letter.';
       if (h.kind === 'caravan') return who + ': wagons are fitted at a yard, by hand. That letter will have to wait.';
-      var cost = attachCost(hh, a);
+      var cost = attachCost(hh, a), fdays = attachDays(hh, a);
       if (!attachFits(hh, a)) return who + ' writes back that a ' + a.n.toLowerCase() + ' won’t go on this ship.';
       var inSlot = (d.fits || []).filter(function (f) { return (ATT[f.name] || {}).slot === a.slot; }).length;
       if (inSlot >= (a.slot === 'weapon' ? mountsOf(hh) : 1)) return who + ' writes back that there’s no room for a ' + a.n.toLowerCase() + ' without stripping something first.';
       if (Number(d.coffer || 0) < cost) return who + ' can’t afford the ' + a.n.toLowerCase() + ' (' + gp(cost) + ') from the coffer.';
-      d.coffer = Number(d.coffer || 0) - cost; d.fits = (d.fits || []).concat([{ name: a.n, start: day, done: day + a.days, cost: cost }]);
-      return who + ' has the ' + a.n.toLowerCase() + ' fitted: ' + gp(cost) + ', ready in ' + a.days + ' days.';
+      d.coffer = Number(d.coffer || 0) - cost; d.fits = (d.fits || []).concat([{ name: a.n, start: day, done: day + fdays, cost: cost }]);
+      return who + ' has the ' + a.n.toLowerCase() + ' fitted: ' + gp(cost) + ', ready in ' + fdays + ' days.';
     }
     if (cantSail(hh)) return who + ' can’t act on your letter: ' + cantSail(hh).toLowerCase();
     if (lt.what === 'trade' || lt.what === 'raid' || lt.what === 'crown') {
@@ -9825,7 +9853,7 @@
       if (h.kind !== 'caravan') errands.push(['fit', 'Have this fitted…']);
       html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 140px;min-width:0" id="bltw-' + esc(h.id) + '" aria-label="Errand">' + errands.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
         '<select class="input" style="flex:1 1 140px;min-width:0" id="bltp-' + esc(h.id) + '" aria-label="Where">' + places.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') + '</select>' +
-        (h.kind !== 'caravan' ? '<select class="input" style="flex:1 1 140px;min-width:0" id="bltf-' + esc(h.id) + '" aria-label="Fitting">' + ATTACH.filter(function (a) { return attachFits(h, a); }).map(function (a) { return '<option value="' + esc(a.n) + '">' + esc(a.n + ' (' + attachCost(h, a).toLocaleString() + ' gp)') + '</option>'; }).join('') + '</select>' : '') +
+        (h.kind !== 'caravan' ? '<select class="input" style="flex:1 1 140px;min-width:0" id="bltf-' + esc(h.id) + '" aria-label="Fitting">' + ATTACH.filter(function (a) { return attachFits(h, a); }).map(function (a) { return '<option value="' + esc(a.n) + '">' + esc(a.n + ' (' + attachCost(h, a).toLocaleString() + ' gp, ' + attachDays(h, a) + 'd)') + '</option>'; }).join('') + '</select>' : '') +
         '<button type="button" class="btn small" data-act="boss-letter" data-id="' + esc(h.id) + '">Send letter</button></div><p class="note" style="margin:2px 0 6px">Letters are read at payday. For a fitting, the place doesn’t matter.</p>';
     }
     return html;
@@ -10410,7 +10438,7 @@
       var pick = '';
       if (dm && here.length < cap) {
         var opts = ATTACH.filter(function (a) { return a.slot === slot && attachFits(h, a) && !(a.one && here.some(function (f) { return f.name === a.n; })); });
-        if (opts.length) pick = '<select class="input" style="flex:1 1 160px;min-width:0;max-width:100%" id="hfit-' + esc(h.id) + '-' + slot + '" aria-label="' + esc(SLOT_NAMES[slot]) + '">' + opts.map(function (a) { return '<option value="' + esc(a.n) + '">' + esc(a.n + ' · ' + (attachCost(h, a) ? attachCost(h, a).toLocaleString() + ' gp' : 'swap') + ' · ' + a.days + 'd · ' + a.what) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="hold-fit" data-id="' + esc(h.id) + '" data-slot="' + slot + '">Fit</button>';
+        if (opts.length) pick = '<select class="input" style="flex:1 1 160px;min-width:0;max-width:100%" id="hfit-' + esc(h.id) + '-' + slot + '" aria-label="' + esc(SLOT_NAMES[slot]) + '">' + opts.map(function (a) { return '<option value="' + esc(a.n) + '">' + esc(a.n + ' · ' + (attachCost(h, a) ? attachCost(h, a).toLocaleString() + ' gp' : 'swap') + ' · ' + attachDays(h, a) + 'd · ' + a.what + (attachWord(h, a) ? ' (' + attachWord(h, a) + ')' : '')) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="hold-fit" data-id="' + esc(h.id) + '" data-slot="' + slot + '">Fit</button>';
       }
       if (!have && !pick) return;
       rows.push('<div class="tbl-row" style="flex-wrap:wrap;gap:6px"><div class="main" style="flex:1 1 100%"><b>' + esc(label) + '</b><span>' + (have || 'Empty') + '</span></div>' + pick + '</div>');
@@ -10425,11 +10453,11 @@
       return saveHolding(h, { fits: fits }).then(function () { toast(strip + ' stripped from ' + h.name); render(); }).catch(function (e) { fail(e); });
     }
     var name = (document.getElementById('hfit-' + h.id + '-' + slot) || {}).value, a = ATT[name]; if (!a) return;
-    var cost = attachCost(h, a), pay = (document.getElementById('hfitpay-' + h.id) || {}).checked;
+    var cost = attachCost(h, a), fdays = attachDays(h, a), pay = (document.getElementById('hfitpay-' + h.id) || {}).checked;
     if (pay && cofferOf(h) < cost) return toast('The coffer needs ' + gp(cost) + ' for that.');
-    fits.push({ name: a.n, start: day, done: day + a.days, cost: cost });
+    fits.push({ name: a.n, start: day, done: day + fdays, cost: cost });
     patch.fits = fits; if (pay && cost) patch.coffer = cofferOf(h) - cost;
-    saveHolding(h, patch).then(function () { toast(a.n + ' going onto ' + h.name + ', ready in ' + a.days + (a.days === 1 ? ' day' : ' days')); render(); }).catch(function (e) { fail(e); });
+    saveHolding(h, patch).then(function () { toast(a.n + ' going onto ' + h.name + ', ready in ' + fdays + (fdays === 1 ? ' day' : ' days')); render(); }).catch(function (e) { fail(e); });
   }
   function fealtyHtml(h) {
     var d = h.data || {}, html = '', dm = dmView(), touch = canTouch(h);
