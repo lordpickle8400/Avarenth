@@ -11209,7 +11209,7 @@
     pirates: { label: 'Pirate season', d: [-6, -12, -20], len: 90, bad: true, scope: 'port', lux: [1.15, 1.3, 1.6], say: 'Pirates are raiding the sea lanes' },
     cut_road: { label: 'Cut road', d: [-5, -10, -16], len: 45, bad: true, scope: 'inland', say: 'The roads are cut and the carts are not getting through' },
     siege: { label: 'Siege', d: [-15, -30, -50], len: 60, bad: true, scope: 'place', manual: true, say: 'is under siege' },
-    plague: { label: 'Plague', d: [-5, -10, -16], len: 120, bad: true, manual: true, say: 'A sickness is spreading' }
+    plague: { label: 'Plague', d: [-5, -10, -16], len: 120, bad: true, say: 'A sickness is spreading' }
   };
   var EV_SEA = { 'Golden Coast': 10, 'Emberwood': 5 };   // summer pirate chance by district: the ports that live off the sea lanes
   function evStrName(e) { return (EV_KINDS[e.kind] && EV_KINDS[e.kind].bad ? EV_STR : ['small', 'fair', 'great'])[e.str]; }
@@ -11244,7 +11244,7 @@
     var R = realm[campId]; if (!R || R.evOff) return;   // never start a realm record from here: the realm page sets its own up
     var day = num(t.day, 1), dt = dayDate(t, day), se = seasonOf(t);
     var keys = R.evKeys = R.evKeys || {}, evs = R.events = R.events || [], changed = false;
-    var TABLE = { spring: [['frost', 6], ['cut_road', 3]], summer: [['drought', 7]], autumn: [['harvest_bad', 12], ['harvest_good', 15]], winter: [['winter', 8], ['cut_road', 5]] };
+    var TABLE = { spring: [['frost', 6], ['cut_road', 3]], summer: [['drought', 7], ['plague', 1]], autumn: [['harvest_bad', 12], ['harvest_good', 15], ['plague', 1]], winter: [['winter', 8], ['cut_road', 5], ['plague', 2]] };
     EV_DISTRICTS.forEach(function (d) {
       var table = (TABLE[se] || []).slice(); if (se === 'summer' && EV_SEA[d]) table.push(['pirates', EV_SEA[d]]);
       var key = dt.y + '-' + se + '|' + d; if (keys[key]) return; keys[key] = 1; changed = true;
