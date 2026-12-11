@@ -7065,7 +7065,9 @@
     arms: { label: 'Weapons and armour', src: ['forge'], cap: 1.4 },
     metalware: { label: 'Metalwork and tools', src: ['forge', 'mining'], cap: 1.35 },
     ore: { label: 'Ore and mining gear', src: ['mining'], cap: 1.4 },
-    sea: { label: 'Ship gear and boats', src: ['shipyard', 'port'], cap: 1.35 },
+    sea: { label: 'Ship gear and chandlery', src: ['shipyard', 'port'], cap: 1.35 },
+    boats: { label: 'Boats and barges', src: ['shipyard', 'river', 'fishing'], cap: 1.3, base: 1 },
+    hulls: { label: 'Seagoing ships', src: ['shipyard'], cap: 1.5, base: 1 },
     cloth: { label: 'Clothing', src: ['cloth', 'wool'], cap: 1.3 },
     holy: { label: 'Holy goods', src: ['holy'], cap: 1.2 },
     horses: { label: 'Mounts and tack', src: ['horses', 'farming'], cap: 1.25 },
@@ -7075,7 +7077,8 @@
   var EV_GOODS = { cut_road: [1.08, 1.16, 1.3], siege: [1.25, 1.5, 2], plague: [1.05, 1.1, 1.2] };
   function goodCat(it) {
     if (WEAPON_ARMOR.indexOf(it.kind) >= 0) return 'arms';
-    if (it.kind === 'b' || it.tags.indexOf('nautical') >= 0) return 'sea';
+    if (it.kind === 'b') return it.tags.indexOf('river') >= 0 ? 'boats' : 'hulls';
+    if (it.tags.indexOf('nautical') >= 0) return 'sea';
     if (it.kind === 'c') return 'cloth';
     if (it.kind === 'h' || it.tags.indexOf('holy') >= 0) return 'holy';
     if (it.kind === 'm' || it.kind === 'tk') return 'horses';
@@ -7102,11 +7105,11 @@
     var S = goodsSources(a.campaign_id); if (!S) return { f: 1, none: 1 };
     var memo = S.byPlace[a.id] = S.byPlace[a.id] || {}; if (memo[cat]) return memo[cat];
     var G = GOODS_CATS[cat], own = G.src.some(function (t) { return hasTag(p, t); }), res;
-    if (own) res = { f: 0.85, own: true };
+    if (own) res = { f: G.base || 0.85, own: true };
     else {
       var xy = placeXY(a.campaign_id, a.slug, a.title), best = null, bd = 1e9;
       if (xy) S.cats[cat].forEach(function (s) { var d = mapMiles(S.m, xy.x, xy.y, s.x, s.y); if (d < bd) { bd = d; best = s; } });
-      res = best ? { f: Math.min(G.cap, 0.85 + 0.65 * (1 - Math.exp(-bd / 220))), from: best.n, miles: Math.round(bd) } : { f: Math.min(G.cap, 1.15), nomaker: true };
+      res = best ? { f: Math.min(G.cap, (G.base || 0.85) + 0.65 * (1 - Math.exp(-bd / 220))), from: best.n, miles: Math.round(bd) } : { f: Math.min(G.cap, 1.15), nomaker: true };
     }
     return (memo[cat] = res);
   }
@@ -7129,7 +7132,7 @@
   function goodsNote(a, p) {
     var any = false, rows = Object.keys(GOODS_CATS).map(function (c) {
       var g = goodsFactor(p, c); if (g.none) return ''; any = true;
-      return '<li>' + esc(GOODS_CATS[c].label) + ': ' + (g.own ? 'made here, about 15% cheaper' : g.from ? 'from ' + esc(g.from) + ', ' + g.miles + ' miles, x' + g.f.toFixed(2) : 'no maker on the map, x' + g.f.toFixed(2)) + '</li>';
+      return '<li>' + esc(GOODS_CATS[c].label) + ': ' + (g.own ? (GOODS_CATS[c].base ? 'built here, list price' : 'made here, about 15% cheaper') : g.from ? 'from ' + esc(g.from) + ', ' + g.miles + ' miles, x' + g.f.toFixed(2) : 'no maker on the map, x' + g.f.toFixed(2)) + '</li>';
     });
     return any ? '<details style="margin:6px 0 0"><summary class="note">Where its goods come from (DM only)</summary><ul class="note" style="margin:4px 0 0 18px">' + rows.join('') + '</ul></details>' : '';
   }
@@ -8006,11 +8009,16 @@
      sea = how far out it can go ('c' coastal only, 'd' deep water too; '' stays off the sea). */
   var DEFAULT_BOATS = [
     { name: 'Rowboat', mi: 18, river: 's', sea: 'c' },
+    { name: 'Fishing boat', mi: 30, river: 'v', sea: 'c' },
     { name: 'River barge', mi: 24, river: 'v', sea: 'c' },
+    { name: 'Keelboat', mi: 28, river: 'b', sea: 'c' },
     { name: 'Cog', mi: 48, river: 'b', sea: 'd' },
+    { name: 'Longship', mi: 84, river: 'v', sea: 'd' },
     { name: 'Sailing ship', mi: 72, river: 'b', sea: 'd' },
+    { name: 'Warship', mi: 78, river: '', sea: 'd' },
     { name: 'Galley', mi: 96, river: 'b', sea: 'd' }
   ];
+  var NEW_BOATS = ['Fishing boat', 'Keelboat', 'Longship', 'Warship'];   // added later: a campaign with its own saved list still gets them
   var DEFAULT_WEATHER = { 'Fair': 1, 'Strong winds': 1.25, 'Rough seas': 0.75, 'Storm': 0.5 };
   /* Airships fly over anything lower than their ceiling (metres) and go round anything higher. A storm grounds them. */
   var DEFAULT_AIRSHIPS = [{ name: 'Airship', mi: 80, ceiling: 1000 }];
@@ -8035,7 +8043,7 @@
     if (!Array.isArray(r.boats)) return DEFAULT_BOATS.map(function (b) { return Object.assign({}, b); });
     return r.boats.filter(function (b) { return b && b.name; }).map(function (b) {
       return { name: String(b.name), mi: Number(b.mi) || 0, river: ['s', 'v', 'b'].indexOf(b.river) >= 0 ? b.river : '', sea: ['c', 'd'].indexOf(b.sea) >= 0 ? b.sea : '' };
-    });
+    }).concat(DEFAULT_BOATS.filter(function (d) { return NEW_BOATS.indexOf(d.name) >= 0 && !r.boats.some(function (b) { return b && b.name === d.name; }); }).map(function (d) { return Object.assign({}, d); }));
   }
   function boatOf(t) { return t ? rulesOf(t).boats.filter(function (b) { return b.name === t.mode; })[0] || null : null; }
   function weatherMul(t, r) { r = r || rulesOf(t); var air = airOf(t), tab = air ? r.skies : r.weathers, v = Number(tab[t.weather]); v = isFinite(v) && t.weather in tab ? v : 1; if (air && air.storm && v === 0) return 0.5; var bt = air ? null : boatOf(t); if (bt && bt.weather && v < 1) v = bt.weather >= 2 ? 1 : 1 - (1 - v) / 2; if (bt && bt.sweeps && v < 0.75) v = 0.75; if (bt && bt.nostorm && t.weather === 'Storm') return 0; return v; }
@@ -9308,10 +9316,14 @@
   // crew, wages a month (whole crew), upkeep a month, income (land) or trade profit (movers) a month, mooring a day
   var VESSEL_DEF = {
     'Rowboat': { crew: 1, wages: 6, upkeep: 1, income: 15, moor: 0.1 },
+    'Fishing boat': { crew: 3, wages: 18, upkeep: 4, income: 70, moor: 0.2 },
     'River barge': { crew: 3, wages: 20, upkeep: 5, income: 60, moor: 0.3 },
+    'Keelboat': { crew: 6, wages: 40, upkeep: 10, income: 130, moor: 0.3 },
     'Cog': { crew: 10, wages: 60, upkeep: 15, income: 250, moor: 0.5 },
+    'Longship': { crew: 30, wages: 180, upkeep: 20, income: 420, moor: 0.5 },
     'Sailing ship': { crew: 20, wages: 120, upkeep: 30, income: 500, moor: 0.5 },
-    'Galley': { crew: 80, wages: 480, upkeep: 60, income: 900, moor: 1 },
+    'Warship': { crew: 60, wages: 360, upkeep: 50, income: 650, moor: 1 },
+    'Galley': { crew: 80, wages: 480, upkeep: 60, income: 1100, moor: 1 },
     'Airship': { crew: 10, wages: 150, upkeep: 50, income: 1200, moor: 2 }
   };
   var HOLD_DEF = {
@@ -9442,7 +9454,7 @@
   }
   // Where a mover actually is today: a ship that has finished coming home counts as moored there.
   // Price and build time for a new commission. Matches the Ships and Commissions page.
-  var COMMISSION = { 'Rowboat': [50, 2], 'River barge': [3000, 30], 'Cog': [8000, 60], 'Sailing ship': [10000, 90], 'Galley': [30000, 180], 'Airship': [60000, 360], caravan: [150, 3] };
+  var COMMISSION = { 'Rowboat': [50, 2], 'Fishing boat': [400, 14], 'River barge': [800, 21], 'Keelboat': [2000, 30], 'Cog': [4500, 45], 'Longship': [7000, 60], 'Sailing ship': [10000, 90], 'Warship': [22000, 150], 'Galley': [18000, 120], 'Airship': [60000, 360], caravan: [150, 3] };
   function commissionOf(kind, vessel) { if (kind === 'siege') { var se = SIEGE[vessel || 'Battering ram']; return se ? [se.price, se.days] : null; } return COMMISSION[kind === 'caravan' ? 'caravan' : vessel] || null; }
   // The table's d20 each month an airship is on the slips: the dwarves and gnomes have to share a yard.
   function yardRoll(r) { return r <= 2 ? { days: 60, t: 'The dwarves and gnomes fell out and the yard stood empty all month. The work is set back two months.' } : r <= 6 ? { days: 14, t: 'Arguments in the yard. Work went slowly.' } : r >= 20 ? { days: -30, t: 'The two crews found a rhythm. The work is a month ahead.' } : r >= 17 ? { days: -7, t: 'A good month in the yard.' } : { days: 0, t: 'The work goes on.' }; }
@@ -9516,12 +9528,16 @@
   var CLASS_BONUS = {
     'Rowboat': { freeMoor: 1, what: 'Small and handy: moors free anywhere' },
     'River barge': { profit: 0.15, what: 'River trader: +15% trade profit' },
+    'Fishing boat': { profit: 0.1, what: 'Fishes for its keep: +10% profit' },
+    'Keelboat': { speed: 0.1, what: 'Quick on the river: +10% speed' },
     'Cog': { profit: 0.15, what: 'Built for trade: +15% trade profit' },
+    'Longship': { speed: 0.15, what: 'Fast and shallow-draught: +15% speed' },
+    'Warship': { fight: 2, def: 1, what: 'Built for war: fight +2, defense +1' },
     'Sailing ship': { weather: 1, what: 'Ocean-goer: rough weather slows it half as much' },
     'Galley': { fight: 2, what: 'Built for war: fight +2' },
     'Airship': { def: 1, what: 'Out of reach: defense +1' }
   };
-  var MOUNTS = { 'Rowboat': 0, 'River barge': 1, 'Cog': 2, 'Sailing ship': 3, 'Galley': 4, 'Airship': 2 };
+  var MOUNTS = { 'Rowboat': 0, 'Fishing boat': 0, 'River barge': 1, 'Keelboat': 1, 'Cog': 2, 'Longship': 2, 'Sailing ship': 3, 'Warship': 5, 'Galley': 4, 'Airship': 2 };
   // Siege engines: attack against walls, defense when stationed at a holding, crew, price and days to build, miles a day hauled (0 = built where it stands).
   var SIEGE = {
     'Battering ram': { attack: 3, def: 0, crew: 10, price: 300, days: 7, mi: 12, what: 'Breaks gates' },
@@ -9535,7 +9551,7 @@
   function vesselName(h) { var d = h.data || {}; return d.vessel || (h.kind === 'airship' ? 'Airship' : h.kind === 'siege' ? 'Battering ram' : h.kind === 'ship' ? 'Cog' : ''); }
   function attachFits(h, a) {
     var on = ' ' + a.on + ' ', v = vesselName(h);
-    if (h.kind === 'ship') return on.indexOf(' ship ') >= 0 || (on.indexOf(' bigship ') >= 0 && (v === 'Sailing ship' || v === 'Galley'));
+    if (h.kind === 'ship') return on.indexOf(' ship ') >= 0 || (on.indexOf(' bigship ') >= 0 && (v === 'Sailing ship' || v === 'Galley' || v === 'Warship'));
     if (h.kind === 'airship') return on.indexOf(' air ') >= 0;
     if (h.kind === 'caravan') return on.indexOf(' wagon ') >= 0 && (a.n !== 'Scorpions' || fitIn(h, 'body') === 'War wagons');
     if (h.kind === 'siege') return a.on === 'siege' || a.on === v || (a.on === 'throw' && SIEGE[v] && SIEGE[v].throw);
@@ -10103,7 +10119,7 @@
   /* Stat blocks for running vehicles in ordinary combat: one hull, with AC, hit points and a damage threshold
      (a hit that deals less than the threshold does nothing). Weapons fitted to it become its attacks. */
   var STATS = {
-    'Rowboat': { ac: 11, hp: 50, dt: 0 }, 'River barge': { ac: 13, hp: 100, dt: 10 }, 'Cog': { ac: 14, hp: 250, dt: 15 },
+    'Rowboat': { ac: 11, hp: 50, dt: 0 }, 'Fishing boat': { ac: 12, hp: 80, dt: 5 }, 'River barge': { ac: 13, hp: 100, dt: 10 }, 'Keelboat': { ac: 13, hp: 120, dt: 10 }, 'Cog': { ac: 14, hp: 250, dt: 15 }, 'Longship': { ac: 14, hp: 200, dt: 10 }, 'Warship': { ac: 16, hp: 400, dt: 20 },
     'Sailing ship': { ac: 15, hp: 300, dt: 15 }, 'Galley': { ac: 15, hp: 500, dt: 20 }, 'Airship': { ac: 13, hp: 300, dt: 15 },
     wagon: { ac: 12, hp: 50, dt: 0 }, warwagon: { ac: 15, hp: 80, dt: 10 },
     'Battering ram': { ac: 15, hp: 100, dt: 10, atk: { n: 'Ram', hit: 8, dmg: '3d10 bludgeoning', range: 'reach 5 ft.', note: 'Against gates and doors' } },
@@ -10129,7 +10145,7 @@
   var HULL_BONUS = { 'Ironclad plating': { ac: 2, hp: 0.1 }, 'Double hull': { hp: 0.4 }, 'Reinforced hull': { ac: 1, hp: 0.2 }, 'Armoured gondola': { ac: 2 }, 'War wagons': {}, 'Hide covering': { note: 'Fire can’t take hold' }, 'Copper sheathing': { note: '+1 AC against rams' } };
   // Cargo (tons), passengers or troops, and speed in combat (feet a round). A horse takes about a ton of hold space, counting its stall and fodder.
   var CAPACITY = {
-    'Rowboat': { cargo: 0.5, pass: 3, ft: 20 }, 'River barge': { cargo: 10, pass: 6, ft: 20 }, 'Cog': { cargo: 60, pass: 12, ft: 35 },
+    'Rowboat': { cargo: 0.5, pass: 3, ft: 20 }, 'Fishing boat': { cargo: 3, pass: 4, ft: 25 }, 'River barge': { cargo: 10, pass: 6, ft: 20 }, 'Keelboat': { cargo: 20, pass: 10, ft: 25 }, 'Cog': { cargo: 60, pass: 12, ft: 35 }, 'Longship': { cargo: 10, pass: 40, ft: 50, oars: 1 }, 'Warship': { cargo: 40, pass: 60, ft: 40 },
     'Sailing ship': { cargo: 100, pass: 20, ft: 45 }, 'Galley': { cargo: 150, pass: 40, ft: 40, oars: 1 }, 'Airship': { cargo: 5, pass: 20, ft: 50, fly: 1 },
     'Battering ram': { pass: 10, ft: 10, what: 'pushed by its crew under its roof' }, 'Siege tower': { pass: 20, ft: 10, what: 'carries 20 up to the wall top' },
     'Catapult': { ft: 0 }, 'Mangonel': { ft: 0 }, 'Trebuchet': { ft: 0 }, 'Ballista cart': { ft: 20 }

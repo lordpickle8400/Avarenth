@@ -75,8 +75,8 @@
     'Bit and bridle|tk|2|0|', 'Feed (per day)|tk|0.05|0|farm', 'Riding saddle|tk|10|0|', 'Military saddle|tk|20|2|', 'Pack saddle|tk|5|0|farm',
     'Saddlebags|tk|4|0|', 'Stabling (per day)|s|0.5|0|lodging', 'Cart|v|15|0|farm', 'Wagon|v|35|0|farm', 'Sled|v|20|1|', 'Carriage|v|100|3|luxury', 'Chariot|v|250|4|luxury',
     // Boats
-    'Rowboat|b|50|0|river,nautical', 'Keelboat|b|3000|2|river,nautical', 'Longship|b|10000|3|sea,nautical', 'Sailing ship|b|10000|3|sea,nautical',
-    'Galley|b|30000|4|sea,nautical', 'Warship|b|25000|4|sea,nautical',
+    'Rowboat|b|50|0|river,nautical', 'Fishing boat|b|400|1|river,nautical', 'River barge|b|800|1|river,nautical', 'Keelboat|b|2000|2|river,nautical', 'Cog|b|4500|2|sea,nautical',
+    'Longship|b|7000|3|sea,nautical', 'Sailing ship|b|10000|3|sea,nautical', 'Galley|b|18000|4|sea,nautical', 'Warship|b|22000|4|sea,nautical',
     // Food, drink and lodging
     'Ale (mug)|f|0.04|0|', 'Ale (gallon)|f|0.2|0|farm', 'Bread (loaf)|f|0.02|0|farm', 'Cheese (hunk)|f|0.1|0|farm', 'Meat (chunk)|f|0.3|0|farm',
     'Common wine (pitcher)|f|0.2|0|', 'Fine wine (bottle)|f|10|2|luxury', 'Rations (1 day)|f|0.5|0|survival,ration,farm',
