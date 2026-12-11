@@ -6072,7 +6072,10 @@
     'Painter’s supplies': { rent: 0, make: [['a painted sign', 2, 'Tavern & inn,General store'], ['a painted icon', 5, 'Temple'], ['a landscape', 10, "Artist's studio"], ['a portrait', 20, "Artist's studio"]] }
   };
   // Cooks: real cooking, for inns, feasts and the road.
-  CRAFTS['Cook’s utensils'] = { rent: 0, make: [['Rations (1 day)', 0.5, 'General store'], ['a loaf of travel bread', 0.05, 'General store'], ['a meat pie', 0.1, 'Tavern & inn'], ['a pot of stew (feeds ten)', 0.5, 'Tavern & inn'],
+  CRAFTS['Cook’s utensils'] = { rent: 0, note: 'Rations are cooked from ingredients: standard (bread, meat, cheese), fish, vegetarian or vegan, in Normal, Deluxe or Fine classes. Deluxe and Fine need honey and spices.', make: [['Rations (1 day)', 0.5, 'General store'],
+      ['Rations, fish (1 day)', 0.4, 'General store'], ['Rations, vegetarian (1 day)', 0.4, 'General store'], ['Rations, vegan (1 day)', 0.35, 'General store'],
+      ['Deluxe rations (1 day)', 1, 'General store,Tavern & inn'], ['Deluxe rations, fish (1 day)', 0.9, 'General store,Tavern & inn'], ['Deluxe rations, vegetarian (1 day)', 0.8, 'General store,Tavern & inn'], ['Deluxe rations, vegan (1 day)', 0.8, 'General store,Tavern & inn'],
+      ['Fine rations (1 day)', 3, 'Tavern & inn'], ['Fine rations, fish (1 day)', 2.7, 'Tavern & inn'], ['Fine rations, vegetarian (1 day)', 2.4, 'Tavern & inn'], ['Fine rations, vegan (1 day)', 2.4, 'Tavern & inn'], ['a loaf of travel bread', 0.05, 'General store'], ['a meat pie', 0.1, 'Tavern & inn'], ['a pot of stew (feeds ten)', 0.5, 'Tavern & inn'],
       ['a side of smoked meat', 1, 'General store,Tavern & inn'], ['a wheel of hard biscuit (a week’s rations)', 2, 'Shipwright & chandler,General store'], ['wyvern jerky (a dozen strips)', 2, 'Tavern & inn'], ['a honey cake', 0.2, 'Tavern & inn'],
       ['a spiced roast (feeds twenty)', 5, 'Tavern & inn'], ['a wedding cake', 10, 'Tavern & inn'], ['a lord’s feast (feeds fifty)', 100, 'Tavern & inn']] };
   // House tools, not in the books: an instrument maker, and the clockwork tinker's table (clockwork has its own times and ranks, not value-based).
@@ -7054,7 +7057,7 @@
       if (hasTag(p, 'trade')) chance *= 1.15;
       if (it.size === eff && it.size > 0) chance *= 0.6;   // the best a place can carry is rarer
       if (it.tags.indexOf('rare') >= 0) chance *= 0.2;   // rare reagents: seldom on any shelf
-      if (it.tags.indexOf('ration') >= 0) {
+      if ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0)) {
         // Hungry places carry less food; fish only where there is water to fish; the finer classes follow the town's size.
         if (p.food != null) chance *= Math.max(0.6, Math.min(1.3, num(p.food, 100) / 100));
         if (it.tags.indexOf('fish') >= 0 && !hasTag(p, 'fishing') && !hasTag(p, 'port') && !hasTag(p, 'river')) chance *= 0.4;
@@ -7062,12 +7065,12 @@
       }
       if (it.tags.indexOf('dornish') >= 0) chance *= hasTag(p, 'forge') ? 0.8 : 0.25;   // dwarf steel: common at the forges, rare elsewhere
       if (Math.random() > chance) return;
-      var price = it.price * (it.tags.indexOf('ration') >= 0 ? 1 : [1.3, 1.15, 1, 0.95, 0.9][size]) * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
+      var price = it.price * ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0) ? 1 : [1.3, 1.15, 1, 0.95, 0.9][size]) * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
       function pm(tag, itTag, x) { if (hasTag(p, tag) && (!itTag || it.tags.indexOf(itTag) >= 0 || it.kind === itTag)) price *= x; }
       pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8);
       pm('mining', 'mining', 0.85); pm('port', 'nautical', 0.9); pm('holy', 'holy', 0.9);
       if (hasTag(p, 'forge') && WEAPON_ARMOR.indexOf(it.kind) >= 0) price *= 0.85;
-      if (it.tags.indexOf('ration') >= 0) {
+      if ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0)) {
         // Food follows the harvest: a place that grows less than it eats pays more, one with a surplus pays less.
         if (p.food != null) price *= Math.max(0.8, Math.min(1.5, 1 + (100 - num(p.food, 100)) / 100 * 1.2));
         if (it.tags.indexOf('fish') >= 0) price *= (hasTag(p, 'fishing') || hasTag(p, 'port')) ? 0.8 : hasTag(p, 'river') ? 1 : 1.2;

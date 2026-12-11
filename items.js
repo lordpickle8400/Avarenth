@@ -80,6 +80,9 @@
     // Food, drink and lodging
     'Ale (mug)|f|0.04|0|', 'Ale (gallon)|f|0.2|0|farm', 'Bread (loaf)|f|0.02|0|farm', 'Cheese (hunk)|f|0.1|0|farm', 'Meat (chunk)|f|0.3|0|farm',
     'Common wine (pitcher)|f|0.2|0|', 'Fine wine (bottle)|f|10|2|luxury', 'Rations (1 day)|f|0.5|0|survival,ration,farm',
+    // Ingredients: what the economy moves and prices. A cook turns them into rations.
+    'Flour (sack)|f|0.2|0|ingredient,farm', 'Grain (sack)|f|0.15|0|ingredient,farm', 'Meat haunch|f|0.8|0|ingredient,farm', 'Fish (string of a dozen)|f|0.3|0|ingredient,fish',
+    'Cheese wheel|f|0.6|0|ingredient,farm', 'Vegetables (basket)|f|0.1|0|ingredient,veg,farm', 'Salt (sack)|f|0.2|0|ingredient', 'Honey (jar)|f|0.5|1|ingredient,farm', 'Spices (pouch)|f|2|2|ingredient,luxury',
     // Rations come in four kinds and three classes: Normal for commoners and travellers, Deluxe for merchants and knights, Fine for nobles.
     'Rations, fish (1 day)|f|0.4|0|ration,fish', 'Rations, vegetarian (1 day)|f|0.4|0|ration,veg,farm', 'Rations, vegan (1 day)|f|0.35|0|ration,veg,vegan,farm',
     'Deluxe rations (1 day)|f|1|1|ration,deluxe', 'Deluxe rations, fish (1 day)|f|0.9|1|ration,deluxe,fish', 'Deluxe rations, vegetarian (1 day)|f|0.8|1|ration,deluxe,veg', 'Deluxe rations, vegan (1 day)|f|0.8|1|ration,deluxe,veg,vegan',
