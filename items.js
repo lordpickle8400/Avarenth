@@ -160,7 +160,9 @@
     brewing: { about: 'Brewing: ale, cider and malt.' },
     shipyard: { about: 'Shipyard or naval stores: hulls, tar, rope and sailcloth.' },
     horses: { about: 'Horse trade: mounts, tack and stables.' },
-    scholarly: { about: 'Learning: a school, library or university.' }
+    scholarly: { about: 'Learning: a school, library or university.' },
+    coal: { about: 'Coal: fuel for forges and cities.' },
+    charcoal: { about: 'Charcoal burners: fuel for forges and smiths.' }
   };
 
 
