@@ -9454,7 +9454,7 @@
   }
   // Where a mover actually is today: a ship that has finished coming home counts as moored there.
   // Price and build time for a new commission. Matches the Ships and Commissions page.
-  var COMMISSION = { 'Rowboat': [50, 2], 'Fishing boat': [400, 14], 'River barge': [800, 21], 'Keelboat': [2000, 30], 'Cog': [4500, 45], 'Longship': [7000, 60], 'Sailing ship': [10000, 90], 'Warship': [22000, 150], 'Galley': [18000, 120], 'Airship': [60000, 360], caravan: [150, 3] };
+  var COMMISSION = { 'Rowboat': [50, 2], 'Fishing boat': [400, 14], 'River barge': [800, 21], 'Keelboat': [2000, 30], 'Cog': [4500, 45], 'Longship': [7000, 60], 'Sailing ship': [10000, 90], 'Warship': [22000, 150], 'Galley': [18000, 120], 'Airship': [60000, 360], caravan: [450, 5] };
   function commissionOf(kind, vessel) { if (kind === 'siege') { var se = SIEGE[vessel || 'Battering ram']; return se ? [se.price, se.days] : null; } return COMMISSION[kind === 'caravan' ? 'caravan' : vessel] || null; }
   // The table's d20 each month an airship is on the slips: the dwarves and gnomes have to share a yard.
   function yardRoll(r) { return r <= 2 ? { days: 60, t: 'The dwarves and gnomes fell out and the yard stood empty all month. The work is set back two months.' } : r <= 6 ? { days: 14, t: 'Arguments in the yard. Work went slowly.' } : r >= 20 ? { days: -30, t: 'The two crews found a rhythm. The work is a month ahead.' } : r >= 17 ? { days: -7, t: 'A good month in the yard.' } : { days: 0, t: 'The work goes on.' }; }
@@ -9472,14 +9472,14 @@
   var SLOTS = { ship: ['bow', 'hull', 'rigging', 'deck', 'top', 'figurehead', 'weapon'], rowboat: ['hull', 'figurehead'], airship: ['bow', 'hull', 'rigging', 'deck', 'figurehead', 'keel', 'weapon'], siege: ['cover', 'frame', 'crew'] };
   var ATTACH = [
     { n: 'Reinforced hull', slot: 'hull', on: 'ship air', pct: 15, days: 21, def: 1, what: 'Defense +1' },
-    { n: 'Copper sheathing', slot: 'hull', on: 'ship', pct: 15, days: 21, speed: 0.05, upkeep: -0.25, what: '5% faster, a quarter less upkeep' },
+    { n: 'Copper sheathing', slot: 'hull', on: 'ship', pct: 8, days: 21, speed: 0.05, upkeep: -0.4, what: '5% faster, two-fifths less upkeep' },
     { n: 'Shallow draft', slot: 'hull', on: 'ship', pct: 15, days: 21, river: 'v', what: 'Can go up ordinary rivers' },
     { n: 'Armoured gondola', slot: 'hull', on: 'air', pct: 15, days: 30, def: 2, speed: -0.1, what: 'Defense +2, 10% slower' },
     { n: 'New rigging', slot: 'rigging', on: 'ship', pct: 10, days: 14, speed: 0.15, what: '15% faster' },
     { n: 'Heavy canvas', slot: 'rigging', on: 'ship', pct: 10, days: 14, weather: 1, what: 'Rough weather slows it half as much' },
     { n: 'Gnome trim-vanes', slot: 'rigging', on: 'air', pct: 12, days: 30, speed: 0.15, what: '15% faster. Gnome work' },
-    { n: 'Extra hold', slot: 'deck', on: 'ship air', pct: 10, days: 14, profit: 0.25, speed: -0.1, what: '+25% trade profit, 10% slower' },
-    { n: 'Passenger cabins', slot: 'deck', on: 'ship air', pct: 10, days: 14, profit: 0.1, what: '+10% profit, and the odd interesting passenger' },
+    { n: 'Extra hold', slot: 'deck', on: 'ship air', pct: 20, days: 14, profit: 0.2, speed: -0.1, what: '+20% trade profit, 10% slower' },
+    { n: 'Passenger cabins', slot: 'deck', on: 'ship air', pct: 12, days: 14, profit: 0.1, what: '+10% profit, and the odd interesting passenger' },
     { n: 'Marine berths', slot: 'deck', on: 'ship air', pct: 5, days: 7, marines: 0.5, fight: 2, what: 'Half again as many crew, as marines. Fight +2' },
     { n: 'Blessed figurehead', slot: 'figurehead', on: 'ship air', pct: 2, days: 3, grace: 1, what: 'The crew wait out one more missed payday' },
     { n: 'Fearsome figurehead', slot: 'figurehead', on: 'ship air', pct: 2, days: 3, fight: 1, what: 'Fight +1. Enemies hesitate' },
@@ -9501,7 +9501,7 @@
     { n: 'Carpenter’s shop', slot: 'deck', on: 'ship', pct: 6, days: 10, wright: 1, what: 'The crew can mend the hull all the way' },
     { n: 'Crow’s nest', slot: 'top', on: 'ship', pct: 2, days: 3, def: 1, what: 'Sees trouble coming. Defense +1' },
     { n: 'Fighting top', slot: 'top', on: 'ship', pct: 3, days: 5, fight: 1, what: 'Archers up the mast. Fight +1' },
-    { n: 'Gilded figurehead', slot: 'figurehead', on: 'ship air', pct: 4, days: 5, profit: 0.05, what: '+5% profit. It impresses' },
+    { n: 'Gilded figurehead', slot: 'figurehead', on: 'ship air', pct: 6, days: 5, profit: 0.05, what: '+5% profit. It impresses' },
     { n: 'Ballast tanks', slot: 'keel', on: 'air', pct: 12, days: 30, ceiling: 250, speed: 0.05, what: '+250 m ceiling, 5% faster. Gnome work' },
     { n: 'Harpoon launcher', slot: 'weapon', on: 'ship air', pct: 4, days: 7, fight: 1, what: 'Tethers what it hits. Fight +1' },
     { n: 'Fire barrels', slot: 'weapon', on: 'ship', pct: 3, days: 5, def: 1, what: 'Dropped astern on whoever’s chasing. Defense +1' },
@@ -9513,7 +9513,7 @@
     { n: 'Lookout perch', slot: 'body', on: 'wagon', pct: 5, days: 1, what: 'The train can’t be surprised' },
     { n: 'Mounted ballista', slot: 'weapon', on: 'wagon', pct: 15, days: 5, what: 'War wagons only, in place of scorpions' },
     { n: 'Iron-rimmed wheels', slot: 'wheels', on: 'wagon', pct: 10, days: 3, profit: 0.1, what: '+10% profit: more runs, fewer breakdowns' },
-    { n: 'Covered wagons', slot: 'body', on: 'wagon', pct: 10, days: 3, profit: 0.15, what: '+15% profit: cargo stays dry' },
+    { n: 'Covered wagons', slot: 'body', on: 'wagon', pct: 20, days: 3, profit: 0.15, what: '+15% profit: cargo stays dry' },
     { n: 'War wagons', slot: 'body', on: 'wagon', pct: 30, days: 7, def: 2, profit: -0.2, what: 'Defense +2, 20% less cargo. Can mount scorpions' },
     { n: 'Oxen', slot: 'team', on: 'wagon', pct: 0, days: 1, upkeep: -0.5, profit: -0.05, what: 'Half the feed, a little slower' },
     { n: 'Heavy horses', slot: 'team', on: 'wagon', pct: 30, days: 1, upkeep: 0.5, profit: 0.1, what: '+10% profit, half again the feed' },
@@ -9614,7 +9614,7 @@
     return out;
   }
   // Wagons are bought one at a time; their costs and takings follow the count.
-  var WAGON = { price: 150, days: 3, driver: 6, guard: 10, feed: 3, profit: 50, min: 3 };
+  var WAGON = { price: 450, days: 5, driver: 6, guard: 10, feed: 3, profit: 50, min: 3 };
   // A ship in the king's pay: 3% of its price a month, more for a fighting ship.
   function crownPay(h) { return Math.round(hullPrice(h) * 0.03 * (1 + 0.1 * shipStats(h).fight)); }
   var RAID_ROLL = [[3, 0, 'Took a beating'], [8, 0, 'Nothing worth taking'], [14, 1.5, 'Took a prize'], [19, 2.5, 'A fat prize'], [99, 4, 'A treasure ship']];
@@ -10304,13 +10304,13 @@
   /* Caravans are wagon by wagon: each has its own type, hit points and fittings. The train earns the sum of its wagons,
      eats the sum of their feed, and moves at the pace of the slowest. */
   var WAGON_TYPES = {
-    'Cart': { price: 50, ac: 11, hp: 30, dt: 0, profit: 25, feed: 1.5, what: 'One horse. Cheap and quick' },
-    'Wagon': { price: 150, ac: 12, hp: 50, dt: 0, profit: 50, feed: 3, what: 'The standard' },
-    'Covered wagon': { price: 200, ac: 12, hp: 50, dt: 0, profit: 65, feed: 3, what: 'Keeps the cargo dry' },
-    'Ox freight wagon': { price: 250, ac: 13, hp: 70, dt: 0, profit: 80, feed: 2, slow: 1, what: 'Hauls the most, walks the slowest' },
-    'War wagon': { price: 400, ac: 15, hp: 80, dt: 10, profit: 30, feed: 4, mount: 1, what: 'Armoured, with one weapon mount' },
-    'Supply wagon': { price: 150, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, supply: 1, what: 'Feeds the train: each cuts the feed bill by a quarter, to half at most' },
-    'Wainwright’s wagon': { price: 300, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, wright: 1, what: 'A forge on wheels: the train can be mended fully on the road, twice as fast' }
+    'Cart': { price: 150, days: 3, ac: 11, hp: 30, dt: 0, profit: 25, feed: 1.5, what: 'One horse. Cheap and quick' },
+    'Wagon': { price: 450, days: 5, ac: 12, hp: 50, dt: 0, profit: 50, feed: 3, what: 'The standard' },
+    'Covered wagon': { price: 600, days: 6, ac: 12, hp: 50, dt: 0, profit: 65, feed: 3, what: 'Keeps the cargo dry' },
+    'Ox freight wagon': { price: 750, days: 7, ac: 13, hp: 70, dt: 0, profit: 80, feed: 2, slow: 1, what: 'Hauls the most, walks the slowest' },
+    'War wagon': { price: 800, days: 14, ac: 15, hp: 80, dt: 10, profit: 30, feed: 4, mount: 1, what: 'Armoured, with one weapon mount' },
+    'Supply wagon': { price: 450, days: 5, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, supply: 1, what: 'Feeds the train: each cuts the feed bill by a quarter, to half at most' },
+    'Wainwright’s wagon': { price: 900, days: 10, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, wright: 1, what: 'A forge on wheels: the train can be mended fully on the road, twice as fast' }
   };
   var WAGON_FITS = ['Iron-rimmed wheels', 'Oxen', 'Heavy horses', 'Reinforced axles', 'Spiked sides', 'Hidden compartment', 'Lookout perch', 'Scorpions', 'Mounted ballista'];
   // A wagon takes one of each pair or group: one team, one weapon on the mount.
@@ -10327,11 +10327,11 @@
   function wagonDone(w, day) { return (w.fits || []).filter(function (f) { return num(f.done, 0) <= day; }).map(function (f) { return f.name; }); }
   function wagonStat(h, w) {
     var t = travel[h.campaign_id], day = t ? t.day : 0, ty = WAGON_TYPES[w.type] || WAGON_TYPES.Wagon, fits = wagonDone(w, day);
-    var max = Math.round(ty.hp * (fits.indexOf('Reinforced axles') >= 0 ? 1.25 : 1)), hp = w.hp == null ? max : Math.max(0, Math.min(max, num(w.hp, max)));
+    var building = num(w.ready, 0) > day, max = Math.round(ty.hp * (fits.indexOf('Reinforced axles') >= 0 ? 1.25 : 1)), hp = w.hp == null ? max : Math.max(0, Math.min(max, num(w.hp, max)));
     var wc = Object.assign({}, WAGON_CAP[w.type] || WAGON_CAP.Wagon); if (fits.indexOf('Oxen') >= 0) wc.ft = Math.min(wc.ft, 20); if (fits.indexOf('Heavy horses') >= 0) wc.ft += 5;
     var profit = ty.profit * (1 + (fits.indexOf('Iron-rimmed wheels') >= 0 ? 0.1 : 0) + (fits.indexOf('Heavy horses') >= 0 ? 0.1 : 0) - (fits.indexOf('Oxen') >= 0 ? 0.05 : 0));
     var feed = ty.feed * (fits.indexOf('Oxen') >= 0 ? 0.5 : fits.indexOf('Heavy horses') >= 0 ? 1.5 : 1);
-    return { ty: ty, fits: fits, max: max, hp: hp, ac: ty.ac, dt: ty.dt, cond: condOf(h, hp, max), profit: hp > 0 ? profit : 0, feed: feed, slow: ty.slow || fits.indexOf('Oxen') >= 0,
+    return { ty: ty, fits: fits, max: max, hp: hp, ac: ty.ac, dt: ty.dt, cond: building ? 'Building' : condOf(h, hp, max), building: building, profit: hp > 0 && !building ? profit : 0, feed: feed, slow: ty.slow || fits.indexOf('Oxen') >= 0,
       cap: wc, traits: fits.filter(function (n) { return TRAITS[n]; }).map(function (n) { return n + ': ' + TRAITS[n]; }),
       atks: fits.indexOf('Scorpions') >= 0 ? [Object.assign({ n: 'Scorpions' }, WEAPON_ATK.Scorpions)] : fits.indexOf('Mounted ballista') >= 0 ? [Object.assign({ n: 'Mounted ballista' }, WEAPON_ATK.Ballista)] : [] };
   }
@@ -10339,7 +10339,7 @@
     var list = wagonsOf(h), out = { n: list.length, rolling: 0, profit: 0, feed: 0, supply: 0, wright: false, slow: false, armed: 0, price: 0 };
     list.forEach(function (w) {
       var s = wagonStat(h, w); out.price += s.ty.price;
-      if (s.hp <= 0) return;
+      if (s.hp <= 0 || s.building) return;
       out.rolling += 1; out.profit += s.profit; out.feed += s.feed;
       if (s.ty.supply) out.supply += 1; if (s.ty.wright) out.wright = true; if (s.slow) out.slow = true; if (s.atks.length) out.armed += 1; if (s.fits.indexOf('Spiked sides') >= 0) out.spiked = true; if (s.fits.indexOf('Lookout perch') >= 0) out.lookout = true;
     });
@@ -10351,9 +10351,9 @@
     var html = '<p class="note" style="margin:0 0 6px">' + esc(tr.rolling + ' of ' + tr.n + ' wagons rolling' + (tr.slow ? ', at an ox’s pace' : '') + (tr.wright ? ', a wainwright along' : '') + (tr.supply ? ', ' + tr.supply + ' supply ' + (tr.supply === 1 ? 'wagon' : 'wagons') : '') + '. Defense ' + shipStats(h).def + ' on the road' + (tr.rolling < WAGON.min ? '. Needs ' + WAGON.min + ' rolling wagons to trade' : '') + '.') + '</p><div class="tbl" style="margin-bottom:6px">';
     wagonsOf(h).forEach(function (w, i) {
       var s = wagonStat(h, w), going = (w.fits || []).filter(function (f) { return num(f.done, 0) > day; });
-      html += '<div class="tbl-row" style="flex-wrap:wrap;gap:6px"><div class="main" style="flex:1 1 60%"><b>' + esc((w.name ? w.name + ' · ' : '') + w.type) + '</b><span>' +
+      html += '<div class="tbl-row" style="flex-wrap:wrap;gap:6px"><div class="main" style="flex:1 1 60%"><b>' + esc((w.name ? w.name + ' · ' : '') + w.type) + '</b><span>' + (s.building ? esc('Being built, ready on day ' + w.ready + '. ') : '') +
         esc('AC ' + s.ac + ' · HP ' + s.hp + '/' + s.max + (s.dt ? ' · threshold ' + s.dt : '') + ' · ' + s.cap.ft + ' ft. · ' + s.cap.cargo + (s.cap.cargo === 1 ? ' ton' : ' tons') + ', ' + s.cap.pass + ' aboard' + (s.fits.filter(function (n) { return !TRAITS[n] && n !== 'Scorpions' && n !== 'Mounted ballista'; }).length ? ' · ' + s.fits.filter(function (n) { return !TRAITS[n] && n !== 'Scorpions' && n !== 'Mounted ballista'; }).join(', ') : '') + (going.length ? ' · fitting ' + going.map(function (f) { return f.name.toLowerCase(); }).join(', ') : '') +
-          s.atks.map(function (a) { return ' · ' + a.n + ' +' + a.hit + ', ' + a.range + ', ' + a.dmg; }).join('') + (s.traits.length ? ' · ' + s.traits.join('. ') : '')) + '</span></div><span class="tag ' + ({ Sound: 'tier-good', Damaged: 'warn', Crippled: 'tier-bad' }[s.cond] || 'tier-disaster') + '">' + esc(s.cond) + '</span>';
+          s.atks.map(function (a) { return ' · ' + a.n + ' +' + a.hit + ', ' + a.range + ', ' + a.dmg; }).join('') + (s.traits.length ? ' · ' + s.traits.join('. ') : '')) + '</span></div><span class="tag ' + ({ Sound: 'tier-good', Damaged: 'warn', Crippled: 'tier-bad', Building: 'warn' }[s.cond] || 'tier-disaster') + '">' + esc(s.cond) + '</span>';
       if (dm) {
         var have = (w.fits || []).map(function (f) { return f.name; });
         var opts = WAGON_FITS.filter(function (n) { return have.indexOf(n) < 0 && !((n === 'Scorpions' || n === 'Mounted ballista') && !s.ty.mount) && !WAGON_EXCL.some(function (g) { return g.indexOf(n) >= 0 && g.some(function (o) { return o !== n && have.indexOf(o) >= 0; }); }); });
@@ -10388,7 +10388,7 @@
     if (act === 'add') {
       var type = (document.getElementById('wadd-' + h.id) || {}).value, ty = WAGON_TYPES[type]; if (!ty) return;
       if (pay && cofferOf(h) < ty.price) return toast('The coffer needs ' + gp(ty.price) + ' for that.');
-      list.push({ id: 'w' + Date.now().toString(36), type: type, fits: [] }); if (pay) patch.coffer = cofferOf(h) - ty.price; msg = 'Bought a ' + type.toLowerCase();
+      list.push({ id: 'w' + Date.now().toString(36), type: type, fits: [], ready: day + (ty.days || 3) }); if (pay) patch.coffer = cofferOf(h) - ty.price; msg = 'Bought a ' + type.toLowerCase() + ', ready in ' + (ty.days || 3) + ' days';
     } else if (act === 'del') {
       if (ui.wagDel !== h.id + i) { ui.wagDel = h.id + i; return render(); }
       ui.wagDel = null; list.splice(i, 1); msg = 'Wagon lost';
