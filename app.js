@@ -7072,7 +7072,7 @@
       if (hasTag(p, 'forge') && WEAPON_ARMOR.indexOf(it.kind) >= 0) price *= 0.85;
       if ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0)) {
         // Food follows the harvest: a place that grows less than it eats pays more, one with a surplus pays less.
-        if (p.food != null) price *= Math.max(0.8, Math.min(1.5, 1 + (100 - num(p.food, 100)) / 100 * 1.2));
+        if (p.food != null) price *= Math.max(0.65, Math.min(1.5, 1 + (100 - num(p.food, 100)) / 100 * 1.2));
         if (it.tags.indexOf('fish') >= 0) price *= (hasTag(p, 'fishing') || hasTag(p, 'port')) ? 0.8 : hasTag(p, 'river') ? 1 : 1.2;
       }
       if (K.fence) price *= it.kind === 'x' ? 1 : 0.7;   // stolen goods go cheap
