@@ -493,7 +493,7 @@
       return;
     }
     $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
+    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', wealth: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
     var camp = activeCamp(), cs = camp ? '/' + encodeURIComponent(camp.slug) : '';
     $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return k === 'wiki' && camp ? '#/campaign/' + encodeURIComponent(camp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
     $tabs.hidden = false;
@@ -546,6 +546,7 @@
       case 'holdings': return renderHoldings(r.arg);
       case 'battles': return renderBattles(r.arg);
       case 'realm': return renderRealm(r.arg);
+      case 'wealth': return renderWealth(r.arg);
       case 'subclasses': return renderSubclasses(r.arg);
       case 'shops': return renderShops(r.arg);
       case 'shop': return renderShop(r.arg);
@@ -11194,6 +11195,141 @@
     }).catch(function (err) { fail(err, 'Could not save the realm.'); });
   }
 
+
+  /* ---------- Money and power ----------
+     Every house, baron and knight holds places and lives off them; every place also has its own elders' purse. Each month the realm turn
+     works out what came in and went out, and the gold moves. All the rates are in ECON so they are easy to tune.
+       place output = people x 0.4 gp a month x (1 + trade, port, mining... bonuses)
+       the holder takes rent (6% of output) and tithe (a third of the grain surplus above the place's own need)
+       barons and knights pass 20% up to their lord; lords pass 10% to the crown; the crown also has the mint
+       the elders keep the market fees (4% of output) and pay the watch and roads from them
+       a bad harvest or siege (a food shortfall from events) is paid out in relief, half by the holder, half by the elders */
+  var ECON = { head: 0.4, tithe: 0.33, rent: 0.06, grain: 0.25, fees: 0.04, scutage: 0.10, vassal: 0.20, upkeep: 3, house: 0.65, watch: 0.7, navy: 6000 };
+  var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
+  var ECON_LORD = { 'golden coast': 'caspian', 'emberwood': 'ignis', 'greywall holds': 'anvilborn', 'crownlands': 'dorn', 'wildreach': 'marloo', 'strait march': 'vornak' };
+  var ECON_SPECIAL = { dorn: [['The crown mint (Silverton and Kingsdelve silver)', 8000]], caspian: [['Crisfey port fees', 5000]], vornak: [['The Straitwatch toll', 6000]], ignis: [['Dragonsneck port and the timber monopoly', 6000]], anvilborn: [['Dornish Steel', 9000]], marloo: [['The Marloo river port', 3000]] };
+  function econDistrict(aid) { var r = evRegion(aid); for (var k in ECON_LORD) if (r.indexOf(k) >= 0) return k; return ''; }
+  function gp(n) { n = Math.round(n); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' gp'; }
+  function econWord(gold, income) {   // how many months of its income it has put by
+    var m = income > 0 ? gold / income : (gold > 0 ? 99 : 0);
+    return gold < 0 ? 'In debt' : m >= 8 ? 'Rich' : m >= 5 ? 'Comfortable' : m >= 3 ? 'Modest' : m >= 1 ? 'Poor' : 'Broke';
+  }
+  var ECON_WEALTH = { 'In debt': 1, Broke: 1, Poor: 2, Modest: 3, Comfortable: 4, Rich: 5 };
+  function econCompute(campId, R) {
+    var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
+    var byTitle = {}; articles.forEach(function (x) { if (x.campaign_id === campId) byTitle[x.title] = x; });
+    var seatOf = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && f.seat) seatOf[f.seat] = f; });
+    var castles = R.factions.filter(function (f) { return f.type === 'knight'; }).map(function (f) { var x = byTitle[f.seat]; return { f: f, xy: x ? placeXY(campId, x.slug, x.title) : null }; }).filter(function (c) { return c.xy; });
+    var out = { fac: {}, purse: {}, held: {} };
+    function F(id) { return out.fac[id] || (out.fac[id] = { gross: 0, tribute: 0, spec: 0, specParts: [], relief: 0, garrison: 0, paidUp: 0, scutage: 0, got: 0, n: 0 }); }
+    function liegeOf(f) { var s = 0; while (f && f.liege && facs[f.liege] && f.tier === 'minor' && s++ < 4) f = facs[f.liege]; return f; }
+    places.forEach(function (p) {
+      var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
+      var dk = econDistrict(a.id), lord = facs[ECON_LORD[dk]], seat = seatOf[a.title];
+      if (seat && seat.type === 'knight') { F(seat.id).garrison += num(p.pop, 0) * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); return; }
+      var tm = 1; (p.tags || []).forEach(function (t) { tm += ECON_TAG[t] || 0; });
+      var people = num(p.pop, 0) + num(p.rural, 0), O = people * ECON.head * tm;
+      var adj = evFoodAdj(p), fd = (p.food == null ? 100 : num(p.food, 100)) + adj;
+      var G = Math.max(0, fd - 100) / 100 * people * ECON.grain, D = Math.max(0, -adj) / 100 * people * ECON.grain;
+      var L = ECON.tithe * G + ECON.rent * O, holder = seat;
+      if (!holder && lord) {
+        var xy = placeXY(campId, a.slug, a.title), best = null, bd = 1e9;
+        if (xy && num(p.size, 2) <= 1) castles.forEach(function (c) { if (liegeOf(c.f) !== lord) return; var d = (c.xy.x - xy.x) * (c.xy.x - xy.x) + (c.xy.y - xy.y) * (c.xy.y - xy.y); if (d < bd) { bd = d; best = c.f; } });
+        holder = best || lord;
+      }
+      if (!holder) return;
+      var h = F(holder.id); h.gross += L; h.relief += 0.5 * D; h.n++;
+      (out.held[holder.id] = out.held[holder.id] || []).push({ n: a.title, v: L });
+      var ins = ECON.fees * O * (hasTag(p, 'trade') ? 1.2 : 1);
+      out.purse[a.id] = { n: a.title, size: num(p.size, 2), d: dk, inc: ins, net: ins * (1 - ECON.watch) - 0.5 * D };
+    });
+    Object.keys(ECON_SPECIAL).forEach(function (id) { if (!facs[id]) return; ECON_SPECIAL[id].forEach(function (s) { var h = F(id); h.spec += s[1]; h.specParts.push(s); }); });
+    // Barons and knights pass a fifth up to their lord.
+    R.factions.forEach(function (f) { if (f.tier !== 'minor' || (f.type !== 'baron' && f.type !== 'knight')) return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; h.paidUp = ECON.vassal * h.gross; F(f.liege).tribute += h.paidUp; });
+    // A castle that its own fief cannot pay for is kept up by its lord.
+    R.factions.forEach(function (f) { if (f.type !== 'knight') return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; var short = h.garrison - (h.gross + h.spec - h.paidUp); if (short > 0) { h.stipend = short; F(f.liege).stipendOut = (F(f.liege).stipendOut || 0) + short; } });
+    // Lords pass a tenth to the crown.
+    Object.keys(ECON_LORD).forEach(function (k) { var id = ECON_LORD[k]; if (id === 'dorn' || !out.fac[id]) return; var h = out.fac[id]; h.scutage = ECON.scutage * (h.gross + h.tribute + h.spec); F('dorn').got += h.scutage; });
+    Object.keys(out.fac).forEach(function (id) {
+      var h = out.fac[id]; h.income = h.gross + h.tribute + h.spec + h.got - h.paidUp - h.scutage + (h.stipend || 0);
+      h.exp = h.garrison + h.relief + (h.stipendOut || 0) + (id === 'dorn' ? ECON.navy : 0) + ECON.house * Math.max(0, h.income - (h.stipend || 0));
+      h.net = h.income - h.exp;
+    });
+    return out;
+  }
+  function econEnsure(R, c) {
+    var E = R.econ = R.econ || { gold: {}, purse: {} }, init = false;
+    Object.keys(c.fac).forEach(function (id) { if (E.gold[id] == null) { var h = c.fac[id]; E.gold[id] = Math.round(5.2 * Math.max(0, h.income)); init = true; } });
+    Object.keys(c.purse).forEach(function (id) { if (E.purse[id] == null) { E.purse[id] = Math.round(c.purse[id].inc * 6); init = true; } });
+    return init;
+  }
+  function econTurn(R, campId, day) {
+    var c = econCompute(campId, R); econEnsure(R, c); var E = R.econ;
+    Object.keys(c.fac).forEach(function (id) {
+      var h = c.fac[id], g = E.gold[id] + h.net, cap = 10 * Math.max(0, h.income);
+      if (g > cap) g -= 0.2 * (g - cap);   // surplus goes on building, feasts and a war chest
+      E.gold[id] = Math.round(g);
+      var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], h.income)] || f.wealth;
+    });
+    Object.keys(c.purse).forEach(function (id) { var p = c.purse[id], v = E.purse[id] + p.net, cap = 12 * p.inc; if (v > cap) v -= 0.2 * (v - cap); E.purse[id] = Math.round(Math.max(0, v)); });
+    E.day = day;
+    if (E.gold.dorn < 0 && (E.debtNews == null || day - E.debtNews >= 90)) {
+      E.debtNews = day; R.news = R.news || []; var o = placeXY(campId, 'loreaon', 'Loreaon');
+      R.news.push({ day: day, fid: 'dorn', text: 'The crown cannot meet its bills. Garrison pay is late and the lords are asked for more.', rumour: 'They say the crown is behind on the soldiers’ pay.', at: 'Loreaon', ox: o ? o.x : null, oy: o ? o.y : null, major: true, petty: false });
+    }
+  }
+  function renderWealth(slug) {
+    if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
+    var camp = campaignBySlug(slug);
+    if (!camp || !isDM()) { location.replace('#/wiki'); return; }
+    var t = travel[camp.id];
+    var need = []; if (!loaded.realm) need.push(loadRealm()); if (!loaded.shops) need.push(loadShops()); if (!loaded.holdings) need.push(loadHoldings());
+    if (t && t.map_id && !markers[t.map_id]) need.push(loadMarkers(t.map_id));
+    if (need.length) { Promise.all(need).then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Counting the coin…</div></div>'; return; }
+    var R = realm[camp.id];
+    var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a></p><h1>Wealth of the realm</h1></div></section><div class="page">';
+    if (!R || !R.factions) { ensureRealm(camp.id); $view.innerHTML = head + '<div class="empty">Setting up the realm…</div></div>'; return; }
+    var c = econCompute(camp.id, R);
+    if (econEnsure(R, c)) { var R2 = clone(R); econEnsure(R2, c); saveRealm(camp.id, R2); $view.innerHTML = head + '<div class="empty">Counting the coin…</div></div>'; return; }
+    var E = R.econ, arrow = function (n) { return n > 50 ? '▲' : n < -50 ? '▼' : '▬'; };
+    var row = function (f, id) {
+      var h = c.fac[id]; if (!h) return '';
+      var gold = num(E.gold[id], 0), word = econWord(gold, h.income), held = (c.held[id] || []).filter(function (x) { return !x.castle; }).sort(function (x, y) { return y.v - x.v; }), castles = (c.held[id] || []).filter(function (x) { return x.castle; });
+      var parts = ['Rent and tithe from ' + h.n + ' place' + (h.n === 1 ? '' : 's') + ': ' + gp(h.gross)];
+      if (h.tribute) parts.push('From vassals: ' + gp(h.tribute)); if (h.got) parts.push('Taxes from the lords: ' + gp(h.got));
+      h.specParts.forEach(function (s) { parts.push(s[0] + ': ' + gp(s[1])); });
+      if (h.paidUp) parts.push('Passed up to the lord: -' + gp(h.paidUp)); if (h.scutage) parts.push('Paid to the crown: -' + gp(h.scutage));
+      if (h.stipend) parts.push('Kept up by its lord: ' + gp(h.stipend));
+      var costs = []; if (h.stipendOut) costs.push('Keeping up castles the fiefs cannot pay for: ' + gp(h.stipendOut)); if (h.garrison) costs.push('Garrison pay: ' + gp(h.garrison)); if (h.relief) costs.push('Famine relief: ' + gp(h.relief)); if (id === 'dorn') costs.push('The Navy: ' + gp(ECON.navy)); costs.push('Household and court: ' + gp(ECON.house * Math.max(0, h.income - (h.stipend || 0))));
+      return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(f.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + gp(gold) + ' · ' + arrow(h.net) + ' ' + gp(h.net) + '/month</span></summary>' +
+        '<p class="note" style="margin:6px 0 2px"><b>Comes in:</b></p><p class="note" style="margin:0">' + parts.map(esc).join('<br>') + '</p>' +
+        '<p class="note" style="margin:6px 0 2px"><b>Goes out:</b></p><p class="note" style="margin:0">' + costs.map(esc).join('<br>') + '</p>' +
+        (held.length ? '<p class="note" style="margin:6px 0 0"><b>Holds:</b> ' + held.slice(0, 10).map(function (x) { return esc(x.n); }).join(', ') + (held.length > 10 ? ' and ' + (held.length - 10) + ' more' : '') + (castles.length ? '. Castle: ' + castles.map(function (x) { return esc(x.n); }).join(', ') : '') + '.</p>' : (castles.length ? '<p class="note" style="margin:6px 0 0"><b>Castle:</b> ' + castles.map(function (x) { return esc(x.n); }).join(', ') + '</p>' : '')) + '</details>';
+    };
+    var byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
+    var html = head;
+    var crown = byId.dorn, ch = c.fac.dorn;
+    html += '<section class="block"><h2 class="sec-title">The crown</h2>' + (crown && ch ? row(crown, 'dorn') : '') +
+      (E.gold.dorn < 0 ? '<p class="note warn">The crown is in debt. Expect late garrison pay, higher taxes and unhappy lords.</p>' : '') + '</section>';
+    var lords = Object.keys(ECON_LORD).map(function (k) { return ECON_LORD[k]; }).filter(function (id) { return id !== 'dorn' && c.fac[id] && byId[id]; });
+    html += '<section class="block"><h2 class="sec-title">The great houses<small>by gold</small></h2>' + lords.sort(function (x, y) { return num(E.gold[y], 0) - num(E.gold[x], 0); }).map(function (id) { return row(byId[id], id); }).join('') + '</section>';
+    ['baron', 'knight'].forEach(function (ty) {
+      var list = R.factions.filter(function (f) { return f.type === ty && c.fac[f.id]; }).sort(function (x, y) { return num(E.gold[y.id], 0) - num(E.gold[x.id], 0); });
+      html += '<section class="block"><h2 class="sec-title">' + (ty === 'baron' ? 'Barons of the towns' : 'Knights of the castles') + '<small>' + list.length + '</small></h2>' +
+        '<details><summary class="note">Show all</summary>' + list.map(function (f) { return row(f, f.id); }).join('') + '</details></section>';
+    });
+    var pid = Object.keys(c.purse), dist = {}; pid.forEach(function (id) { var d = c.purse[id].d || 'elsewhere'; (dist[d] = dist[d] || []).push(id); });
+    var elderWord = function (s) { return s <= 0 ? 'Headman' : s === 1 ? 'Village elders' : 'Council of elders'; };
+    html += '<section class="block"><h2 class="sec-title">The elders<small>every place has a voice</small></h2>';
+    Object.keys(dist).sort().forEach(function (d) {
+      var ids = dist[d].sort(function (x, y) { return num(E.purse[y], 0) - num(E.purse[x], 0); });
+      var line = function (id) { var p = c.purse[id]; return '<div class="tbl-row"><div class="main"><b>' + esc(p.n) + '</b><span>' + elderWord(p.size) + ' · ' + gp(num(E.purse[id], 0)) + ' · ' + arrow(p.net) + ' ' + gp(p.net) + '/month</span></div></div>'; };
+      html += '<details style="margin-bottom:6px"><summary><b>' + esc(d.replace(/\b\w/g, function (m) { return m.toUpperCase(); })) + '</b> <span class="note">(' + ids.length + ')</span></summary><div class="tbl">' + ids.slice(0, 8).map(line).join('') + '</div>' +
+        (ids.length > 8 ? '<details><summary class="note">The other ' + (ids.length - 8) + '</summary><div class="tbl">' + ids.slice(8).map(line).join('') + '</div></details>' : '') + '</details>';
+    });
+    html += '</section><p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
+    $view.innerHTML = html + '</div>';
+  }
   /* ---------- World events ----------
      Harvests, frost, drought and hard winters roll once a season for each district. A good one just happens; a bad one waits for the DM
      (let it happen, soften it, or cancel it). While one is in force it moves the food percent of every place in the district, so food
@@ -11516,6 +11652,7 @@
       $view.innerHTML = html + '<div class="empty">Setting up the realm…</div></div>'; return;
     }
     var sw = function (act, label, on) { return '<button type="button" class="btn small' + (on ? ' primary' : ' quiet') + '" data-act="' + act + '" data-camp="' + esc(camp.id) + '" aria-pressed="' + on + '">' + label + ': ' + (on ? 'On' : 'Off') + '</button>'; };
+    html += '<div class="actions tight" style="margin:0 0 10px"><a class="btn small primary" href="#/wealth/' + encodeURIComponent(camp.slug) + '">Wealth of the houses</a></div>';
     html += '<div class="actions tight" style="margin:0 0 10px">' + sw('realm-auto', 'The realm moves itself each month', R.auto !== false) + sw('ev-toggle', 'World events', !R.evOff) + '</div>';
     if (R.auto !== false && t && (R.next == null || day >= R.next)) {
       ui.autoTurn = ui.autoTurn || {};
@@ -11573,6 +11710,7 @@
   function realmTurn(f) {
     var campId = f.getAttribute('data-camp'), R = clone(realm[campId]), t = travel[campId], day = t ? t.day : 0;
     if (t && t.map_id && !markers[t.map_id]) { loadMarkers(t.map_id).then(function () { realmTurn(f); }).catch(function (e) { fail(e); }); return; }
+    if (!loaded.shops) { loadShops().then(function () { realmTurn(f); }).catch(function (e) { fail(e); }); return; }
     var partyNear = holdingsFor(campId).length > 0;
     R.news = R.news || [];
     R.factions.forEach(function (fa) {
@@ -11581,6 +11719,7 @@
       if (out.rumour) R.factions.forEach(function (x) { if (!x.secret) return; var v = x.veil || 'people nobody can name'; out.rumour = out.rumour.split('young ' + shortName(x.name) + ' commander').join('new leader among ' + v).split(x.name + '’s').join('their').split(x.name).join(v).split(shortName(x.name)).join(v); out.rumour = out.rumour.charAt(0).toUpperCase() + out.rumour.slice(1); });
       if (out.text) { var sm = fa.id === 'wolves' ? wolvesOrigin(campId, R, out.text) : fa.id === 'coralyn' ? seatMarker(campId, fa) : eventOrigin(campId, fa, out.text); R.news.push({ day: day, fid: fa.id, roll: roll, text: out.text, rumour: out.rumour, party: out.party, major: out.major, petty: out.petty, ox: sm ? sm.x : null, oy: sm ? sm.y : null, at: sm ? midLabel(sm.label) : '', far: fa.id === 'coralyn' && !out.major }); }
     });
+    econTurn(R, campId, day);
     R.news = R.news.slice(-200);
     R.next = day + PAY_EVERY;
     saveRealm(campId, R, 'The realm has moved');
