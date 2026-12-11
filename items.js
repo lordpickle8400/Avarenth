@@ -152,7 +152,7 @@
     remote: { about: 'Remote: everything costs more.' },
     fishing: { about: 'Fishing: fish, nets and boats. Feeds the coast.' },
     salt: { about: 'Salt pans: salt to cure fish and meat, a staple export.' },
-    timber: { about: 'Timber: logs, planks and charcoal.' },
+    timber: { about: 'Timber: logs and planks. Emberwood timber is the best on the isles.' },
     stone: { about: 'Quarry: cut stone for castles and cathedrals.' },
     wool: { about: 'Sheep country: wool, mutton and dairy.' },
     cloth: { about: 'Cloth and dye: weavers, dyers and tailors.' },
@@ -161,8 +161,8 @@
     shipyard: { about: 'Shipyard or naval stores: hulls, tar, rope and sailcloth.' },
     horses: { about: 'Horse trade: mounts, tack and stables.' },
     scholarly: { about: 'Learning: a school, library or university.' },
-    coal: { about: 'Coal: fuel for forges and cities.' },
-    charcoal: { about: 'Charcoal burners: fuel for forges and smiths.' }
+    coal: { about: 'Coal: fuel for forges and cities. Found wherever there is a seam.' },
+    charcoal: { about: 'Charcoal burners: fuel for forges and smiths. Made anywhere there is wood.' }
   };
 
 
