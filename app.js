@@ -7243,6 +7243,19 @@
   function placeSummary(p) {
     return SIZES[num(p.size, 2)] + ((p.tags || []).length ? ' · ' + p.tags.join(', ') : '') + (fnum(p.price_mod, 1) !== 1 ? ' · prices ×' + fnum(p.price_mod, 1) : '');
   }
+  /* The baseline trades every place of a size should have for its own people. A gap means it imports that trade's goods from the nearest town that has one. */
+  var BASELINE = [['General store', 'Tavern & inn'], ['Blacksmith', 'Temple'], ['Stables', 'Tailor & outfitter', 'Tinker & toolmaker', 'Bowyer & fletcher', 'Armorer', 'Alchemist', 'Cheesemaker'], ['Bookseller', 'Jeweller', 'Artist\u2019s studio', 'Magic shop', 'Fence'], ['Enchanter', 'Trophy hall']];
+  function baselineFor(p) {
+    var size = Math.max(0, Math.min(4, num(p.size, 2))), want = [];
+    for (var i = 0; i <= size; i++) want = want.concat(BASELINE[i]);
+    if (size >= 3 && hasTag(p, 'port')) want.push('Shipwright & chandler');
+    return want;
+  }
+  function baselineGaps(a) {
+    var p = placeOf(a.id); if (p.unset) return [];
+    var have = shopsAt(a.id).map(function (s) { return String(s.kind).replace(/[\u2018\u2019']/g, '\u2019'); });
+    return baselineFor(p).filter(function (k) { return have.indexOf(k.replace(/[\u2018\u2019']/g, '\u2019')) < 0; });
+  }
   function placeSettings(a) {
     var p = placeOf(a.id);
     return '<div class="group-box place-box"><p class="eyebrow" style="margin:0 0 6px;font-size:11px">How big, and what it’s known for</p>' +
@@ -7253,7 +7266,7 @@
       '<div class="field"><label for="pl-food-' + esc(a.id) + '">Food it grows, % of its own need (DM only)</label><input type="number" min="30" max="200" class="input" id="pl-food-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="food" value="' + (p.food == null ? '' : esc(p.food)) + '"><span class="hint">Under 100 and food costs more here and is scarcer; over 100 it is cheap and plentiful.</span></div>' +
       '<div class="chips" role="group" aria-label="Known for">' + Object.keys(ITEMS.placeTags).map(function (t) {
         return '<button type="button" class="chip pick" data-act="place-tag" data-place="' + esc(a.id) + '" data-tag="' + t + '" aria-pressed="' + hasTag(p, t) + '" title="' + esc(ITEMS.placeTags[t].about) + '">' + t + '</button>';
-      }).join('') + '</div>' + (p.unset ? '<p class="note" style="margin:6px 0 0">Not set yet: shops here stock like a plain town.</p>' : '') + '</div>';
+      }).join('') + '</div>' + (p.unset ? '<p class="note" style="margin:6px 0 0">Not set yet: shops here stock like a plain town.</p>' : '') + (function () { var g = baselineGaps(a); return g.length ? '<p class="note" style="margin:6px 0 0"><b>Missing local trades (DM only):</b> ' + g.map(esc).join(', ') + '. Its people import these goods from the nearest town that has them, at about 15% more.</p>' : ''; })() + '</div>';
   }
   function shopRows(list) {
     if (!list.length) return '<div class="empty">No shops here yet.</div>';
