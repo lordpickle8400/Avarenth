@@ -11204,7 +11204,7 @@
        barons and knights pass 20% up to their lord; lords pass 10% to the crown; the crown also has the mint
        the elders keep the market fees (4% of output) and pay the watch and roads from them
        a bad harvest or siege (a food shortfall from events) is paid out in relief, half by the holder, half by the elders */
-  var ECON = { head: 0.4, tithe: 0.33, rent: 0.06, grain: 0.25, fees: 0.04, scutage: 0.10, vassal: 0.20, upkeep: 3, house: 0.65, watch: 0.7, navy: 6000, church: 0.025, dues: 0.04, skim: 0.05, famine: 0.4, liveC: 0.8, liveM: 0.7 };
+  var ECON = { head: 0.4, tithe: 0.33, rent: 0.06, grain: 0.25, fees: 0.04, scutage: 0.10, vassal: 0.20, upkeep: 3, house: 0.65, watch: 0.7, navy: 6000, chain: 2500, church: 0.025, dues: 0.04, skim: 0.05, famine: 0.4, liveC: 0.8, liveM: 0.7 };
   var ECON_GUILD = { merchants: ['trade'], shipwrights: ['shipyard', 'port'], salters: ['salt'], weavers: ['cloth', 'wool'], ferrymen: ['river'], millers: ['grain'], tinkers: ['forge', 'mining'] };
   function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
@@ -11299,8 +11299,8 @@
     var bg = [['Grant from the Church', 0.05 * churchInc], ['Pilgrims and the monks’ own farm', 900]]; E1('blooming', 'The Blooming Isle monastery', 'enclave', 5.2, 10, bg, [['Brothers, books and the infirmary', 0.65 * (0.05 * churchInc + 900)]]);
     Object.keys(ECON_GUILD).forEach(function (g) { if (!fid[g]) return; var gp0 = fromInc(g); gp0.push(['Members’ dues and old money', 150]); var inc = gp0.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'guild', 5.2, 10, gp0, [['Halls, wages and the strike fund', 0.7 * inc]]); });
     ['lamplighters', 'tidecutters', 'forgers', 'highwaymen'].forEach(function (g) { if (!fid[g]) return; var gi = fromInc(g), inc = gi.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'gang', 5.2, 10, gi, [['Sent up to the Black Hand', 0.25 * inc], ['Crew, bribes and lodging', 0.6 * inc]]); });
-    // The Red Scales pay their own way (slaves, raids and smuggling; their head, the lich, keeps no purse of his own). Their bargain with the Black Hand: the Hand fences their goods and covers for them in the cities, and takes a cut.
-    var scI = fid.scales ? fromInc('scales') : [], scG = scI.reduce(function (a, x) { return a + x[1]; }, 0), cutH = 0.15 * scG;
+    // The Red Scales pay their own way (slaves, raids and smuggling, plus a secret stipend from the chain above; the lich at the top keeps no purse here). Their bargain with the Black Hand: the Hand fences their goods and covers for them in the cities, and takes a cut.
+    var scI = fid.scales ? fromInc('scales').concat([['A stipend sent down the chain from above (kept secret)', ECON.chain]]) : [], scG = scI.reduce(function (a, x) { return a + x[1]; }, 0), cutH = 0.15 * scG;
     if (fid.hand) { var hI = fromInc('hand'); if (cutH) hI.push(['Cut of the Red Scales’ dealings (fencing and cover)', cutH]); var hi = hI.reduce(function (a, x) { return a + x[1]; }, 0); E1('hand', fid.hand.name, 'bad', 5.2, 10, hI, [['Crews, bribes and hideouts', 0.75 * hi]]); }
     if (fid.scales) E1('scales', fid.scales.name, 'bad', 5.2, 10, scI, [['Cut to the Black Hand for fencing and cover', cutH], ['Crews, ships and hideouts', 0.65 * scG]]);
     ['cult', 'wolves'].forEach(function (g) { if (!fid[g]) return; var gi = fromInc(g), inc = gi.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'bad', 5.2, 10, gi, [['Crews, bribes and hideouts', 0.75 * inc]]); });
