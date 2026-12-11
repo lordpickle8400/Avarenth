@@ -9454,7 +9454,7 @@
   }
   // Where a mover actually is today: a ship that has finished coming home counts as moored there.
   // Price and build time for a new commission. Matches the Ships and Commissions page.
-  var COMMISSION = { 'Rowboat': [50, 2], 'Fishing boat': [400, 14], 'River barge': [800, 21], 'Keelboat': [2000, 30], 'Cog': [4500, 45], 'Longship': [7000, 60], 'Sailing ship': [10000, 90], 'Warship': [22000, 150], 'Galley': [18000, 120], 'Airship': [60000, 360], caravan: [450, 5] };
+  var COMMISSION = { 'Rowboat': [50, 2], 'Fishing boat': [400, 14], 'River barge': [800, 21], 'Keelboat': [2000, 30], 'Cog': [4500, 45], 'Longship': [7000, 60], 'Sailing ship': [10000, 90], 'Warship': [22000, 150], 'Galley': [18000, 120], 'Airship': [60000, 360], caravan: [240, 5] };
   function commissionOf(kind, vessel) { if (kind === 'siege') { var se = SIEGE[vessel || 'Battering ram']; return se ? [se.price, se.days] : null; } return COMMISSION[kind === 'caravan' ? 'caravan' : vessel] || null; }
   // The table's d20 each month an airship is on the slips: the dwarves and gnomes have to share a yard.
   function yardRoll(r) { return r <= 2 ? { days: 60, t: 'The dwarves and gnomes fell out and the yard stood empty all month. The work is set back two months.' } : r <= 6 ? { days: 14, t: 'Arguments in the yard. Work went slowly.' } : r >= 20 ? { days: -30, t: 'The two crews found a rhythm. The work is a month ahead.' } : r >= 17 ? { days: -7, t: 'A good month in the yard.' } : { days: 0, t: 'The work goes on.' }; }
@@ -9614,7 +9614,7 @@
     return out;
   }
   // Wagons are bought one at a time; their costs and takings follow the count.
-  var WAGON = { price: 450, days: 5, driver: 6, guard: 10, feed: 3, profit: 50, min: 3 };
+  var WAGON = { price: 240, days: 5, driver: 6, guard: 10, feed: 3, profit: 50, min: 3 };
   // A ship in the king's pay: 3% of its price a month, more for a fighting ship.
   function crownPay(h) { return Math.round(hullPrice(h) * 0.03 * (1 + 0.1 * shipStats(h).fight)); }
   var RAID_ROLL = [[3, 0, 'Took a beating'], [8, 0, 'Nothing worth taking'], [14, 1.5, 'Took a prize'], [19, 2.5, 'A fat prize'], [99, 4, 'A treasure ship']];
@@ -10304,13 +10304,13 @@
   /* Caravans are wagon by wagon: each has its own type, hit points and fittings. The train earns the sum of its wagons,
      eats the sum of their feed, and moves at the pace of the slowest. */
   var WAGON_TYPES = {
-    'Cart': { price: 150, days: 3, ac: 11, hp: 30, dt: 0, profit: 25, feed: 1.5, what: 'One horse. Cheap and quick' },
-    'Wagon': { price: 450, days: 5, ac: 12, hp: 50, dt: 0, profit: 50, feed: 3, what: 'The standard' },
-    'Covered wagon': { price: 600, days: 6, ac: 12, hp: 50, dt: 0, profit: 65, feed: 3, what: 'Keeps the cargo dry' },
-    'Ox freight wagon': { price: 750, days: 7, ac: 13, hp: 70, dt: 0, profit: 80, feed: 2, slow: 1, what: 'Hauls the most, walks the slowest' },
-    'War wagon': { price: 800, days: 14, ac: 15, hp: 80, dt: 10, profit: 30, feed: 4, mount: 1, what: 'Armoured, with one weapon mount' },
-    'Supply wagon': { price: 450, days: 5, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, supply: 1, what: 'Feeds the train: each cuts the feed bill by a quarter, to half at most' },
-    'Wainwright’s wagon': { price: 900, days: 10, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, wright: 1, what: 'A forge on wheels: the train can be mended fully on the road, twice as fast' }
+    'Cart': { price: 90, days: 3, ac: 11, hp: 30, dt: 0, profit: 25, feed: 1.5, what: 'One horse. Cheap and quick' },
+    'Wagon': { price: 240, days: 5, ac: 12, hp: 50, dt: 0, profit: 50, feed: 3, what: 'The standard' },
+    'Covered wagon': { price: 320, days: 6, ac: 12, hp: 50, dt: 0, profit: 65, feed: 3, what: 'Keeps the cargo dry' },
+    'Ox freight wagon': { price: 400, days: 7, ac: 13, hp: 70, dt: 0, profit: 80, feed: 2, slow: 1, what: 'Hauls the most, walks the slowest' },
+    'War wagon': { price: 500, days: 14, ac: 15, hp: 80, dt: 10, profit: 30, feed: 4, mount: 1, what: 'Armoured, with one weapon mount' },
+    'Supply wagon': { price: 240, days: 5, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, supply: 1, what: 'Feeds the train: each cuts the feed bill by a quarter, to half at most' },
+    'Wainwright’s wagon': { price: 480, days: 10, ac: 12, hp: 50, dt: 0, profit: 0, feed: 3, wright: 1, what: 'A forge on wheels: the train can be mended fully on the road, twice as fast' }
   };
   var WAGON_FITS = ['Iron-rimmed wheels', 'Oxen', 'Heavy horses', 'Reinforced axles', 'Spiked sides', 'Hidden compartment', 'Lookout perch', 'Scorpions', 'Mounted ballista'];
   // A wagon takes one of each pair or group: one team, one weapon on the mount.
