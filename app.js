@@ -6452,7 +6452,7 @@
     if (!isDM()) return sb.from('shops_player').select('*').order('name').then(function (r) { if (r.error) throw r.error; shops = r.data || []; loaded.shops = true; }).catch(function () { shops = []; loaded.shops = true; });
     return Promise.all([
       sb.from('shops').select('*').order('name'),
-      sb.from('places').select('article_id, size, tags, price_mod, pop, rural')
+      sb.from('places').select('article_id, size, tags, price_mod, pop, rural, food')
     ]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
       if (rs[1].error) throw rs[1].error;
@@ -7054,6 +7054,12 @@
       if (hasTag(p, 'trade')) chance *= 1.15;
       if (it.size === eff && it.size > 0) chance *= 0.6;   // the best a place can carry is rarer
       if (it.tags.indexOf('rare') >= 0) chance *= 0.2;   // rare reagents: seldom on any shelf
+      if (it.tags.indexOf('ration') >= 0) {
+        // Hungry places carry less food; fish only where there is water to fish; the finer classes follow the town's size.
+        if (p.food != null) chance *= Math.max(0.6, Math.min(1.3, num(p.food, 100) / 100));
+        if (it.tags.indexOf('fish') >= 0 && !hasTag(p, 'fishing') && !hasTag(p, 'port') && !hasTag(p, 'river')) chance *= 0.4;
+        if (it.tags.indexOf('vegan') >= 0) chance *= 0.7;
+      }
       if (it.tags.indexOf('dornish') >= 0) chance *= hasTag(p, 'forge') ? 0.8 : 0.25;   // dwarf steel: common at the forges, rare elsewhere
       if (Math.random() > chance) return;
       var price = it.price * [1.3, 1.15, 1, 0.95, 0.9][size] * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
@@ -7061,6 +7067,11 @@
       pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8);
       pm('mining', 'mining', 0.85); pm('port', 'nautical', 0.9); pm('holy', 'holy', 0.9);
       if (hasTag(p, 'forge') && WEAPON_ARMOR.indexOf(it.kind) >= 0) price *= 0.85;
+      if (it.tags.indexOf('ration') >= 0) {
+        // Food follows the harvest: a place that grows less than it eats pays more, one with a surplus pays less.
+        if (p.food != null) price *= Math.max(0.8, Math.min(1.5, 1 + (100 - num(p.food, 100)) / 100 * 1.2));
+        if (it.tags.indexOf('fish') >= 0) price *= (hasTag(p, 'fishing') || hasTag(p, 'port')) ? 0.8 : hasTag(p, 'river') ? 1 : 1.2;
+      }
       if (K.fence) price *= it.kind === 'x' ? 1 : 0.7;   // stolen goods go cheap
       var f = [0.4, 0.6, 1, 1.5, 2][size], q;
       if (it.kind === 's') q = null;
@@ -7212,6 +7223,7 @@
       '<div class="field"><label for="pl-mod-' + esc(a.id) + '">Price level</label><select id="pl-mod-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="price_mod">' + [[0.8, 'Cheap (×0.8)'], [0.9, 'Low (×0.9)'], [1, 'Normal'], [1.1, 'High (×1.1)'], [1.25, 'Steep (×1.25)'], [1.5, 'Gouging (×1.5)']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === fnum(p.price_mod, 1) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="two"><div class="field"><label for="pl-pop-' + esc(a.id) + '">People in the town (DM only)</label><input type="number" min="0" class="input" id="pl-pop-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="pop" value="' + (p.pop == null ? '' : esc(p.pop)) + '"></div>' +
       '<div class="field"><label for="pl-rur-' + esc(a.id) + '">People in the countryside (DM only)</label><input type="number" min="0" class="input" id="pl-rur-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="rural" value="' + (p.rural == null ? '' : esc(p.rural)) + '"></div></div>' +
+      '<div class="field"><label for="pl-food-' + esc(a.id) + '">Food it grows, % of its own need (DM only)</label><input type="number" min="30" max="200" class="input" id="pl-food-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="food" value="' + (p.food == null ? '' : esc(p.food)) + '"><span class="hint">Under 100 and food costs more here and is scarcer; over 100 it is cheap and plentiful.</span></div>' +
       '<div class="chips" role="group" aria-label="Known for">' + Object.keys(ITEMS.placeTags).map(function (t) {
         return '<button type="button" class="chip pick" data-act="place-tag" data-place="' + esc(a.id) + '" data-tag="' + t + '" aria-pressed="' + hasTag(p, t) + '" title="' + esc(ITEMS.placeTags[t].about) + '">' + t + '</button>';
       }).join('') + '</div>' + (p.unset ? '<p class="note" style="margin:6px 0 0">Not set yet: shops here stock like a plain town.</p>' : '') + '</div>';
@@ -7560,7 +7572,7 @@
     });
   }
   function savePlace(articleId, patch) {
-    var p = placeOf(articleId), row = { article_id: articleId, size: num(p.size, 2), tags: (p.tags || []).slice(), price_mod: fnum(p.price_mod, 1), pop: p.pop == null ? null : p.pop, rural: p.rural == null ? null : p.rural, updated_at: new Date().toISOString() };
+    var p = placeOf(articleId), row = { article_id: articleId, size: num(p.size, 2), tags: (p.tags || []).slice(), price_mod: fnum(p.price_mod, 1), pop: p.pop == null ? null : p.pop, rural: p.rural == null ? null : p.rural, food: p.food == null ? null : p.food, updated_at: new Date().toISOString() };
     Object.assign(row, patch);
     sb.from('places').upsert(row).then(function (r) {
       if (r.error) return fail(r.error, 'Could not save that.');
@@ -12207,7 +12219,7 @@
     }
     if (t.hasAttribute('data-place')) {
       var pf = t.getAttribute('data-pfield'), pp = {};
-      pp[pf] = pf === 'size' ? num(t.value, 2) : (pf === 'pop' || pf === 'rural') ? (t.value === '' ? null : Math.max(0, Math.round(fnum(t.value, 0)))) : fnum(t.value, 1);
+      pp[pf] = pf === 'size' ? num(t.value, 2) : (pf === 'pop' || pf === 'rural') ? (t.value === '' ? null : Math.max(0, Math.round(fnum(t.value, 0)))) : pf === 'food' ? (t.value === '' ? null : Math.max(30, Math.min(200, Math.round(fnum(t.value, 100))))) : fnum(t.value, 1);
       return savePlace(t.getAttribute('data-place'), pp);
     }
     if (ui.subEdit && t.id === 'sb-class') { ui.subEdit.class = t.value; if (t.value !== 'Paladin') ui.subEdit.patrons = ui.subEdit.patrons.filter(function (n) { return n !== OATH_ONLY; }); render(); return; }

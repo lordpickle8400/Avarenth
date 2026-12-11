@@ -79,7 +79,11 @@
     'Galley|b|30000|4|sea,nautical', 'Warship|b|25000|4|sea,nautical',
     // Food, drink and lodging
     'Ale (mug)|f|0.04|0|', 'Ale (gallon)|f|0.2|0|farm', 'Bread (loaf)|f|0.02|0|farm', 'Cheese (hunk)|f|0.1|0|farm', 'Meat (chunk)|f|0.3|0|farm',
-    'Common wine (pitcher)|f|0.2|0|', 'Fine wine (bottle)|f|10|2|luxury', 'Rations (1 day)|f|0.5|0|survival',
+    'Common wine (pitcher)|f|0.2|0|', 'Fine wine (bottle)|f|10|2|luxury', 'Rations (1 day)|f|0.5|0|survival,ration,farm',
+    // Rations come in four kinds and three classes: Normal for commoners and travellers, Deluxe for merchants and knights, Fine for nobles.
+    'Rations, fish (1 day)|f|0.4|0|ration,fish', 'Rations, vegetarian (1 day)|f|0.4|0|ration,veg,farm', 'Rations, vegan (1 day)|f|0.35|0|ration,veg,vegan,farm',
+    'Deluxe rations (1 day)|f|1|1|ration,deluxe', 'Deluxe rations, fish (1 day)|f|0.9|1|ration,deluxe,fish', 'Deluxe rations, vegetarian (1 day)|f|0.8|1|ration,deluxe,veg', 'Deluxe rations, vegan (1 day)|f|0.8|1|ration,deluxe,veg,vegan',
+    'Fine rations (1 day)|f|3|3|ration,fine,luxury', 'Fine rations, fish (1 day)|f|2.7|3|ration,fine,fish,luxury', 'Fine rations, vegetarian (1 day)|f|2.4|3|ration,fine,veg,luxury', 'Fine rations, vegan (1 day)|f|2.4|3|ration,fine,veg,vegan,luxury',
     'Meal (squalid)|s|0.03|0|lodging', 'Meal (modest)|s|0.3|0|lodging', 'Meal (comfortable)|s|0.5|1|lodging', 'Meal (wealthy)|s|0.8|2|lodging,luxury',
     'Room for the night (squalid)|s|0.07|0|lodging', 'Room for the night (modest)|s|0.5|0|lodging', 'Room for the night (comfortable)|s|0.8|1|lodging', 'Room for the night (wealthy)|s|2|2|lodging,luxury',
     // Temple services
