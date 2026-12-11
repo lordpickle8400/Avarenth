@@ -6461,7 +6461,10 @@
       if (rs[0].error) throw rs[0].error;
       if (rs[1].error) throw rs[1].error;
       shops = rs[0].data || []; places = rs[1].data || []; loaded.shops = true;
-    }).then(function () { return loaded.realm ? null : loadRealm(); });
+    }).then(function () { return loaded.realm ? null : loadRealm(); }).then(function () {
+      var ms = []; Object.keys(travel).forEach(function (cid) { var m = realmMapOf(cid); if (m && !markers[m.id]) ms.push(loadMarkers(m.id)); });
+      return ms.length ? Promise.all(ms) : null;
+    });
   }
   function fnum(v, d) { var n = parseFloat(v); return isNaN(n) ? d : n; }
   function shopById(id) { return shops.filter(function (s) { return s.id === id; })[0] || null; }
@@ -6591,7 +6594,7 @@
       var price = Number(r.p) * (1 + (Math.random() * 2 - 1) * 0.06 * Math.min(1, days / 5));
       var itx = itemByName(r.n);
       if (f && itx && isFoodGood(itx)) price = Number(f.p);   // food follows the harvest as the days pass
-      else if (f && Math.random() < 0.3 * p) price = Number(f.p);
+      else if (f && Math.random() < 0.3 * p * (evActive(shop.campaign_id).length ? 2 : 1)) price = Number(f.p);
       out.push(Object.assign({}, r, { p: niceCp(price * 100) / 100, q: q }));
     });
     var have = {}; out.forEach(function (r) { have[r.n] = 1; });
@@ -7054,6 +7057,83 @@
     });
     return out;
   }
+  /* ---------- Where goods come from ----------
+     Every kind of goods has places that make it (smiths, weavers, shipyards, the holy city...). Where it is made it is cheap, and the farther
+     a town is from the nearest maker, the more it costs to bring in, up to a cap. Cut roads, pirates, sieges and plague push prices up on top.
+     Food has its own rules (foodStock); this is for everything else. */
+  var GOODS_CATS = {
+    arms: { label: 'Weapons and armour', src: ['forge'], cap: 1.4 },
+    metalware: { label: 'Metalwork and tools', src: ['forge', 'mining'], cap: 1.35 },
+    ore: { label: 'Ore and mining gear', src: ['mining'], cap: 1.4 },
+    sea: { label: 'Ship gear and boats', src: ['shipyard', 'port'], cap: 1.35 },
+    cloth: { label: 'Clothing', src: ['cloth', 'wool'], cap: 1.3 },
+    holy: { label: 'Holy goods', src: ['holy'], cap: 1.2 },
+    horses: { label: 'Mounts and tack', src: ['horses', 'farming'], cap: 1.25 },
+    wood: { label: 'Carts and wagons', src: ['timber'], cap: 1.3 },
+    luxury: { label: 'Luxuries', src: ['port'], cap: 1.6 }
+  };
+  var EV_GOODS = { cut_road: [1.08, 1.16, 1.3], siege: [1.25, 1.5, 2], plague: [1.05, 1.1, 1.2] };
+  function goodCat(it) {
+    if (WEAPON_ARMOR.indexOf(it.kind) >= 0) return 'arms';
+    if (it.kind === 'b' || it.tags.indexOf('nautical') >= 0) return 'sea';
+    if (it.kind === 'c') return 'cloth';
+    if (it.kind === 'h' || it.tags.indexOf('holy') >= 0) return 'holy';
+    if (it.kind === 'm' || it.kind === 'tk') return 'horses';
+    if (it.kind === 'v') return 'wood';
+    if (it.tags.indexOf('luxury') >= 0) return 'luxury';
+    if (it.tags.indexOf('mining') >= 0) return 'ore';
+    if (it.tags.indexOf('metal') >= 0) return 'metalware';
+    return '';
+  }
+  function goodsSources(campId) {
+    var m = realmMapOf(campId); if (!m || !markers[m.id]) return null;
+    var key = places.length + ':' + markers[m.id].length, C = ui.goodsSrc = ui.goodsSrc || {};
+    if (C[campId] && C[campId].key === key) return C[campId];
+    var cats = {}; Object.keys(GOODS_CATS).forEach(function (c) { cats[c] = []; });
+    places.forEach(function (q) {
+      var a = articleById(q.article_id); if (!a || a.campaign_id !== campId) return;
+      var xy = placeXY(campId, a.slug, a.title); if (!xy) return;
+      Object.keys(GOODS_CATS).forEach(function (c) { if (GOODS_CATS[c].src.some(function (t) { return hasTag(q, t); })) cats[c].push({ n: a.title, x: xy.x, y: xy.y }); });
+    });
+    return (C[campId] = { key: key, m: m, cats: cats, byPlace: {} });
+  }
+  function goodsFactor(p, cat) {
+    var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return { f: 1, none: 1 };
+    var S = goodsSources(a.campaign_id); if (!S) return { f: 1, none: 1 };
+    var memo = S.byPlace[a.id] = S.byPlace[a.id] || {}; if (memo[cat]) return memo[cat];
+    var G = GOODS_CATS[cat], own = G.src.some(function (t) { return hasTag(p, t); }), res;
+    if (own) res = { f: 0.85, own: true };
+    else {
+      var xy = placeXY(a.campaign_id, a.slug, a.title), best = null, bd = 1e9;
+      if (xy) S.cats[cat].forEach(function (s) { var d = mapMiles(S.m, xy.x, xy.y, s.x, s.y); if (d < bd) { bd = d; best = s; } });
+      res = best ? { f: Math.min(G.cap, 0.85 + 0.65 * (1 - Math.exp(-bd / 220))), from: best.n, miles: Math.round(bd) } : { f: Math.min(G.cap, 1.15), nomaker: true };
+    }
+    return (memo[cat] = res);
+  }
+  // Cut roads, sieges and sickness make every ware dearer; pirates choke the ports' imports.
+  function evGoodsMult(p, cat, own) {
+    var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 1;
+    var reg = evRegion(a.id), m = 1;
+    evActive(a.campaign_id).forEach(function (e) {
+      var K = EV_KINDS[e.kind], g = EV_GOODS[e.kind];
+      if (K.lux && (cat === 'luxury' || cat === 'sea') && reg.indexOf(e.district.toLowerCase()) >= 0) m *= K.lux[e.str];
+      if (!g) return;
+      if (K.scope === 'place') { if (e.place === a.id) m *= g[e.str]; return; }
+      if (reg.indexOf(e.district.toLowerCase()) < 0) return;
+      if (K.scope === 'inland' && hasTag(p, 'port')) return;
+      if (own && e.kind !== 'siege') return;   // the makers still sell at home
+      m *= g[e.str];
+    });
+    return m;
+  }
+  function goodsNote(a, p) {
+    var any = false, rows = Object.keys(GOODS_CATS).map(function (c) {
+      var g = goodsFactor(p, c); if (g.none) return ''; any = true;
+      return '<li>' + esc(GOODS_CATS[c].label) + ': ' + (g.own ? 'made here, about 15% cheaper' : g.from ? 'from ' + esc(g.from) + ', ' + g.miles + ' miles, x' + g.f.toFixed(2) : 'no maker on the map, x' + g.f.toFixed(2)) + '</li>';
+    });
+    return any ? '<details style="margin:6px 0 0"><summary class="note">Where its goods come from (DM only)</summary><ul class="note" style="margin:4px 0 0 18px">' + rows.join('') + '</ul></details>' : '';
+  }
+
   function stockFor(shop) {
     var K = ITEMS.shopKinds[shop.kind] || ITEMS.shopKinds['General store'];
     if (K.wander) return wanderStock(shop);
@@ -7100,8 +7180,8 @@
       var price = it.price * [1.3, 1.15, 1, 0.95, 0.9][size] * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
       function pm(tag, itTag, x) { if (hasTag(p, tag) && (!itTag || it.tags.indexOf(itTag) >= 0 || it.kind === itTag)) price *= x; }
       pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8);
-      pm('mining', 'mining', 0.85); pm('port', 'nautical', 0.9); pm('holy', 'holy', 0.9);
-      if (hasTag(p, 'forge') && WEAPON_ARMOR.indexOf(it.kind) >= 0) price *= 0.85;
+      var gc = goodCat(it), gf = gc ? goodsFactor(p, gc) : { f: 1 };
+      price *= gf.f * evGoodsMult(p, gc, gf.own);   // where it is made, how far it travelled, and what is going wrong on the roads
       if (K.fence) price *= it.kind === 'x' ? 1 : 0.7;   // stolen goods go cheap
       var f = [0.4, 0.6, 1, 1.5, 2][size], q;
       if (it.kind === 's') q = null;
@@ -7270,7 +7350,7 @@
       '<div class="field"><label for="pl-food-' + esc(a.id) + '">Food it grows, % of its own need (DM only)</label><input type="number" min="30" max="200" class="input" id="pl-food-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="food" value="' + (p.food == null ? '' : esc(p.food)) + '"><span class="hint">Under 100 and food costs more here and is scarcer; over 100 it is cheap and plentiful.</span></div>' +
       '<div class="chips" role="group" aria-label="Known for">' + Object.keys(ITEMS.placeTags).map(function (t) {
         return '<button type="button" class="chip pick" data-act="place-tag" data-place="' + esc(a.id) + '" data-tag="' + t + '" aria-pressed="' + hasTag(p, t) + '" title="' + esc(ITEMS.placeTags[t].about) + '">' + t + '</button>';
-      }).join('') + '</div>' + (p.unset ? '<p class="note" style="margin:6px 0 0">Not set yet: shops here stock like a plain town.</p>' : '') + (function () { var g = baselineGaps(a); return g.length ? '<p class="note" style="margin:6px 0 0"><b>Missing local trades (DM only):</b> ' + g.map(esc).join(', ') + '. Its people import these goods from the nearest town that has them, at about 15% more.</p>' : ''; })() + '</div>';
+      }).join('') + '</div>' + (p.unset ? '<p class="note" style="margin:6px 0 0">Not set yet: shops here stock like a plain town.</p>' : '') + (function () { var g = baselineGaps(a); return g.length ? '<p class="note" style="margin:6px 0 0"><b>Missing local trades (DM only):</b> ' + g.map(esc).join(', ') + '. Its people import these goods from the nearest town that has them, at about 15% more.</p>' : ''; })() + goodsNote(a, p) + '</div>';
   }
   function shopRows(list) {
     if (!list.length) return '<div class="empty">No shops here yet.</div>';
