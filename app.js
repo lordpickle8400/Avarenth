@@ -11248,7 +11248,7 @@
       if (!ws) { w.lamplighters = 1; ws = 1; }
       Object.keys(w).forEach(function (g) { if (!w[g]) return; var v = skim * w[g] / ws; T(g, 'Protection money and thefts', v); T('hand', 'A quarter of the gangs’ take', 0.25 * v); });
       var hd = sz >= 3 ? 0.012 * mg : 0, sc = port ? 0.015 * mg : 0, wo = port ? 0.008 * mg * evLuxMult(p) : 0, cu = sz <= 1 ? 0.01 * cg * (D > 0 ? 3 : 1) : 0;
-      T('hand', 'Racketeering in the cities', hd); T('scales', 'Smuggling and blackmail in the ports', sc); T('wolves', 'Raiding the sea lanes', wo); T('cult', 'Offerings, thefts and the desperate', cu);
+      T('hand', 'Racketeering in the cities', hd); T('hand', 'Smuggling and blackmail in the ports', sc); T('wolves', 'Raiding the sea lanes', wo); T('cult', 'Offerings, thefts and the desperate', cu);
       A.crimeM += skim + hd + sc + wo; A.crimeC += cu;
       T('church', 'Tithe from the faithful', ECON.church * (cg + 0.5 * mg));
       if (!holder && lord) {
@@ -11299,7 +11299,11 @@
     var bg = [['Grant from the Church', 0.05 * churchInc], ['Pilgrims and the monks’ own farm', 900]]; E1('blooming', 'The Blooming Isle monastery', 'enclave', 5.2, 10, bg, [['Brothers, books and the infirmary', 0.65 * (0.05 * churchInc + 900)]]);
     Object.keys(ECON_GUILD).forEach(function (g) { if (!fid[g]) return; var gp0 = fromInc(g); gp0.push(['Members’ dues and old money', 150]); var inc = gp0.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'guild', 5.2, 10, gp0, [['Halls, wages and the strike fund', 0.7 * inc]]); });
     ['lamplighters', 'tidecutters', 'forgers', 'highwaymen'].forEach(function (g) { if (!fid[g]) return; var gi = fromInc(g), inc = gi.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'gang', 5.2, 10, gi, [['Sent up to the Black Hand', 0.25 * inc], ['Crew, bribes and lodging', 0.6 * inc]]); });
-    ['hand', 'scales', 'cult', 'wolves'].forEach(function (g) { if (!fid[g]) return; var gi = fromInc(g), inc = gi.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'bad', 5.2, 10, gi, [['Crews, bribes and hideouts', 0.75 * inc]]); });
+    // The Red Scales take nothing of their own: the Black Hand is their purse.
+    var hi = fromInc('hand').reduce(function (a, x) { return a + x[1]; }, 0), toScales = fid.scales ? 0.3 * hi : 0;
+    if (fid.hand) E1('hand', fid.hand.name, 'bad', 5.2, 10, fromInc('hand'), [['Paying the Red Scales', toScales], ['Crews, bribes and hideouts', 0.45 * hi]]);
+    if (fid.scales) E1('scales', fid.scales.name, 'bad', 5.2, 10, [['Paid by the Black Hand', toScales]], [['Crews, bribes and hideouts', toScales * 0.85]]);
+    ['cult', 'wolves'].forEach(function (g) { if (!fid[g]) return; var gi = fromInc(g), inc = gi.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'bad', 5.2, 10, gi, [['Crews, bribes and hideouts', 0.75 * inc]]); });
     return out;
   }
   function econEnsure(R, c) {
