@@ -9317,17 +9317,17 @@
   var VESSEL_DEF = {
     'Rowboat': { crew: 1, wages: 6, upkeep: 1, income: 15, moor: 0.1 },
     'Fishing boat': { crew: 3, wages: 18, upkeep: 4, income: 70, moor: 0.2 },
-    'River barge': { crew: 3, wages: 20, upkeep: 5, income: 60, moor: 0.3 },
-    'Keelboat': { crew: 6, wages: 40, upkeep: 10, income: 130, moor: 0.3 },
-    'Cog': { crew: 10, wages: 60, upkeep: 15, income: 250, moor: 0.5 },
-    'Longship': { crew: 30, wages: 180, upkeep: 20, income: 420, moor: 0.5 },
-    'Sailing ship': { crew: 20, wages: 120, upkeep: 30, income: 500, moor: 0.5 },
-    'Warship': { crew: 60, wages: 360, upkeep: 50, income: 650, moor: 1 },
-    'Galley': { crew: 80, wages: 480, upkeep: 60, income: 1100, moor: 1 },
-    'Airship': { crew: 10, wages: 150, upkeep: 50, income: 1200, moor: 2 }
+    'River barge': { crew: 3, wages: 20, upkeep: 5, income: 90, moor: 0.3 },
+    'Keelboat': { crew: 6, wages: 40, upkeep: 10, income: 215, moor: 0.3 },
+    'Cog': { crew: 10, wages: 60, upkeep: 15, income: 450, moor: 0.5 },
+    'Longship': { crew: 30, wages: 180, upkeep: 20, income: 640, moor: 0.5 },
+    'Sailing ship': { crew: 20, wages: 120, upkeep: 30, income: 980, moor: 0.5 },
+    'Warship': { crew: 60, wages: 360, upkeep: 50, income: 1000, moor: 1 },
+    'Galley': { crew: 80, wages: 480, upkeep: 60, income: 1700, moor: 1 },
+    'Airship': { crew: 10, wages: 150, upkeep: 50, income: 2600, moor: 2 }
   };
   var HOLD_DEF = {
-    ship: { crew: 10, wages: 60, upkeep: 15, income: 250, moor: 0.5 },
+    ship: { crew: 10, wages: 60, upkeep: 15, income: 450, moor: 0.5 },
     airship: VESSEL_DEF.Airship,
     caravan: { crew: 6, wages: 50, upkeep: 10, income: 200, moor: 0.2 },
     manor: { crew: 5, wages: 10, upkeep: 5, income: 50 },
@@ -9370,10 +9370,48 @@
     if (d.at) holdingsFor(h.campaign_id).forEach(function (x) { if (x.kind === 'siege' && holdMode(x).mode === 'moored' && holdMode(x).at === d.at && !shipStats(x).fitting.length) eng += shipStats(x).def; });
     return buildSum(h, 'def') + (s >= 10 ? 1 : 0) + (s >= 40 ? 1 : 0) + eng + (bossFx(h).def || 0);
   }
+  /* The living economy and a trading holding. A ship or caravan earns by its home port (or the port it trades from): a big market pays more than a
+     landing, comfortable merchants spend more than broke ones, and what is going wrong in the district (pirates, a cut road, plague, a siege) eats
+     the takings. Upkeep follows the port's prices too: chandlery for a ship, grain and fodder for a caravan. */
+  var TRADE_SIZE = [0.8, 0.9, 1, 1.1, 1.25];
+  var TRADE_WORD = { Rich: 1.1, Comfortable: 1.05, Modest: 1, Poor: 0.9, Broke: 0.8, 'In debt': 0.8 };
+  var TRADE_EV = {
+    pirates: { sea: [0.85, 0.7, 0.5] }, cut_road: { caravan: [0.85, 0.7, 0.45] },
+    plague: { sea: [0.92, 0.82, 0.65], caravan: [0.92, 0.82, 0.65] }, winter: { sea: [0.95, 0.85, 0.7], caravan: [0.95, 0.85, 0.7] },
+    siege: { sea: [0.6, 0.4, 0.2], caravan: [0.6, 0.4, 0.2] }
+  };
+  function holdPort(h) {
+    var d = h.data || {}, label = d.port || d.at; if (!label || !places.length || !loaded.shops) return null;
+    var art = articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === label; })[0];
+    return art ? { art: art, p: placeOf(art.id) } : null;
+  }
+  function holdMarket(h) {
+    var hp = h.kind === 'ship' || h.kind === 'caravan' ? holdPort(h) : null; if (!hp) return { mult: 1, lines: [] };
+    var mult = 1, lines = [], campId = h.campaign_id, name = hp.art.title;
+    function say(m, why) { mult *= m; var pc = Math.round(Math.abs(1 - m) * 100); if (pc >= 2) lines.push(why + ': ' + pc + '% ' + (m > 1 ? 'more' : 'less') + ' came in.'); }
+    var sm = TRADE_SIZE[Math.max(0, Math.min(4, num(hp.p.size, 2)))]; say(sm, sm > 1 ? 'A busy market at ' + name : 'A small market at ' + name);
+    var R = realm[campId], dk = econDistrict(hp.art.id), w = R && R.econ && R.econ.word && R.econ.word['m:' + (dk || 'elsewhere')];
+    if (w && TRADE_WORD[w]) say(TRADE_WORD[w], 'The merchants of ' + name + ' are ' + w.toLowerCase());
+    var reg = evRegion(hp.art.id);
+    evActive(campId).forEach(function (e) {
+      var fx = TRADE_EV[e.kind]; fx = fx && fx[h.kind === 'caravan' ? 'caravan' : 'sea']; if (!fx) return;
+      var K = EV_KINDS[e.kind];
+      if (K.scope === 'place') { if (e.place !== hp.art.id) return; } else if (reg.indexOf(e.district.toLowerCase()) < 0) return;
+      if (K.scope === 'inland' && hasTag(hp.p, 'port')) return;
+      if (K.scope === 'port' && !hasTag(hp.p, 'port')) return;
+      say(fx[e.str], K.label + ' in ' + e.district + ' (' + evStrName(e) + ')');
+    });
+    return { mult: mult, lines: lines };
+  }
+  function portCost(h) {
+    var hp = h.kind === 'ship' || h.kind === 'caravan' ? holdPort(h) : null; if (!hp) return 1;
+    if (h.kind === 'caravan') { var fd = (hp.p.food == null ? 100 : num(hp.p.food, 100)) + evFoodAdj(hp.p); return Math.max(0.6, Math.min(1.6, 1 + (100 - fd) / 100 * 1.5)); }
+    return Math.max(0.85, Math.min(1.35, goodsFactor(hp.p, 'sea').f));
+  }
   function upkeepOf(h) {
     var d = h.data || {};
-    if (h.kind === 'caravan') return Math.round(trainOf(h).feed);
-    if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep));
+    if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
+    if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
     return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') : 0);
   }
   function titleOf(h) { var d = h.data || {}; if (d.title) return d.title; return h.kind === 'castle' ? 'Knight of ' + h.name : h.kind === 'town' ? 'Baron of ' + (d.at || h.name) : h.kind === 'manor' ? 'Lord of ' + h.name : ''; }
@@ -9952,6 +9990,7 @@
         lines.push('Trouble nearby (' + uniq(hits.map(function (n) { return factionName(campId, n.fid); })).join(', ') + '): ' + Math.round(cut * 100) + '% less came in.');
       }
     }
+    var mk = holdMarket(h); if (mk.mult !== 1 || mk.lines.length) { mult *= mk.mult; mk.lines.forEach(function (x) { lines.push(x); }); }
     // The season.
     var se = seasonOf(t, to);
     if (land) {
@@ -11449,6 +11488,7 @@
       var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
       if (g > cap) g -= 0.2 * (g - cap);
       E.gold[id] = Math.round(g);
+      if (/^[mc]:/.test(id)) { E.word = E.word || {}; E.word[id] = econWord(E.gold[id], e.income); }
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], e.income)] || f.wealth;
     });
     Object.keys(c.purse).forEach(function (id) { var p = c.purse[id], v = E.purse[id] + p.net, cap = 12 * p.inc; if (v > cap) v -= 0.2 * (v - cap); E.purse[id] = Math.round(Math.max(0, v)); });
