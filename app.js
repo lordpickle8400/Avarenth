@@ -11204,7 +11204,9 @@
        barons and knights pass 20% up to their lord; lords pass 10% to the crown; the crown also has the mint
        the elders keep the market fees (4% of output) and pay the watch and roads from them
        a bad harvest or siege (a food shortfall from events) is paid out in relief, half by the holder, half by the elders */
-  var ECON = { head: 0.4, tithe: 0.33, rent: 0.06, grain: 0.25, fees: 0.04, scutage: 0.10, vassal: 0.20, upkeep: 3, house: 0.65, watch: 0.7, navy: 6000 };
+  var ECON = { head: 0.4, tithe: 0.33, rent: 0.06, grain: 0.25, fees: 0.04, scutage: 0.10, vassal: 0.20, upkeep: 3, house: 0.65, watch: 0.7, navy: 6000, church: 0.025, dues: 0.04, skim: 0.05, famine: 0.4, liveC: 0.8, liveM: 0.7 };
+  var ECON_GUILD = { merchants: ['trade'], shipwrights: ['shipyard', 'port'], salters: ['salt'], weavers: ['cloth', 'wool'], ferrymen: ['river'], millers: ['grain'], tinkers: ['forge', 'mining'] };
+  function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
   var ECON_LORD = { 'golden coast': 'caspian', 'emberwood': 'ignis', 'greywall holds': 'anvilborn', 'crownlands': 'dorn', 'wildreach': 'marloo', 'strait march': 'vornak' };
   var ECON_SPECIAL = { dorn: [['The crown mint (Silverton and Kingsdelve silver)', 8000]], caspian: [['Crisfey port fees', 5000]], vornak: [['The Straitwatch toll', 6000]], ignis: [['Dragonsneck port and the timber monopoly', 6000]], anvilborn: [['Dornish Steel', 9000]], marloo: [['The Marloo river port', 3000]] };
@@ -11220,7 +11222,8 @@
     var byTitle = {}; articles.forEach(function (x) { if (x.campaign_id === campId) byTitle[x.title] = x; });
     var seatOf = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && f.seat) seatOf[f.seat] = f; });
     var castles = R.factions.filter(function (f) { return f.type === 'knight'; }).map(function (f) { var x = byTitle[f.seat]; return { f: f, xy: x ? placeXY(campId, x.slug, x.title) : null }; }).filter(function (c) { return c.xy; });
-    var out = { fac: {}, purse: {}, held: {} };
+    var out = { fac: {}, purse: {}, held: {}, agg: {}, inc: {}, ent: {} };
+    function T(id, label, v) { if (!(v > 0)) return; var m = out.inc[id] = out.inc[id] || {}; m[label] = (m[label] || 0) + v; }
     function F(id) { return out.fac[id] || (out.fac[id] = { gross: 0, tribute: 0, spec: 0, specParts: [], relief: 0, garrison: 0, paidUp: 0, scutage: 0, got: 0, n: 0 }); }
     function liegeOf(f) { var s = 0; while (f && f.liege && facs[f.liege] && f.tier === 'minor' && s++ < 4) f = facs[f.liege]; return f; }
     places.forEach(function (p) {
@@ -11232,6 +11235,22 @@
       var adj = evFoodAdj(p), fd = (p.food == null ? 100 : num(p.food, 100)) + adj;
       var G = Math.max(0, fd - 100) / 100 * people * ECON.grain, D = Math.max(0, -adj) / 100 * people * ECON.grain;
       var L = ECON.tithe * G + ECON.rent * O, holder = seat;
+      // Who else lives off this place: common folk, merchants, guilds, the Church and the crooks.
+      var sz = num(p.size, 2), port = hasTag(p, 'port'), trade = hasTag(p, 'trade');
+      var mg = Math.min(0.4, 0.10 + (trade ? 0.15 : 0) + (port ? 0.10 : 0) + 0.02 * sz) * O, cg = O - mg;
+      var dd = dk || 'elsewhere', A = out.agg[dd] = out.agg[dd] || { cg: 0, mg: 0, tithe: 0, fam: 0, people: 0, n: 0, dues: 0, crimeM: 0, crimeC: 0 };
+      A.cg += cg; A.mg += mg; A.tithe += ECON.tithe * G; A.fam += D; A.people += people; A.n++;
+      var dues = ECON.dues * mg; A.dues += dues;
+      var gl = Object.keys(ECON_GUILD).filter(function (g) { return g !== 'merchants' && ECON_GUILD[g].some(function (t) { return hasTag(p, t); }); });
+      T('merchants', 'Dues from the trade', dues * (gl.length ? 0.4 : 1)); gl.forEach(function (g) { T(g, 'Dues from the trade', dues * 0.6 / gl.length); });
+      var skim = ECON.skim * mg * (sz >= 3 ? 1 : sz === 2 ? 0.5 : 0.15);
+      var w = { lamplighters: sz >= 3 ? 1 : 0, tidecutters: port ? 1 : 0, forgers: trade ? 1 : 0, highwaymen: sz <= 2 && !port ? 1 : 0 }, ws = w.lamplighters + w.tidecutters + w.forgers + w.highwaymen;
+      if (!ws) { w.lamplighters = 1; ws = 1; }
+      Object.keys(w).forEach(function (g) { if (!w[g]) return; var v = skim * w[g] / ws; T(g, 'Protection money and thefts', v); T('hand', 'A quarter of the gangs’ take', 0.25 * v); });
+      var hd = sz >= 3 ? 0.012 * mg : 0, sc = port ? 0.015 * mg : 0, wo = port ? 0.008 * mg * evLuxMult(p) : 0, cu = sz <= 1 ? 0.01 * cg * (D > 0 ? 3 : 1) : 0;
+      T('hand', 'Racketeering in the cities', hd); T('scales', 'Smuggling and blackmail in the ports', sc); T('wolves', 'Raiding the sea lanes', wo); T('cult', 'Offerings, thefts and the desperate', cu);
+      A.crimeM += skim + hd + sc + wo; A.crimeC += cu;
+      T('church', 'Tithe from the faithful', ECON.church * (cg + 0.5 * mg));
       if (!holder && lord) {
         var xy = placeXY(campId, a.slug, a.title), best = null, bd = 1e9;
         if (xy && num(p.size, 2) <= 1) castles.forEach(function (c) { if (liegeOf(c.f) !== lord) return; var d = (c.xy.x - xy.x) * (c.xy.x - xy.x) + (c.xy.y - xy.y) * (c.xy.y - xy.y); if (d < bd) { bd = d; best = c.f; } });
@@ -11255,11 +11274,38 @@
       h.exp = h.garrison + h.relief + (h.stipendOut || 0) + (id === 'dorn' ? ECON.navy : 0) + ECON.house * Math.max(0, h.income - (h.stipend || 0));
       h.net = h.income - h.exp;
     });
+    // The rest of the realm: each pays its share and keeps what is left.
+    var fid = {}; R.factions.forEach(function (f) { fid[f.id] = f; });
+    function E1(id, name, grp, start, cap, parts, costs) {
+      var e = out.ent[id] = { id: id, name: name, grp: grp, start: start, cap: cap, parts: parts, costs: costs };
+      e.income = parts.reduce(function (a, x) { return a + x[1]; }, 0); e.exp = costs.reduce(function (a, x) { return a + x[1]; }, 0); e.net = e.income - e.exp; return e;
+    }
+    function fromInc(id) { var m = out.inc[id] || {}; return Object.keys(m).map(function (k) { return [k, m[k]]; }); }
+    function share(parts, f, label) { var inc = parts.reduce(function (a, x) { return a + x[1]; }, 0); return [[label, f * inc]]; }
+    var famAll = 0, churchInc = 0;
+    Object.keys(out.agg).forEach(function (d) {
+      var A = out.agg[d], nm = d === 'elsewhere' ? 'the outlying isles' : 'the ' + dTitle(d);
+      E1('c:' + d, 'Common folk of ' + nm, 'common', 2.2, 4, [['Wages, crops and crafts', A.cg]],
+        [['Rent and market fees', (ECON.rent + ECON.fees) * A.cg], ['Grain tithe to the lord', A.tithe], ['Tithe to the Church', ECON.church * A.cg], ['Robbed by the cult and the desperate', A.crimeC], ['Hunger and lost stores in bad years', ECON.famine * A.fam], ['Food, rent and keeping the house', ECON.liveC * A.cg]]);
+      E1('m:' + d, 'Merchants of ' + nm, 'merchant', 4.5, 7, [['Trade and shopkeeping', A.mg]],
+        [['Rent and market fees', (ECON.rent + ECON.fees) * A.mg], ['Guild dues', A.dues], ['Protection money and thefts', A.crimeM], ['Tithe to the Church', ECON.church * 0.5 * A.mg], ['Warehouses, wages and living', ECON.liveM * A.mg]]);
+      famAll += A.fam;
+    });
+    if (fid.church) {
+      var ch0 = fromInc('church'); churchInc = ch0.reduce(function (a, x) { return a + x[1]; }, 0);
+      E1('church', fid.church.name, 'church', 6, 10, ch0, [['Grants to the Thornwardens', 0.12 * churchInc], ['Grants to the Blooming Isle monks', 0.05 * churchInc], ['Alms for the hungry', Math.min(0.3 * famAll, 0.15 * churchInc)], ['Priests, churches and the bishops', 0.55 * churchInc]]);
+    }
+    if (fid.thorn) { var tg = [['Grant from the Church', 0.12 * churchInc], ['The Thornwardens’ lands and tolls', 1200]]; E1('thorn', fid.thorn.name, 'enclave', 5.2, 10, tg, [['Patrols, horses and arms', 0.75 * (0.12 * churchInc + 1200)]]); }
+    var bg = [['Grant from the Church', 0.05 * churchInc], ['Pilgrims and the monks’ own farm', 900]]; E1('blooming', 'The Blooming Isle monastery', 'enclave', 5.2, 10, bg, [['Brothers, books and the infirmary', 0.65 * (0.05 * churchInc + 900)]]);
+    Object.keys(ECON_GUILD).forEach(function (g) { if (!fid[g]) return; var gp0 = fromInc(g); gp0.push(['Members’ dues and old money', 150]); var inc = gp0.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'guild', 5.2, 10, gp0, [['Halls, wages and the strike fund', 0.7 * inc]]); });
+    ['lamplighters', 'tidecutters', 'forgers', 'highwaymen'].forEach(function (g) { if (!fid[g]) return; var gi = fromInc(g), inc = gi.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'gang', 5.2, 10, gi, [['Sent up to the Black Hand', 0.25 * inc], ['Crew, bribes and lodging', 0.6 * inc]]); });
+    ['hand', 'scales', 'cult', 'wolves'].forEach(function (g) { if (!fid[g]) return; var gi = fromInc(g), inc = gi.reduce(function (a, x) { return a + x[1]; }, 0); E1(g, fid[g].name, 'bad', 5.2, 10, gi, [['Crews, bribes and hideouts', 0.75 * inc]]); });
     return out;
   }
   function econEnsure(R, c) {
     var E = R.econ = R.econ || { gold: {}, purse: {} }, init = false;
     Object.keys(c.fac).forEach(function (id) { if (E.gold[id] == null) { var h = c.fac[id]; E.gold[id] = Math.round(5.2 * Math.max(0, h.income)); init = true; } });
+    Object.keys(c.ent).forEach(function (id) { if (E.gold[id] == null) { var e = c.ent[id]; E.gold[id] = Math.round(e.start * Math.max(0, e.income)); init = true; } });
     Object.keys(c.purse).forEach(function (id) { if (E.purse[id] == null) { E.purse[id] = Math.round(c.purse[id].inc * 6); init = true; } });
     return init;
   }
@@ -11270,6 +11316,12 @@
       if (g > cap) g -= 0.2 * (g - cap);   // surplus goes on building, feasts and a war chest
       E.gold[id] = Math.round(g);
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], h.income)] || f.wealth;
+    });
+    Object.keys(c.ent).forEach(function (id) {
+      var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
+      if (g > cap) g -= 0.2 * (g - cap);
+      E.gold[id] = Math.round(g);
+      var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], e.income)] || f.wealth;
     });
     Object.keys(c.purse).forEach(function (id) { var p = c.purse[id], v = E.purse[id] + p.net, cap = 12 * p.inc; if (v > cap) v -= 0.2 * (v - cap); E.purse[id] = Math.round(Math.max(0, v)); });
     E.day = day;
@@ -11306,28 +11358,71 @@
         '<p class="note" style="margin:6px 0 2px"><b>Goes out:</b></p><p class="note" style="margin:0">' + costs.map(esc).join('<br>') + '</p>' +
         (held.length ? '<p class="note" style="margin:6px 0 0"><b>Holds:</b> ' + held.slice(0, 10).map(function (x) { return esc(x.n); }).join(', ') + (held.length > 10 ? ' and ' + (held.length - 10) + ' more' : '') + (castles.length ? '. Castle: ' + castles.map(function (x) { return esc(x.n); }).join(', ') : '') + '.</p>' : (castles.length ? '<p class="note" style="margin:6px 0 0"><b>Castle:</b> ' + castles.map(function (x) { return esc(x.n); }).join(', ') + '</p>' : '')) + '</details>';
     };
+    var erow = function (e, name) {
+      var gold = num(E.gold[e.id], 0), word = econWord(gold, e.income), pl = function (a) { return a.filter(function (x) { return x[1] >= 1; }).map(function (x) { return esc(x[0] + ': ' + gp(x[1])); }).join('<br>') || 'Nothing to speak of'; };
+      return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(name || e.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + gp(gold) + ' · ' + arrow(e.net) + ' ' + gp(e.net) + '/month</span></summary>' +
+        '<p class="note" style="margin:6px 0 2px"><b>Comes in:</b></p><p class="note" style="margin:0">' + pl(e.parts) + '</p>' +
+        '<p class="note" style="margin:6px 0 2px"><b>Goes out:</b></p><p class="note" style="margin:0">' + pl(e.costs) + '</p></details>';
+    };
     var byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
+    var ents = function (grp) { return Object.keys(c.ent).map(function (k) { return c.ent[k]; }).filter(function (e) { return e.grp === grp; }); };
+    var byGold = function (list) { return list.sort(function (x, y) { return num(E.gold[y.id], 0) - num(E.gold[x.id], 0); }); };
     var html = head;
+    // 1. The crown
     var crown = byId.dorn, ch = c.fac.dorn;
     html += '<section class="block"><h2 class="sec-title">The crown</h2>' + (crown && ch ? row(crown, 'dorn') : '') +
       (E.gold.dorn < 0 ? '<p class="note warn">The crown is in debt. Expect late garrison pay, higher taxes and unhappy lords.</p>' : '') + '</section>';
+    // 2. The great houses
     var lords = Object.keys(ECON_LORD).map(function (k) { return ECON_LORD[k]; }).filter(function (id) { return id !== 'dorn' && c.fac[id] && byId[id]; });
     html += '<section class="block"><h2 class="sec-title">The great houses<small>by gold</small></h2>' + lords.sort(function (x, y) { return num(E.gold[y], 0) - num(E.gold[x], 0); }).map(function (id) { return row(byId[id], id); }).join('') + '</section>';
-    ['baron', 'knight'].forEach(function (ty) {
-      var list = R.factions.filter(function (f) { return f.type === ty && c.fac[f.id]; }).sort(function (x, y) { return num(E.gold[y.id], 0) - num(E.gold[x.id], 0); });
-      html += '<section class="block"><h2 class="sec-title">' + (ty === 'baron' ? 'Barons of the towns' : 'Knights of the castles') + '<small>' + list.length + '</small></h2>' +
-        '<details><summary class="note">Show all</summary>' + list.map(function (f) { return row(f, f.id); }).join('') + '</details></section>';
-    });
+    // 3. The elders, place by place, district by district
     var pid = Object.keys(c.purse), dist = {}; pid.forEach(function (id) { var d = c.purse[id].d || 'elsewhere'; (dist[d] = dist[d] || []).push(id); });
     var elderWord = function (s) { return s <= 0 ? 'Headman' : s === 1 ? 'Village elders' : 'Council of elders'; };
     html += '<section class="block"><h2 class="sec-title">The elders<small>every place has a voice</small></h2>';
     Object.keys(dist).sort().forEach(function (d) {
-      var ids = dist[d].sort(function (x, y) { return num(E.purse[y], 0) - num(E.purse[x], 0); });
+      var ids = dist[d].sort(function (x, y) { return num(E.purse[y], 0) - num(E.purse[x], 0); }), tot = ids.reduce(function (a, id) { return a + num(E.purse[id], 0); }, 0);
       var line = function (id) { var p = c.purse[id]; return '<div class="tbl-row"><div class="main"><b>' + esc(p.n) + '</b><span>' + elderWord(p.size) + ' · ' + gp(num(E.purse[id], 0)) + ' · ' + arrow(p.net) + ' ' + gp(p.net) + '/month</span></div></div>'; };
-      html += '<details style="margin-bottom:6px"><summary><b>' + esc(d.replace(/\b\w/g, function (m) { return m.toUpperCase(); })) + '</b> <span class="note">(' + ids.length + ')</span></summary><div class="tbl">' + ids.slice(0, 8).map(line).join('') + '</div>' +
+      html += '<details style="margin-bottom:6px"><summary><b>' + esc(dTitle(d)) + '</b> <span class="note">(' + ids.length + ' places · ' + gp(tot) + ' between them)</span></summary><div class="tbl">' + ids.slice(0, 8).map(line).join('') + '</div>' +
         (ids.length > 8 ? '<details><summary class="note">The other ' + (ids.length - 8) + '</summary><div class="tbl">' + ids.slice(8).map(line).join('') + '</div></details>' : '') + '</details>';
     });
-    html += '</section><p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
+    html += '</section>';
+    // 4. Barons and knights, a district at a time
+    var lordDist = {}; Object.keys(ECON_LORD).forEach(function (k) { lordDist[ECON_LORD[k]] = k; });
+    var vas = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && c.fac[f.id]) { var d = lordDist[f.liege] || 'elsewhere'; (vas[d] = vas[d] || []).push(f); } });
+    html += '<section class="block"><h2 class="sec-title">Barons and knights<small>by district</small></h2>';
+    Object.keys(vas).sort().forEach(function (d) {
+      var list = vas[d].sort(function (x, y) { return num(E.gold[y.id], 0) - num(E.gold[x.id], 0); }), nb = list.filter(function (f) { return f.type === 'baron'; }).length;
+      html += '<details style="margin-bottom:6px"><summary><b>' + esc(dTitle(d)) + '</b> <span class="note">(' + nb + ' barons, ' + (list.length - nb) + ' knights)</span></summary>' + list.map(function (f) { return row(f, f.id); }).join('') + '</details>';
+    });
+    html += '</section>';
+    // 5. The common folk
+    var dsec = function (grp, title, sub) {
+      var list = byGold(ents(grp)); if (!list.length) return '';
+      return '<section class="block"><h2 class="sec-title">' + title + '<small>' + sub + '</small></h2>' + list.map(function (e) { return erow(e); }).join('') + '</section>';
+    };
+    var plain = function (grp, title, sub) {
+      var list = byGold(ents(grp)); if (!list.length) return '';
+      return '<section class="block"><h2 class="sec-title">' + title + '<small>' + sub + '</small></h2>' + list.map(function (e) { return erow(e); }).join('') + '</section>';
+    };
+    html += dsec('common', 'The common folk', 'by district');
+    // 6. The guilds
+    html += plain('guild', 'The guilds', 'each their own');
+    // 7. The Church and the two enclaves
+    var cl = []; if (c.ent.church) cl.push(c.ent.church); if (c.ent.thorn) cl.push(c.ent.thorn); if (c.ent.blooming) cl.push(c.ent.blooming);
+    html += '<section class="block"><h2 class="sec-title">The Church and the enclaves<small>the Thornwardens, the Blooming Isle</small></h2>' + cl.map(function (e) { return erow(e); }).join('') + '</section>';
+    // 8. The bad guys
+    var badOrder = ['scales', 'hand', 'cult', 'wolves'], bl = badOrder.map(function (k) { return c.ent[k]; }).filter(Boolean);
+    if (bl.length) html += '<section class="block"><h2 class="sec-title">The bad guys<small>the Scales, the Hand, the Cult</small></h2>' + bl.map(function (e) { return erow(e); }).join('') + '</section>';
+    // 9. The small crime outfits
+    html += plain('gang', 'The small crime outfits', 'they answer to the Black Hand');
+    // 10. The merchants
+    html += dsec('merchant', 'The merchant class', 'by district');
+    // 11. Everyone, rolled up
+    var cs = ents('common'), ms = ents('merchant'), ppl = 0; Object.keys(c.agg).forEach(function (d) { ppl += c.agg[d].people; });
+    var sum = function (l, k) { return l.reduce(function (a, e) { return a + (k === 'gold' ? num(E.gold[e.id], 0) : e[k]); }, 0); };
+    var cInc = sum(cs, 'income'), cGold = sum(cs, 'gold');
+    html += '<section class="block"><h2 class="sec-title">Everyone, rolled up</h2><p class="note">About ' + Math.round(ppl).toLocaleString('en-US') + ' people. Common folk hold ' + gp(cGold) + ' between them, ' + (cInc > 0 ? (cGold / cInc).toFixed(1) : '0') + ' months of earnings, and are <b>' + econWord(cGold, cInc) + '</b>. Merchants hold ' + gp(sum(ms, 'gold')) + ' and are <b>' + econWord(sum(ms, 'gold'), sum(ms, 'income')) + '</b>.</p></section>';
+    html += '<p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
     $view.innerHTML = html + '</div>';
   }
   /* ---------- World events ----------
