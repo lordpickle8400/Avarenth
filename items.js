@@ -159,6 +159,7 @@
     remote: { about: 'Remote: everything costs more.' },
     fishing: { about: 'Fishing: fish, nets and boats. Feeds the coast.' },
     salt: { about: 'Salt pans: salt to cure fish and meat, a staple export.' },
+    grain: { about: 'River granary town: ships grain and flour down the river, a staple export.' },
     timber: { about: 'Timber: logs and planks. Emberwood timber is the best for ships: almost fireproof until lit, never used for houses.' },
     stone: { about: 'Quarry: cut stone for castles and cathedrals.' },
     wool: { about: 'Sheep country: wool, mutton and dairy.' },

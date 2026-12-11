@@ -7037,7 +7037,10 @@
       if (t('fine')) chance = (eff >= 4 ? 0.55 : 0.35) * (tavern ? 1.5 : 1);
       if (t('vegan')) chance *= 0.75; else if (t('veg')) chance *= 0.9;
       if (t('fish')) { chance *= coast ? 0.95 : hasTag(p, 'river') ? 0.7 : 0.35; price *= coast ? 0.75 : hasTag(p, 'river') ? 1 : 1.25; }
-      if (it.name === 'Salt (sack)' && hasTag(p, 'salt')) price *= 0.6;
+      if (it.name === 'Salt (sack)' && hasTag(p, 'salt')) { price *= 0.6; chance = 1; }
+      if (t('fish') && hasTag(p, 'fishing')) { price *= 0.8; chance = Math.max(chance, 0.95); }   // a fishing town's own catch: cheap and always on the shelf
+      if (hasTag(p, 'grain') && (it.name === 'Flour (sack)' || it.name === 'Grain (sack)' || (t('ration') && !t('fish') && !t('fine')))) { price *= 0.8; chance = Math.max(chance, 0.95); }
+      if (hasTag(p, 'brewing') && it.name === 'Honey (jar)') price *= 0.9;
       if (it.name === 'Spices (pouch)') { chance = (eff >= 3 ? 0.4 : 0.2) * (hasTag(p, 'port') ? 1.6 : 1); price *= hasTag(p, 'port') ? 0.85 : 1.15; }
       if (it.name === 'Honey (jar)') chance = (eff >= 1 ? 0.7 : 0.35) * (hasTag(p, 'farming') ? 1.2 : 1);
       if (hasTag(p, 'remote') || hasTag(p, 'frontier')) price *= 1.1;
