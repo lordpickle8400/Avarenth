@@ -3975,7 +3975,7 @@
     if (ui.recapView === 'day') { html += recapByDay(camp, t, R, from, today); $view.innerHTML = html + '</div>'; return; }
     var sec = function (title, body, n) { return body ? '<section class="block"><h2 class="sec-title">' + title + (n != null ? '<small>' + n + '</small>' : '') + '</h2>' + body + '</section>' : ''; };
     // The world
-    var world = '';
+    var world = eventsCard(camp);
     if (R) {
       if (R.next != null && today >= R.next) world += '<div class="group-box notice"><p class="notice-h"><b>The month has turned.</b></p><a class="btn small primary" href="#/realm/' + encodeURIComponent(camp.slug) + '">Move the realm</a></div>';
       var news = (R.news || []).filter(function (n) { return since(n.day) && !n.deed; }), real = news.filter(function (n) { return !n.petty; }), petty = news.length - real.length;
@@ -6460,7 +6460,7 @@
       if (rs[0].error) throw rs[0].error;
       if (rs[1].error) throw rs[1].error;
       shops = rs[0].data || []; places = rs[1].data || []; loaded.shops = true;
-    });
+    }).then(function () { return loaded.realm ? null : loadRealm(); });
   }
   function fnum(v, d) { var n = parseFloat(v); return isNaN(n) ? d : n; }
   function shopById(id) { return shops.filter(function (s) { return s.id === id; })[0] || null; }
@@ -6588,7 +6588,9 @@
       if (q <= 0) { if (f && Math.random() < 0.3 + 0.5 * p) { q = f.q; log.back++; } }
       else { q = Math.max(0, Math.round(q * (1 + (Math.random() * 2 - 1) * (0.3 + 0.5 * p)))); if (q === 0) log.out++; }
       var price = Number(r.p) * (1 + (Math.random() * 2 - 1) * 0.06 * Math.min(1, days / 5));
-      if (f && Math.random() < 0.3 * p) price = Number(f.p);
+      var itx = itemByName(r.n);
+      if (f && itx && isFoodGood(itx)) price = Number(f.p);   // food follows the harvest as the days pass
+      else if (f && Math.random() < 0.3 * p) price = Number(f.p);
       out.push(Object.assign({}, r, { p: niceCp(price * 100) / 100, q: q }));
     });
     var have = {}; out.forEach(function (r) { have[r.n] = 1; });
@@ -7023,7 +7025,7 @@
   function isFoodGood(it) { return it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0; }
   function foodStock(K, p, size, eff) {
     if (K.fence || K.wander || (K.kinds || []).indexOf('f') < 0) return [];
-    var tavern = (K.tags || []).indexOf('lodging') >= 0, fd = p.food == null ? 100 : num(p.food, 100);
+    var tavern = (K.tags || []).indexOf('lodging') >= 0, fd = (p.food == null ? 100 : num(p.food, 100)) + evFoodAdj(p);
     var dear = Math.max(0.6, Math.min(1.6, 1 + (100 - fd) / 100 * 1.5)), fat = Math.max(0.5, Math.min(1.6, fd / 100));
     var coast = hasTag(p, 'fishing') || hasTag(p, 'port'), out = [];
     ITEMS.items.forEach(function (it) {
@@ -7393,7 +7395,7 @@
       '<div class="actions">' + meetButton(camp.id, true) + '<button type="button" class="btn small" data-act="new-shop" data-kind="Wandering merchant" data-campaign="' + esc(camp.id) + '">+ Make one yourself</button></div>' +
       '<p class="note" style="margin:6px 0 0">Meet a wandering merchant picks one of these or a brand-new stranger, all equally likely, with fresh wares. Keep the strangers you like.</p></section>';
     if (ui.marketTicked !== camp.id) { ui.marketTicked = camp.id; marketTick(camp.id); }
-    html += usedGoodsSection(camp.id);
+    html += eventsCard(camp) + usedGoodsSection(camp.id);
     var loose = shops.filter(function (s) { return !isWanderer(s) && (!s.place_id || !articleById(s.place_id)) && (!s.campaign_id || s.campaign_id === camp.id); });
     if (loose.length) html += '<section class="block"><h2 class="sec-title">Shops with no place</h2>' + shopRows(loose) + '</section>';
     $view.innerHTML = html + '</div>';
@@ -8937,7 +8939,7 @@
   }
   function realmNewsBlock(camp) {
     var R = realm[camp.id], t = travel[camp.id]; if (!R || !t) return '';
-    var html = '', day = num(t.day, 0);
+    var html = eventsCard(camp), day = num(t.day, 0);
     if (R.next != null && day >= R.next) html += '<div class="group-box notice"><p class="notice-h"><b>The month has turned.</b> <small>The factions are due to move.</small></p><a class="btn small primary" href="#/realm/' + encodeURIComponent(camp.slug) + '">Move the realm</a></div>';
     var m = realmMapOf(camp.id), party = m ? (markers[m.id] || []).filter(function (x) { return x.kind === 'party'; })[0] : null;
     if (party) {
@@ -11190,6 +11192,70 @@
       if (r.error) throw r.error; realm[campId] = data; if (note) toast(note); render();
     }).catch(function (err) { fail(err, 'Could not save the realm.'); });
   }
+
+  /* ---------- World events ----------
+     Harvests, frost, drought and hard winters roll once a season for each district. A good one just happens; a bad one waits for the DM
+     (let it happen, soften it, or cancel it). While one is in force it moves the food percent of every place in the district, so food
+     costs more and shelves thin. Stored in realm.data.events, with realm.data.evKeys remembering which seasons have rolled. */
+  var EV_DISTRICTS = ['Golden Coast', 'Greywall Holds', 'Emberwood', 'Crownlands', 'Wildreach', 'Strait March'];
+  var EV_STR = ['mild', 'bad', 'severe'];
+  var EV_KINDS = {
+    harvest_bad: { label: 'Bad harvest', d: [-8, -16, -25], len: 270, bad: true, say: 'The harvest is poor this year' },
+    harvest_good: { label: 'Good harvest', d: [8, 12, 15], len: 270, say: 'A fat harvest this year' },
+    frost: { label: 'Late frost', d: [-5, -10, -15], len: 60, bad: true, say: 'A late frost has hit the fields' },
+    drought: { label: 'Drought', d: [-6, -12, -20], len: 90, bad: true, say: 'A dry summer is wilting the crops' },
+    winter: { label: 'Hard winter', d: [-5, -10, -18], len: 90, bad: true, say: 'A hard winter has the roads and granaries stretched' }
+  };
+  function evRegion(articleId) { var a = articleId ? articleById(articleId) : null, f = (a && a.fields) || {}; return String(f.Region || '').replace(/\[\[|\]\]/g, '').toLowerCase(); }
+  function evActive(campId) {
+    var R = realm[campId], t = travel[campId]; if (!R || !t) return [];
+    var day = num(t.day, 1);
+    return (R.events || []).filter(function (e) { return e.status === 'active' && day >= e.start && day <= e.end && EV_KINDS[e.kind]; });
+  }
+  function evFoodAdj(p) {
+    var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 0;
+    var reg = evRegion(a.id), sum = 0;
+    evActive(a.campaign_id).forEach(function (e) { if (reg.indexOf(e.district.toLowerCase()) >= 0) sum += EV_KINDS[e.kind].d[e.str]; });
+    return sum;
+  }
+  function evRoll(campId) {
+    var t = travel[campId]; if (!dmView() || !t || !loaded.realm) return;
+    var R = realm[campId]; if (!R) return;   // never start a realm record from here: the realm page sets its own up
+    var day = num(t.day, 1), dt = dayDate(t, day), se = seasonOf(t);
+    var keys = R.evKeys = R.evKeys || {}, evs = R.events = R.events || [], changed = false;
+    var table = { spring: [['frost', 6]], summer: [['drought', 7]], autumn: [['harvest_bad', 12], ['harvest_good', 15]], winter: [['winter', 8]] }[se] || [];
+    EV_DISTRICTS.forEach(function (d) {
+      var key = dt.y + '-' + se + '|' + d; if (keys[key]) return; keys[key] = 1; changed = true;
+      var r = Math.random() * 100, acc = 0, kind = null;
+      for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r < acc) { kind = table[i][0]; break; } }
+      if (!kind) return;
+      var s = Math.random(), str = s < 0.6 ? 0 : s < 0.9 ? 1 : 2, K = EV_KINDS[kind];
+      evs.push({ id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), district: d, kind: kind, str: str, start: day, end: day + K.len, status: K.bad ? 'proposed' : 'active', rumour: K.say + ' in the ' + d + '.' });
+    });
+    if (changed) { R.events = evs.filter(function (e) { return e.status === 'proposed' || num(e.end, 0) >= day - 400; }).slice(-80); saveRealm(campId, R); }
+  }
+  function evAct(campId, id, act) {
+    var R = realm[campId]; if (!R) return;
+    var e = (R.events || []).filter(function (x) { return x.id === id; })[0]; if (!e) return;
+    if (act === 'no') e.status = 'cancelled';
+    else { if (act === 'soft' && e.str > 0) e.str--; e.status = 'active'; }
+    saveRealm(campId, R, act === 'no' ? 'Cancelled.' : act === 'soft' ? 'Softened and applied.' : 'It happens.');
+  }
+  function eventsCard(camp) {
+    if (!dmView()) return '';
+    evRoll(camp.id);
+    var R = realm[camp.id], t = travel[camp.id]; if (!R || !t) return '';
+    var day = num(t.day, 1), html = '';
+    (R.events || []).filter(function (e) { return e.status === 'proposed' && EV_KINDS[e.kind] && num(e.end, 0) >= day; }).forEach(function (e) {
+      var K = EV_KINDS[e.kind], btn = function (act, label, cls) { return '<button type="button" class="btn small' + (cls ? ' ' + cls : '') + '" data-act="ev-' + act + '" data-camp="' + esc(camp.id) + '" data-id="' + esc(e.id) + '">' + label + '</button>'; };
+      html += '<div class="group-box notice"><p class="notice-h"><b>' + esc(K.label) + ' in the ' + esc(e.district) + '</b> <small>' + EV_STR[e.str] + '</small></p>' +
+        '<p class="note" style="margin:0 0 6px">Food there drops ' + Math.abs(K.d[e.str]) + ' points for about ' + (e.end - e.start) + ' days: it costs more and the shelves thin. Rumour: ' + esc(e.rumour) + '</p>' +
+        '<div class="actions tight">' + btn('ok', 'Let it happen', 'primary') + (e.str > 0 ? btn('soft', 'Soften') : '') + btn('no', 'Cancel') + '</div></div>';
+    });
+    var act = evActive(camp.id);
+    if (act.length) html += '<p class="note" style="margin:0 0 8px"><b>In force:</b> ' + act.map(function (e) { var K = EV_KINDS[e.kind]; return esc(K.label) + ' in the ' + esc(e.district) + ' (' + EV_STR[e.str] + ', ' + (K.d[e.str] > 0 ? '+' : '') + K.d[e.str] + ' food, until day ' + e.end + ')'; }).join('; ') + '.</p>';
+    return html;
+  }
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   function shortName(n) { return n.replace(/^(House |Clan |The Tribe of |The )/, ''); }
   function relOf(f, otherId) { return otherId === 'party' ? num(f.party, 0) : num((f.rel || {})[otherId], 0); }
@@ -11826,6 +11892,7 @@
       case 'craft-take': if (c) craftTake(c, num(el.getAttribute('data-i'), -1)); break;
       case 'craft-pass': if (c) { craftOf(c.sheet).offers.splice(num(el.getAttribute('data-i'), -1), 1); render(); saveCharSoon(c); } break;
       case 'craft-day': if (c) craftDay(c, num(el.getAttribute('data-i'), -1), num(el.getAttribute('data-n'), 1)); break;
+      case 'ev-ok': case 'ev-soft': case 'ev-no': evAct(el.getAttribute('data-camp'), el.getAttribute('data-id'), act.slice(3)); break;
       case 'craft-finish': if (c) craftFinish(c, num(el.getAttribute('data-i'), -1)); break;
       case 'craft-drop': if (c) { var cdi = num(el.getAttribute('data-i'), -1); if (ui.pendingDelete !== 'craft:' + cdi) { ui.pendingDelete = 'craft:' + cdi; render(); return; } ui.pendingDelete = null; craftOf(c.sheet).jobs.splice(cdi, 1); render(); saveCharSoon(c); } break;
       case 'craft-tool': if (c) { var ctl = craftOf(c.sheet).tools, ctn = el.getAttribute('data-tool'), cti = ctl.indexOf(ctn); if (cti >= 0) ctl.splice(cti, 1); else ctl.push(ctn); ui.craftToolsOpen = true; render(); saveCharSoon(c); } break;
