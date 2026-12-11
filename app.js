@@ -6072,10 +6072,10 @@
     'Painter’s supplies': { rent: 0, make: [['a painted sign', 2, 'Tavern & inn,General store'], ['a painted icon', 5, 'Temple'], ['a landscape', 10, "Artist's studio"], ['a portrait', 20, "Artist's studio"]] }
   };
   // Cooks: real cooking, for inns, feasts and the road.
-  CRAFTS['Cook’s utensils'] = { rent: 0, note: 'Rations are cooked from ingredients: standard (bread, meat, cheese), fish, vegetarian or vegan, in Normal, Deluxe or Fine classes. Deluxe and Fine need honey and spices.', make: [['Rations (1 day)', 0.5, 'General store'],
+  CRAFTS['Cook’s utensils'] = { rent: 0, make: [['Rations (1 day)', 0.5, 'General store'],
       ['Rations, fish (1 day)', 0.4, 'General store'], ['Rations, vegetarian (1 day)', 0.4, 'General store'], ['Rations, vegan (1 day)', 0.35, 'General store'],
-      ['Deluxe rations (1 day)', 1, 'General store,Tavern & inn'], ['Deluxe rations, fish (1 day)', 0.9, 'General store,Tavern & inn'], ['Deluxe rations, vegetarian (1 day)', 0.8, 'General store,Tavern & inn'], ['Deluxe rations, vegan (1 day)', 0.8, 'General store,Tavern & inn'],
-      ['Fine rations (1 day)', 3, 'Tavern & inn'], ['Fine rations, fish (1 day)', 2.7, 'Tavern & inn'], ['Fine rations, vegetarian (1 day)', 2.4, 'Tavern & inn'], ['Fine rations, vegan (1 day)', 2.4, 'Tavern & inn'], ['a loaf of travel bread', 0.05, 'General store'], ['a meat pie', 0.1, 'Tavern & inn'], ['a pot of stew (feeds ten)', 0.5, 'Tavern & inn'],
+      ['Deluxe rations (1 day)', 1, 'General store,Tavern & inn', '', '', 1], ['Deluxe rations, fish (1 day)', 0.9, 'General store,Tavern & inn', '', '', 1], ['Deluxe rations, vegetarian (1 day)', 0.8, 'General store,Tavern & inn', '', '', 1], ['Deluxe rations, vegan (1 day)', 0.8, 'General store,Tavern & inn', '', '', 1],
+      ['Fine rations (1 day)', 3, 'Tavern & inn', '', '', 2], ['Fine rations, fish (1 day)', 2.7, 'Tavern & inn', '', '', 2], ['Fine rations, vegetarian (1 day)', 2.4, 'Tavern & inn', '', '', 2], ['Fine rations, vegan (1 day)', 2.4, 'Tavern & inn', '', '', 2], ['a loaf of travel bread', 0.05, 'General store'], ['a meat pie', 0.1, 'Tavern & inn'], ['a pot of stew (feeds ten)', 0.5, 'Tavern & inn'],
       ['a side of smoked meat', 1, 'General store,Tavern & inn'], ['a wheel of hard biscuit (a week’s rations)', 2, 'Shipwright & chandler,General store'], ['wyvern jerky (a dozen strips)', 2, 'Tavern & inn'], ['a honey cake', 0.2, 'Tavern & inn'],
       ['a spiced roast (feeds twenty)', 5, 'Tavern & inn'], ['a wedding cake', 10, 'Tavern & inn'], ['a lord’s feast (feeds fifty)', 100, 'Tavern & inn']] };
   // House tools, not in the books: an instrument maker, and the clockwork tinker's table (clockwork has its own times and ranks, not value-based).
@@ -7167,7 +7167,7 @@
   // The goods a trade makes, beyond weapons, armour, tools and potions: these take the keeper's quality too.
   var TRADE_GOODS = { "Artist's studio": ['art'], Clockworks: ['hp', 'hc', 'cw'], 'Tailor & outfitter': ['c'], 'Map seller': ['g'], 'Instrument seller': ['i'] };
   // Food, drink and ships don't take quality or ranks.
-  var NO_QUALITY_TOOLS = ['Cook’s utensils', 'Brewer’s supplies'];
+  var NO_QUALITY_TOOLS = ['Brewer’s supplies'];
   function keeperWord(shop) { return !shop ? '' : KEEPER_TRADE[shop.kind] || (shop.kind === 'Wandering merchant' ? KEEPER_ROAD[shop.trade] || '' : ''); }
   var RANK_ODDS = [[30, 60, 9, 1, 0], [5, 50, 35, 9, 1], [0, 25, 40, 30, 5], [0, 10, 30, 40, 20]], RESELL_ODDS = [15, 70, 12, 3, 0];
   function shopHash(k) { var h = 0; k = String(k); for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; }
