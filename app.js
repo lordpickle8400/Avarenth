@@ -28,7 +28,7 @@
     T('People', 'Species', 'A people or creature kind and what makes them tick.', ['Lifespan', 'Size', 'Homeland', 'Languages'], ['Biology', 'Society', 'History'], ['Hidden origins']),
     T('Lore & Magic', 'Culture', 'How a group lives: customs, values, food, names.', ['Region', 'Language', 'Religion'], ['Customs', 'Values', 'Food & dress', 'Naming'], ['Tensions']),
     T('People', 'Rank / Title', 'A position someone can hold, and what comes with it.', ['Organization', 'Held by', 'Succession'], ['Duties', 'Privileges', 'History'], ['Who really holds power']),
-    T('Places', 'Settlement', 'Cities, towns and villages, districts and all.', ['Region', 'Population', 'Ruler', 'Factions present', 'Status'], ['Overview', 'Districts', 'Government', 'Trade', 'Notable places'], ['Hidden factions', 'Plot hooks']),
+    T('Places', 'Settlement', 'Cities, towns and villages, districts and all.', ['Region', 'Ruler', 'Factions present', 'Status'], ['Overview', 'Districts', 'Government', 'Trade', 'Notable places'], ['Hidden factions', 'Plot hooks']),
     T('Places', 'Location', 'A single place: a tavern, temple, ruin or fortress.', ['Type', 'Settlement', 'Owner', 'Status'], ['Description', 'History', 'Who you find there'], ['Traps & secrets']),
     T('Places', 'District', 'One of the realms of a kingdom, with its own ruling house, seat and purpose.', ['Ruler', 'Ruling house', 'Seat', 'Purpose', 'Exports', 'Density', 'Baronies'], ['Overview', 'Economy', 'People', 'Politics', 'Holdings'], ['Secrets', 'Plot hooks']),
     T('Places', 'Region', 'Islands, coasts, forests and seas.', ['Climate', 'Terrain', 'Settlements'], ['Geography', 'Wildlife', 'Dangers'], ['Undiscovered places']),
@@ -6452,7 +6452,7 @@
     if (!isDM()) return sb.from('shops_player').select('*').order('name').then(function (r) { if (r.error) throw r.error; shops = r.data || []; loaded.shops = true; }).catch(function () { shops = []; loaded.shops = true; });
     return Promise.all([
       sb.from('shops').select('*').order('name'),
-      sb.from('places').select('article_id, size, tags, price_mod')
+      sb.from('places').select('article_id, size, tags, price_mod, pop, rural')
     ]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
       if (rs[1].error) throw rs[1].error;
@@ -7210,6 +7210,8 @@
     return '<div class="group-box place-box"><p class="eyebrow" style="margin:0 0 6px;font-size:11px">How big, and what it’s known for</p>' +
       '<div class="two"><div class="field"><label for="pl-size-' + esc(a.id) + '">Size</label><select id="pl-size-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="size">' + SIZES.map(function (s, i) { return '<option value="' + i + '"' + (i === num(p.size, 2) ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label for="pl-mod-' + esc(a.id) + '">Price level</label><select id="pl-mod-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="price_mod">' + [[0.8, 'Cheap (×0.8)'], [0.9, 'Low (×0.9)'], [1, 'Normal'], [1.1, 'High (×1.1)'], [1.25, 'Steep (×1.25)'], [1.5, 'Gouging (×1.5)']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === fnum(p.price_mod, 1) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="two"><div class="field"><label for="pl-pop-' + esc(a.id) + '">People in the town (DM only)</label><input type="number" min="0" class="input" id="pl-pop-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="pop" value="' + (p.pop == null ? '' : esc(p.pop)) + '"></div>' +
+      '<div class="field"><label for="pl-rur-' + esc(a.id) + '">People in the countryside (DM only)</label><input type="number" min="0" class="input" id="pl-rur-' + esc(a.id) + '" data-place="' + esc(a.id) + '" data-pfield="rural" value="' + (p.rural == null ? '' : esc(p.rural)) + '"></div></div>' +
       '<div class="chips" role="group" aria-label="Known for">' + Object.keys(ITEMS.placeTags).map(function (t) {
         return '<button type="button" class="chip pick" data-act="place-tag" data-place="' + esc(a.id) + '" data-tag="' + t + '" aria-pressed="' + hasTag(p, t) + '" title="' + esc(ITEMS.placeTags[t].about) + '">' + t + '</button>';
       }).join('') + '</div>' + (p.unset ? '<p class="note" style="margin:6px 0 0">Not set yet: shops here stock like a plain town.</p>' : '') + '</div>';
@@ -7558,7 +7560,7 @@
     });
   }
   function savePlace(articleId, patch) {
-    var p = placeOf(articleId), row = { article_id: articleId, size: num(p.size, 2), tags: (p.tags || []).slice(), price_mod: fnum(p.price_mod, 1), updated_at: new Date().toISOString() };
+    var p = placeOf(articleId), row = { article_id: articleId, size: num(p.size, 2), tags: (p.tags || []).slice(), price_mod: fnum(p.price_mod, 1), pop: p.pop == null ? null : p.pop, rural: p.rural == null ? null : p.rural, updated_at: new Date().toISOString() };
     Object.assign(row, patch);
     sb.from('places').upsert(row).then(function (r) {
       if (r.error) return fail(r.error, 'Could not save that.');
@@ -9012,7 +9014,7 @@
         (dm && rm && rm.info && rm.info.desc ? '<p style="margin:0;white-space:pre-line">' + esc(rm.info.desc) + '</p>' : '<p class="note" style="margin:0">A place off the road, not a town.</p>') +
         (dm && !compact ? '<div class="actions"><button type="button" class="btn small quiet" data-act="arr-leave" data-camp="' + esc(camp.id) + '">Done here</button></div>' : '') + '</div></section>';
     }
-    var facts = known ? ['Type', 'Region', 'Holder', 'Ruler', 'Population'].filter(function (k) { return a.fields && a.fields[k]; }).map(function (k) { return '<span><b>' + esc(k) + ':</b> ' + inline(String(a.fields[k])) + '</span>'; }) : [];
+    var facts = known ? ['Type', 'Region', 'Holder', 'Ruler'].filter(function (k) { return a.fields && a.fields[k]; }).map(function (k) { return '<span><b>' + esc(k) + ':</b> ' + inline(String(a.fields[k])) + '</span>'; }) : [];
     var html = '<section class="block arrival"><h2 class="sec-title">You’ve arrived at ' + esc(ar.label) + '<small>' + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
       (known ? (a.summary ? '<p style="margin:0 0 6px">' + inline(a.summary) + '</p>' : '') + (facts.length ? '<p class="arr-facts">' + facts.join('') + '</p>' : '') + '<div class="actions" style="margin:6px 0 0"><a class="btn small" href="#/a/' + encodeURIComponent(a.slug) + '">Read about ' + esc(a.title) + '</a></div>'
         : '<p class="note" style="margin:0">' + (dm ? 'No wiki page for ' + esc(ar.label) + ' yet.' : 'Nothing written about this place yet.') + '</p>');
@@ -12205,7 +12207,7 @@
     }
     if (t.hasAttribute('data-place')) {
       var pf = t.getAttribute('data-pfield'), pp = {};
-      pp[pf] = pf === 'size' ? num(t.value, 2) : fnum(t.value, 1);
+      pp[pf] = pf === 'size' ? num(t.value, 2) : (pf === 'pop' || pf === 'rural') ? (t.value === '' ? null : Math.max(0, Math.round(fnum(t.value, 0)))) : fnum(t.value, 1);
       return savePlace(t.getAttribute('data-place'), pp);
     }
     if (ui.subEdit && t.id === 'sb-class') { ui.subEdit.class = t.value; if (t.value !== 'Paladin') ui.subEdit.patrons = ui.subEdit.patrons.filter(function (n) { return n !== OATH_ONLY; }); render(); return; }
