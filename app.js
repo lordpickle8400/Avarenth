@@ -7067,7 +7067,7 @@
       if (Math.random() > chance) return;
       var price = it.price * ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0) ? 1 : [1.3, 1.15, 1, 0.95, 0.9][size]) * fnum(p.price_mod, 1) * (0.92 + Math.random() * 0.16);
       function pm(tag, itTag, x) { if (hasTag(p, tag) && (!itTag || it.tags.indexOf(itTag) >= 0 || it.kind === itTag)) price *= x; }
-      pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8);
+      pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); if (!((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0) && p.food != null)) { pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8); }   // rations and ingredients follow the food percent instead
       pm('mining', 'mining', 0.85); pm('port', 'nautical', 0.9); pm('holy', 'holy', 0.9);
       if (hasTag(p, 'forge') && WEAPON_ARMOR.indexOf(it.kind) >= 0) price *= 0.85;
       if ((it.tags.indexOf('ration') >= 0 || it.tags.indexOf('ingredient') >= 0)) {
