@@ -9455,6 +9455,7 @@
   }
   function tradePrice(p, g, k) {
     var f;
+    if (p.coralyn) return g.base * (g.cat === 'luxury' || g.cat === 'sea' ? 0.8 : g.cat === 'food' ? 1.3 : 1.5) * (k || 1);   // sea elves make fine goods and want what the deep cannot
     if (g.cat === 'food') { var fd = (p.food == null ? 100 : num(p.food, 100)) + evFoodAdj(p); f = Math.max(0.75, Math.min(1.5, 1 + (100 - fd) / 100 * 0.8)); }
     else { var gf = goodsFactor(p, g.cat); f = gf.f * evGoodsMult(p, g.cat, gf.own); }
     return g.base * f * (k || 1);
@@ -9465,8 +9466,13 @@
     var t = travel[h.campaign_id]; if (!t || !t.map_id || !places.length || !loaded.shops) return [];
     var river = h.kind === 'ship' && /^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(h)), idx = {}, out = [];
     articles.forEach(function (x) { if (x.campaign_id === h.campaign_id) idx[x.title] = x; });
+    var friend = bossFx(h).coralyn;
     townsOn(t.map_id).forEach(function (tw) {
-      var art = tw.label ? idx[tw.label] : null; if (!art) return;
+      var art = tw.article_slug ? articleBySlug(tw.article_slug) : null; if (!art || art.campaign_id !== h.campaign_id) art = tw.label ? idx[tw.label] : null; if (!art) return;
+      if (art.slug === 'the-city-state-of-coralyn') {   // across the water, and only for a captain the sea elves know
+        if (friend && h.kind !== 'caravan') out.push({ label: tw.label, art: art, p: { article_id: art.id, size: 3, tags: ['port'], coralyn: true }, x: tw.x, y: tw.y });
+        return;
+      }
       var p = placeOf(art.id); if (p.unset) return;
       if (h.kind === 'ship' && !(hasTag(p, 'port') || (river && hasTag(p, 'river')))) return;
       out.push({ label: tw.label, art: art, p: p, x: tw.x, y: tw.y });
@@ -9957,7 +9963,8 @@
       { k: 'beloved', n: 'Beloved', what: 'The crew warm to them faster', fx: { quarters: 1 } },
       { k: 'hard', n: 'Hard-handed', what: 'The crew never mutiny, and never become devoted', fx: { hard: 1 } },
       { k: 'fool', n: 'Lucky fool', what: 'Disasters become poor runs; windfalls become good runs', fx: { fool: 1 } },
-      { k: 'wary', n: 'Road-wise', what: 'Defense +1', fx: { def: 1 } }
+      { k: 'wary', n: 'Road-wise', what: 'Defense +1', fx: { def: 1 } },
+      { k: 'coralyn', n: 'Friend of Coralyn', what: 'Welcome in Coralyn, and trades with the sea elves, who pay well for what the deep cannot make', fx: { coralyn: 1 } }
     ],
     steward: [
       { k: 'honest', n: 'Honest', what: 'Never skims, however restless the household', fx: { honest: 1 } },
