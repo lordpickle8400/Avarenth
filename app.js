@@ -9673,6 +9673,7 @@
     var d = h.data || {};
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
     if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
+    if (ruinOf(h)) return 0;
     return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) + Math.round(adminOf(h)) + (placeLevel(h) - 1) * ({ manor: 10, castle: 30, town: 80 }[h.kind] || 0) + (govOf(h) ? govOf(h).skill * 15 : 0) : 0);
   }
   function titleOf(h) { var d = h.data || {}; if (d.title) return d.title; return h.kind === 'castle' ? 'Knight of ' + h.name : h.kind === 'town' ? 'Baron of ' + (d.at || h.name) : h.kind === 'manor' ? 'Lord of ' + h.name : ''; }
@@ -9737,7 +9738,7 @@
     if (h.kind === 'caravan') return Math.round((wagonsOf(h).length * WAGON.driver + num(d.guards, 0) * WAGON.guard) * wm);
     if (h.kind === 'siege') return Math.round(num(d.crew, (SIEGE[vesselName(h)] || {}).crew || 10) * SIEGE_WAGE * (1 + shipStats(h).wages));
     if (h.kind === 'ship' || h.kind === 'airship') { var ss = shipStats(h); return Math.round(Number(d.wages || 0) * (1 + ss.marines + ss.wages)) + (h.kind === 'airship' && d.dwarves ? 30 : 0); }
-    return Number(d.wages || 0);
+    return ruinOf(h) ? 0 : Number(d.wages || 0);
   }
   function unitsOf(h) { var d = h.data || {}, u = ['crew']; if (HOLD_LAND[h.kind] && num(d.soldiers, 0) > 0) u.push('garrison'); if (d.boss && d.boss.name) u.push('boss'); return u; }
   function unitName(h, unit) { return unit === 'boss' ? bossTitle(h) + ' ' + (((h.data || {}).boss || {}).name || '') : unit === 'garrison' ? 'Garrison' : h.kind === 'vassal' ? 'The lord himself' : HOLD_LAND[h.kind] ? 'Household' : 'Crew'; }
@@ -9935,7 +9936,18 @@
     var key = h.campaign_id + '|' + (R.econ ? R.econ.wday + '|' + R.econ.day : '') + '|' + holdings.length; ui.partyInc = ui.partyInc || {};
     var c = ui.partyInc[h.campaign_id]; if (!c || c.key !== key) c = ui.partyInc[h.campaign_id] = { key: key, out: econCompute(h.campaign_id, R) };
     var row = null, pp = c.out.party || {}; Object.keys(pp).forEach(function (k) { if (pp[k].hid === h.id) row = pp[k]; });
-    return row ? row.L * PAY_EVERY / 30 : null;
+    return row ? (row.L + (row.people < 120 && d.settled ? 0.03 * num(d.pop, POP_DEF[h.kind]) : 0)) * PAY_EVERY / 30 : null;
+  }
+  // A ruin: nobody lives there and nobody works the land, so it earns nothing and costs nothing. It starts to cost the day people move in.
+  function placeRowPeople(h) {
+    var R = realm[h.campaign_id]; if (!R || !R.factions) return 0; var o = econCompute(h.campaign_id, R), row = null; Object.keys(o.party || {}).forEach(function (k) { if (o.party[k].hid === h.id) row = o.party[k]; }); return row ? row.people : 0;
+  }
+  function ruinOf(h) {
+    var d = h.data || {}, R = realm[h.campaign_id]; if (!hasPeople(h) || d.settled || !d.at || !R || !R.factions || !loaded.wiki) return false;
+    var key = h.campaign_id + '|' + (R.econ ? R.econ.wday + '|' + R.econ.day : '') + '|' + holdings.length; ui.partyInc = ui.partyInc || {};
+    var c = ui.partyInc[h.campaign_id]; if (!c || c.key !== key) c = ui.partyInc[h.campaign_id] = { key: key, out: econCompute(h.campaign_id, R) };
+    var row = null, pp = c.out.party || {}; Object.keys(pp).forEach(function (k) { if (pp[k].hid === h.id) row = pp[k]; });
+    return !!row && row.people < 120;
   }
   function realmFed(h) { var d = h.data || {}; return hasPeople(h) && !!d.at && (d.realmInc === true || (d.realmInc == null && !Number(d.income))); }
   // What running a place costs on top of wages and upkeep: officials, watch, roads, charity. It grows with what the place earns, so a rich town is never free money.
@@ -9954,6 +9966,7 @@
     var ri = hasPeople(h) && (d.realmInc === true || (d.realmInc == null && !Number(d.income))) ? realmIncome(h) : null;
     var inc = ri != null ? ri : Number(d.income || 0) * wealthMul(d.wealth || 'Modest');
     if (!hasPeople(h)) return inc;
+    if (ruinOf(h)) return 0;
     inc += buildSum(h, 'inc');
     inc *= (foodOf(h) <= 0 ? 0.7 : 1) * (1 + (polOf(h).grain === 'Sell surplus' && foodOf(h) <= 2 ? 0 : (POL.grain[polOf(h).grain].inc || 0))) * (1 + 0.15 * (placeLevel(h) - 1) + (govOf(h) ? 0.05 * govOf(h).skill : 0));
     return inc * (TAX[d.tax || 'Normal'] || TAX.Normal).mul * folkOf(d.unrest).mul;
@@ -10879,6 +10892,9 @@
       '<input class="input mini" type="number" min="1" max="' + cap + '" step="1" inputmode="numeric" id="hlevy-' + esc(h.id) + '" placeholder="up to ' + cap + '" aria-label="How many to levy"><button type="button" class="btn small" data-act="hold-levy" data-id="' + esc(h.id) + '">Raise a levy</button>') + '</div>';
     return html;
   }
+  function settleHold(h, on) {
+    saveHolding(h, { settled: !!on }).then(function () { toast(on ? 'People are moving into ' + h.name + '. The bills start.' : h.name + ' stands empty again'); render(); }).catch(function (err) { fail(err); });
+  }
   function landHtml(h) {
     if (h.kind === 'vassal') return fealtyHtml(h);
     if (!hasPeople(h)) return '';
@@ -10901,6 +10917,10 @@
         '<div class="actions tight" style="flex-wrap:wrap;align-items:center;margin-top:6px"><select class="input rar-sel" id="hpg-' + esc(h.id) + '" aria-label="Garrison stance">' + Object.keys(POL.garrison).map(function (k) { return '<option' + (k === polOf(h).garrison ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select><select class="input rar-sel" id="hpr-' + esc(h.id) + '" aria-label="Grain policy">' + Object.keys(POL.grain).map(function (k) { return '<option' + (k === polOf(h).grain ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="hold-pol" data-id="' + esc(h.id) + '">Set policy</button></div>' +
         '<p class="note" style="margin:4px 0 0">' + esc(POL.garrison[polOf(h).garrison].what + ' ' + POL.grain[polOf(h).grain].what) + '</p>' +
         '<p class="note" style="margin:4px 0 0">Orders go by letter, so you don’t have to be there. Building is paid from the coffer up front. Low tax eases the folk, high tax angers them.</p>';
+    }
+    if (canTouch(h)) {
+      if (ruinOf(h)) html += '<p class="note" style="margin:6px 0 0">Nobody lives here. A ruin earns nothing and costs nothing. Once people move in, the household, upkeep and officials are paid, and the land earns only what they can work.</p><div class="actions tight"><button type="button" class="btn small" data-act="hold-settle" data-id="' + esc(h.id) + '">Let people move in</button></div>';
+      else if (h.data && h.data.settled && realmFed(h) && !ruinOf(h) && (placeRowPeople(h) || 999) < 120) html += '<div class="actions tight"><button type="button" class="btn small quiet" data-act="hold-empty" data-id="' + esc(h.id) + '">Send them away</button></div>';
     }
     return html + fealtyHtml(h);
   }
@@ -12719,6 +12739,7 @@
       case 'hold-del': var hdel = holdingById(el.getAttribute('data-id')); if (hdel) holdDelete(hdel); break;
       case 'hold-loy': var hloy = holdingById(el.getAttribute('data-id')); if (hloy) holdLoyalty(hloy, el.getAttribute('data-unit'), num(el.getAttribute('data-d'), 0)); break;
       case 'hold-pol': var hpl = holdingById(el.getAttribute('data-id')); if (hpl) saveHolding(hpl, { pol: { garrison: (document.getElementById('hpg-' + hpl.id) || {}).value, grain: (document.getElementById('hpr-' + hpl.id) || {}).value } }).then(function () { toast(hpl.name + ': policy set'); render(); }).catch(function (err) { fail(err); }); break;
+      case 'hold-settle': case 'hold-empty': var hst = holdingById(el.getAttribute('data-id')); if (hst) settleHold(hst, act === 'hold-settle'); break;
       case 'hold-upgrade': var hup = holdingById(el.getAttribute('data-id')); if (hup) holdOrder(hup, 'upgrade', 'place'); break;
       case 'hold-rush': case 'hold-cancel': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act.slice(5), el.getAttribute('data-arg')); break;
       case 'hold-gov-off': var hgo = holdingById(el.getAttribute('data-id')); if (hgo) holdOrder(hgo, 'gov', 'none'); break;
