@@ -11641,12 +11641,12 @@
      start = months of income in the coffers at the start; court, mil and inv are shares of what is free each month; the rest is saved.
      Military spending sets how strong the house stays. Investment goes into the house's own district and slowly lifts what it earns. */
   var ECON_MIND = {
-    dorn: { start: 6, cap: 9, court: 0.50, mil: 0.14, inv: 0.18, dist: 'crownlands', line: 'Keeps a great court and a standing army, and pays for roads, walls and markets across the Crownlands.', buys: ['mends the king’s roads', 'raises a new market hall', 'repairs the walls', 'builds a bridge'] },
-    caspian: { start: 10, cap: 14, court: 0.38, mil: 0.10, inv: 0.34, dist: 'golden coast', line: 'Merchant lords who put their money back into ports, warehouses and ships, and keep a deep purse.', buys: ['widens the quays', 'builds a new warehouse row', 'dredges the harbour', 'lays a new slipway'] },
-    ignis: { start: 5, cap: 7, court: 0.40, mil: 0.16, inv: 0.16, dist: 'emberwood', line: 'Spends on hired hands, favours and intrigue as much as on timber and roads, and keeps its books close.', buys: ['cuts a new timber road', 'builds a sawmill', 'opens a new charcoal ground', 'raises a toll house'] },
-    anvilborn: { start: 11, cap: 16, court: 0.22, mil: 0.16, inv: 0.24, dist: 'greywall holds', line: 'Hoards gold like the dwarves it is, and spends on mines, forges and deep halls.', buys: ['sinks a new shaft', 'builds a bigger forge', 'cuts a new hall', 'paves the mountain road'] },
-    marloo: { start: 3, cap: 5, court: 0.52, mil: 0.15, inv: 0.12, dist: 'wildreach', line: 'Cautious and modest: a comfortable household, a small garrison and a little put by for the wild country.', buys: ['clears new fields', 'mends the river road', 'builds a granary', 'raises a watchtower'] },
-    vornak: { start: 1.3, cap: 2.3, court: 0.22, mil: 0.62, inv: 0.04, dist: 'strait march', line: 'Poor and proud: nearly everything goes on soldiers and cutters, and little is left to build with.', buys: ['patches the fog road', 'mends a granary roof'] }
+    dorn: { repay: 0.25, lend: 0.2, borrow: 0.8, start: 6, cap: 9, court: 0.50, mil: 0.14, inv: 0.18, dist: 'crownlands', line: 'Keeps a great court and a standing army, and pays for roads, walls and markets across the Crownlands.', buys: ['mends the king’s roads', 'raises a new market hall', 'repairs the walls', 'builds a bridge'] },
+    caspian: { lend: 1, borrow: 0, start: 10, cap: 14, court: 0.38, mil: 0.10, inv: 0.34, dist: 'golden coast', line: 'Merchant lords who put their money back into ports, warehouses and ships, and keep a deep purse.', buys: ['widens the quays', 'builds a new warehouse row', 'dredges the harbour', 'lays a new slipway'] },
+    ignis: { repay: 0.6, lend: 0.3, borrow: 0.5, start: 5, cap: 7, court: 0.40, mil: 0.16, inv: 0.16, dist: 'emberwood', line: 'Spends on hired hands, favours and intrigue as much as on timber and roads, and keeps its books close.', buys: ['cuts a new timber road', 'builds a sawmill', 'opens a new charcoal ground', 'raises a toll house'] },
+    anvilborn: { lend: 0.5, borrow: 0, start: 11, cap: 16, court: 0.22, mil: 0.16, inv: 0.24, dist: 'greywall holds', line: 'Hoards gold like the dwarves it is, and spends on mines, forges and deep halls.', buys: ['sinks a new shaft', 'builds a bigger forge', 'cuts a new hall', 'paves the mountain road'] },
+    marloo: { lend: 0, borrow: 0.5, start: 3, cap: 5, court: 0.52, mil: 0.15, inv: 0.12, dist: 'wildreach', line: 'Cautious and modest: a comfortable household, a small garrison and a little put by for the wild country.', buys: ['clears new fields', 'mends the river road', 'builds a granary', 'raises a watchtower'] },
+    vornak: { repay: 0.5, lend: 0, borrow: 1, start: 1.3, cap: 2.3, court: 0.22, mil: 0.62, inv: 0.04, dist: 'strait march', line: 'Poor and proud: nearly everything goes on soldiers and cutters, and little is left to build with.', buys: ['patches the fog road', 'mends a granary roof'] }
   };
   function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
@@ -11760,7 +11760,56 @@
     Object.keys(c.fac).forEach(function (id) { if (E.gold[id] == null) { var h = c.fac[id]; E.gold[id] = Math.round((ECON_MIND[id] ? ECON_MIND[id].start : 5.2) * Math.max(0, h.income)); init = true; } });
     Object.keys(c.ent).forEach(function (id) { if (E.gold[id] == null) { var e = c.ent[id]; E.gold[id] = Math.round(e.start * Math.max(0, e.income)); init = true; } });
     Object.keys(c.purse).forEach(function (id) { if (E.purse[id] == null) { E.purse[id] = Math.round(c.purse[id].inc * 6); init = true; } });
+    if (!E.loans) {   // Who owes whom at the start: Caspian's counting-house holds the crown's paper, the way the great banks do.
+      E.loans = []; [['caspian', 'dorn', 45000], ['caspian', 'ignis', 14000], ['anvilborn', 'marloo', 7000], ['dorn', 'vornak', 6000]].forEach(function (x) { if (E.gold[x[0]] != null && E.gold[x[1]] != null) E.loans.push({ from: x[0], to: x[1], bal: x[2], rate: 0.008, day: 0 }); });
+      init = true;
+    }
     return init;
+  }
+  /* Loans between the great houses. A house that is nearly broke borrows from whichever house with the deepest purse is willing; the borrower pays
+     interest every month (or lets it pile onto the loan if it cannot), pays the loan down when it is flush, and a lender that runs short calls
+     some of it in. */
+  // Now and then a house spends big in one go, and that is when it borrows.
+  var ECON_SPLURGE = {
+    dorn: [1.5, ['a royal wedding', 'a great tourney', 'a campaign against raiders', 'a new fleet refit', 'a royal progress']],
+    caspian: [0.3, ['a new fleet of merchantmen', 'a great warehouse district']], ignis: [0.8, ['a hired company of sellswords', 'a feast to buy friends', 'a new timber fleet']],
+    anvilborn: [0.5, ['a great new hall', 'a deep new shaft']], marloo: [0.5, ['a wedding', 'a hunt and a feast']], vornak: [1, ['a campaign in the fog', 'new cutters for the strait']]
+  };
+  function econLoans(R, campId, day, c) {
+    var E = R.econ, L = E.loans = E.loans || [], nm = {}; R.factions.forEach(function (f) { nm[f.id] = f.id === 'dorn' ? 'The crown' : f.name; });
+    function inc(id) { var h = c.fac[id]; return h ? Math.max(1, h.income) : 1; }
+    function say(t, rumour, fid, major) { R.news = R.news || []; R.news.push({ day: day, fid: fid, text: t, rumour: rumour || '', at: '', ox: null, oy: null, petty: !major, major: !!major }); }
+    function owedBy(id) { return L.filter(function (x) { return x.to === id; }).reduce(function (a, x) { return a + x.bal; }, 0); }
+    Object.keys(ECON_SPLURGE).forEach(function (id) {
+      var SP = ECON_SPLURGE[id]; if (E.gold[id] == null || Math.random() >= 0.012 * SP[0]) return;
+      var cost = Math.round(inc(id) * (1.5 + 3 * Math.random()) / 100) * 100; E.gold[id] -= cost;
+      say(nm[id] + ' pays for ' + SP[1][Math.floor(Math.random() * SP[1].length)] + '.', 'They say ' + nm[id] + ' has spent a fortune.', id, id === 'dorn' && cost >= 40000);
+    });
+    L.forEach(function (l) {
+      if (E.gold[l.from] == null || E.gold[l.to] == null) return;
+      var i = Math.round(l.bal * l.rate);
+      if (E.gold[l.to] >= i) { E.gold[l.to] -= i; E.gold[l.from] += i; } else l.bal += i;   // it cannot pay: the interest goes onto the loan
+      var cap = (ECON_MIND[l.to] ? ECON_MIND[l.to].cap : 10) * inc(l.to);
+      if (E.gold[l.to] > 0.9 * cap && l.bal > 0) { var r = Math.min(l.bal, Math.round((0.03 * l.bal + 0.02 * inc(l.to)) * ((ECON_MIND[l.to] || {}).repay || 1))); E.gold[l.to] -= r; E.gold[l.from] += r; l.bal -= r; }   // flush: pays it down
+      if (E.gold[l.from] < 1.2 * inc(l.from) && l.bal > 0 && E.gold[l.to] > 2 * inc(l.to) && (day - (l.called || -999)) > 180) {   // short: asks for some back
+        var ask = Math.min(l.bal, Math.round(0.2 * l.bal)); if (E.gold[l.to] >= ask) { E.gold[l.to] -= ask; E.gold[l.from] += ask; l.bal -= ask; l.called = day; say(nm[l.from] + ' calls in ' + gp(ask) + ' of what ' + nm[l.to].replace(/^The crown$/, 'the crown') + ' owes.', 'They say ' + nm[l.from] + ' is asking for its money back.', l.from, ask >= 10000); }
+      }
+    });
+    Object.keys(ECON_MIND).forEach(function (id) {
+      var M = ECON_MIND[id]; if (!M.borrow || E.gold[id] == null) return;
+      var I = inc(id), owed = owedBy(id), room = (0.5 + M.borrow) * 6 * I - owed;
+      if (E.gold[id] >= (0.5 + 2 * M.borrow) * I || room < 0.5 * I) return;
+      var best = null; Object.keys(ECON_MIND).forEach(function (lid) {
+        var LM = ECON_MIND[lid]; if (lid === id || !LM.lend || E.gold[lid] == null) return;
+        var spare = E.gold[lid] - 4 * inc(lid); if (spare < I) return; var sc = LM.lend * spare; if (!best || sc > best.sc) best = { id: lid, sc: sc, spare: spare };
+      });
+      if (!best) return;
+      var amt = Math.round(Math.min(1.5 * I, room, 0.5 * best.spare) / 100) * 100; if (amt < 500) return;
+      var ex = L.filter(function (x) { return x.from === best.id && x.to === id; })[0]; if (ex) ex.bal += amt; else L.push({ from: best.id, to: id, bal: amt, rate: 0.008, day: day });
+      E.gold[id] += amt; E.gold[best.id] -= amt;
+      say(nm[best.id] + ' lends ' + nm[id].replace(/^The crown$/, 'the crown') + ' ' + gp(amt) + '.', 'They say ' + nm[id].replace(/^The crown$/, 'the crown') + ' has been borrowing from ' + nm[best.id] + '.', best.id, amt >= 15000);
+    });
+    E.loans = L.filter(function (x) { return x.bal > 50; });
   }
   // What the great houses do with their money: build up their own district and keep their men.
   function econMinds(R, campId, day, c) {
@@ -11927,6 +11976,7 @@
     });
     econMinds(R, campId, day, c);
     econWorld(R, campId, day, c);
+    econLoans(R, campId, day, c);
     Object.keys(c.ent).forEach(function (id) {
       var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
       if (g > cap) g -= 0.2 * (g - cap);
@@ -11964,7 +12014,9 @@
       h.specParts.forEach(function (s) { parts.push(s[0] + ': ' + gp(s[1])); });
       if (h.paidUp) parts.push('Passed up to the lord: -' + gp(h.paidUp)); if (h.scutage) parts.push('Paid to the crown: -' + gp(h.scutage));
       if (h.stipend) parts.push('Kept up by its lord: ' + gp(h.stipend));
-      var costs = []; if (h.stipendOut) costs.push('Keeping up castles the fiefs cannot pay for: ' + gp(h.stipendOut)); if (h.garrison) costs.push('Garrison pay: ' + gp(h.garrison)); if (h.relief) costs.push('Famine relief: ' + gp(h.relief)); if (id === 'dorn') costs.push('The Navy: ' + gp(ECON.navy)); if (ECON_MIND[id]) { costs.push('Household and court: ' + gp(h.court)); costs.push('Soldiers and ships: ' + gp(h.mil)); costs.push('Building up its own lands: ' + gp(h.inv)); } else costs.push('Household and court: ' + gp(ECON.house * Math.max(0, h.income - (h.stipend || 0))));
+      var lent = (E.loans || []).filter(function (x) { return x.from === id; }).reduce(function (a, x) { return a + x.bal * x.rate; }, 0), owes = (E.loans || []).filter(function (x) { return x.to === id; }).reduce(function (a, x) { return a + x.bal * x.rate; }, 0);
+      if (lent > 0) parts.push('Interest on what it has lent: ' + gp(lent));
+      var costs = []; if (owes > 0) costs.push('Interest on what it owes: ' + gp(owes)); if (h.stipendOut) costs.push('Keeping up castles the fiefs cannot pay for: ' + gp(h.stipendOut)); if (h.garrison) costs.push('Garrison pay: ' + gp(h.garrison)); if (h.relief) costs.push('Famine relief: ' + gp(h.relief)); if (id === 'dorn') costs.push('The Navy: ' + gp(ECON.navy)); if (ECON_MIND[id]) { costs.push('Household and court: ' + gp(h.court)); costs.push('Soldiers and ships: ' + gp(h.mil)); costs.push('Building up its own lands: ' + gp(h.inv)); } else costs.push('Household and court: ' + gp(ECON.house * Math.max(0, h.income - (h.stipend || 0))));
       return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(f.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + gp(gold) + ' · ' + arrow(h.net) + ' ' + gp(h.net) + '/month</span></summary>' +
         (ECON_MIND[id] ? '<p class="note" style="margin:6px 0 2px"><i>' + esc(ECON_MIND[id].line) + '</i></p><p class="note" style="margin:0 0 2px">The ' + esc(dTitle(ECON_MIND[id].dist)) + ' are built up ' + Math.round(100 * (((E.dev || {})[ECON_MIND[id].dist]) || 0)) + '% beyond what they started as.</p>' : '') +
         '<p class="note" style="margin:6px 0 2px"><b>Comes in:</b></p><p class="note" style="margin:0">' + parts.map(esc).join('<br>') + '</p>' +
@@ -12034,6 +12086,7 @@
     var cs = ents('common'), ms = ents('merchant'), ppl = 0; Object.keys(c.agg).forEach(function (d) { ppl += c.agg[d].people; });
     var sum = function (l, k) { return l.reduce(function (a, e) { return a + (k === 'gold' ? num(E.gold[e.id], 0) : e[k]); }, 0); };
     var cInc = sum(cs, 'income'), cGold = sum(cs, 'gold');
+    if ((E.loans || []).length) html += '<section class="block"><h2 class="sec-title">Debts<small>who owes whom</small></h2><p class="note">' + E.loans.slice().sort(function (x, y) { return y.bal - x.bal; }).map(function (l) { var nm = function (i) { var f = byId[i]; return i === 'dorn' ? 'The crown' : f ? f.name : i; }; return esc(nm(l.to)) + ' owes ' + esc(nm(l.from)) + ' ' + gp(l.bal) + ' (about ' + Math.round(l.rate * 1200) / 100 + '% a year).'; }).join('<br>') + '</p></section>';
     html += worldHtml(R, camp.id);
     html += '<section class="block"><h2 class="sec-title">Everyone, rolled up</h2><p class="note">About ' + Math.round(ppl).toLocaleString('en-US') + ' people. Common folk hold ' + gp(cGold) + ' between them, ' + (cInc > 0 ? (cGold / cInc).toFixed(1) : '0') + ' months of earnings, and are <b>' + econWord(cGold, cInc) + '</b>. Merchants hold ' + gp(sum(ms, 'gold')) + ' and are <b>' + econWord(sum(ms, 'gold'), sum(ms, 'income')) + '</b>.</p></section>';
     html += '<p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
