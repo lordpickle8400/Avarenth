@@ -11674,7 +11674,7 @@
       var men = 0;   // a castle's garrison; a castle-and-town (Kingswatch, Queenswatch) keeps its soldiers and its town lives as any other town does
       if (seat && seat.type === 'knight') { men = Math.min(num(p.pop, 0), 400); F(seat.id).garrison += men * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); if (num(p.size, 2) < 2) return; }
       var tm = 1; (p.tags || []).forEach(function (t) { tm += ECON_TAG[t] || 0; });
-      var people = Math.max(0, num(p.pop, 0) - men) + num(p.rural, 0), dv = ((R.econ || {}).dev || {})[dk] || 0, wE = R.econ || {}, wm = 1;
+      var people = (Math.max(0, num(p.pop, 0) - men) + num(p.rural, 0)) * (((R.econ || {}).pop || {})[a.id] || 1), dv = ((R.econ || {}).dev || {})[dk] || 0, wE = R.econ || {}, wm = 1;
       if (num(p.size, 2) >= 2) { var wT = (wE.town || {})[a.id]; if (wT) wm = 0.7 + 0.6 * wT.pr; } else if ((wE.vil || {})[a.id] != null) wm = wE.vil[a.id];   // a fed, safe town pays more; a burned village pays less
       var O = people * ECON.head * tm * (1 + dv) * wm;
       var adj = evFoodAdj(p), fd = (p.food == null ? 100 : num(p.food, 100)) + adj;
@@ -11802,6 +11802,12 @@
   function stockTons(campId, artId, cat) { var T = stockOf(campId, artId), g = WG_CAT[cat]; return T && g ? Math.max(0, (T.s[g] - 0.45) / stockUnit(artId)) : null; }   // what can be bought without emptying the town
   function stockMove(campId, artId, cat, tons) { var T = stockOf(campId, artId), g = WG_CAT[cat]; if (!T || !g) return; T.s[g] = Math.max(0.05, Math.min(2.5, T.s[g] + tons * stockUnit(artId))); }
   function stockPrice(campId, artId, cat) { var T = stockOf(campId, artId), g = WG_CAT[cat]; return T && g ? wgPrice(T.s[g]) : null; }
+  /* The year. Fields give most of their food in the autumn harvest and almost none in the lean months before it; rents and tithes fall due on
+     the quarter days, with the biggest at Michaelmas. The sea is shut for most of the winter, and the spring and autumn fairs move the most goods. */
+  var FARM_W = [0, 0.4, 0.4, 0.4, 0.5, 0.7, 1.2, 2.6, 2.2, 1.2, 0.3, 0.2, 0.2, 0.2];   // by calendar month, 1 to 13
+  var PAY_W = [0, 0.5, 0.5, 1.83, 0.5, 0.5, 1.83, 0.5, 0.5, 3, 0.5, 0.5, 0.5, 1.83];
+  function econMonth(campId, day) { var t = travel[campId], m = 0; try { m = t ? dayDate(t, day).m : 0; } catch (e) { m = 0; } return m >= 1 && m <= 13 ? m : 0; }
+  function farmW(m) { if (!m) return 1; var sum = 0, i; for (i = 1; i <= 13; i++) sum += FARM_W[i]; return 0.25 + 0.75 * FARM_W[m] * 13 / sum; }   // half the year's food is tied to the harvest, the rest keeps coming (orchards, dairy, fish, the store)
   function econWorld(R, campId, day, c) {
     var E = R.econ; E.town = E.town || {}; E.vil = E.vil || {}; E.sec = E.sec || {}; E.wNews = E.wNews || {};
     var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
@@ -11843,11 +11849,12 @@
     // Making and using: every town eats and wears out about the same, and makes what its trades make.
     var raw = {}, need = towns.length * 0.10, avgS = {}; WG.forEach(function (g) { raw[g] = 0; avgS[g] = towns.length ? towns.reduce(function (x, t) { return x + t.T.s[g]; }, 0) / towns.length : 1; });
     towns.forEach(function (t) { t.make = {}; WG.forEach(function (g) { t.make[g] = 0.03; }); (t.p.tags || []).forEach(function (tg) { var g = WG_MAKES[tg]; if (g && g !== 'food') t.make[g] = Math.min(0.5, t.make[g] + 0.09); }); WG.forEach(function (g) { raw[g] += t.make[g]; }); });
+    var mo = econMonth(campId, day), winter = mo >= 10, fair = mo === 5 || mo === 9;
     towns.forEach(function (t) {
       var T = t.T, fd = (t.p.food == null ? 100 : num(t.p.food, 100)) + 2.5 * evFoodAdj(t.p), hv = hearth[t.dk] == null ? 1 : hearth[t.dk];
       WG.forEach(function (g) {
-        var make = g === 'food' ? (0.095 * Math.max(0.2, fd) / 100 + 0.012 * hv) * Math.max(0.85, Math.min(1.15, 1 + 0.8 * (1 - avgS.food))) : t.make[g] * Math.max(0.5, Math.min(4, 1.2 * need / Math.max(0.01, raw[g]) * Math.max(0.6, Math.min(2.5, 1 + 2 * (1 - avgS[g])))));
-        T.s[g] += make - 0.10; if (T.s[g] > 1) T.s[g] -= 0.04 * (T.s[g] - 1);
+        var make = g === 'food' ? (0.095 * Math.max(0.2, fd) / 100 + 0.012 * hv) * farmW(mo) * Math.max(0.85, Math.min(1.15, 1 + 0.8 * (1 - avgS.food))) : t.make[g] * Math.max(0.5, Math.min(4, 1.2 * need / Math.max(0.01, raw[g]) * Math.max(0.6, Math.min(2.5, 1 + 2 * (1 - avgS[g])))));
+        T.s[g] += make - 0.10; if (T.s[g] > 1) T.s[g] -= (g === 'food' ? 0.015 : 0.04) * (T.s[g] - 1);
         T.s[g] = Math.max(0.05, Math.min(2.5, T.s[g]));
       });
     });
@@ -11858,12 +11865,22 @@
       for (var i = 0; i < Math.min(8, Math.floor(towns.length / 2)); i++) {
         var A = hi[i], B = lo[i], gap = A.T.s[g] - B.T.s[g]; if (A === B || gap < 0.25) break;
         var both = A.port && B.port, eff = A.dk === B.dk ? 0.95 : both ? 0.9 : 0.75;
-        if (!both && (cut[A.dk] || cut[B.dk])) eff *= 0.5; if (both && (pir[A.dk] || pir[B.dk])) eff *= 0.7;
-        var sA = secs[A.dk] == null ? 0.6 : secs[A.dk], sB = secs[B.dk] == null ? 0.6 : secs[B.dk], q = Math.min(0.12, 0.3 * gap), lost = 0.3 * (1 - (sA + sB) / 2);
+        if (!both && (cut[A.dk] || cut[B.dk])) eff *= 0.5; if (both && (pir[A.dk] || pir[B.dk])) eff *= 0.7; if (both && winter) eff *= 0.65;   // the sea is shut for most of the winter
+        var sA = secs[A.dk] == null ? 0.6 : secs[A.dk], sB = secs[B.dk] == null ? 0.6 : secs[B.dk], q = Math.min(fair ? 0.18 : 0.12, 0.3 * gap), lost = 0.3 * (1 - (sA + sB) / 2);
         A.T.s[g] -= q; B.T.s[g] += q * eff * (1 - lost);
         var lordB = ECON_LORD[B.dk]; if (lordB && E.gold[lordB] != null) E.gold[lordB] += Math.round(0.04 * q * 15000 * wgPrice(B.T.s[g]));
       }
     });
+    // People: a fed, safe place grows slowly; hunger and plague kill.
+    E.pop = E.pop || {};
+    var plag = {}; ev.forEach(function (e) { if (e.kind === 'plague') plag[String(e.district || '').toLowerCase()] = Math.max(plag[String(e.district || '').toLowerCase()] || 0, 0.003 * Math.pow(2, e.str)); });
+    towns.forEach(function (t) {
+      var pm = E.pop[t.a.id] == null ? 1 : E.pop[t.a.id], hungry = Math.max(0, 0.5 - t.T.s.food) / 0.5;
+      pm *= 1 + 0.0002 + 0.0004 * (t.T.pr - 0.5) - 0.004 * hungry - (plag[t.dk] || 0) * (t.p.size >= 3 ? 1.3 : 1);
+      E.pop[t.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 10000) / 10000;
+      if (hungry > 0.4 && day - (E.wNews['h' + t.a.id] || -999) > 300) { E.wNews['h' + t.a.id] = day; push('The poor are dying of hunger at ' + t.a.title + '.', 'They say folk are starving at ' + t.a.title + '.', t.a, ECON_LORD[t.dk]); }
+    });
+    Object.keys(vills).forEach(function (dk) { vills[dk].forEach(function (v) { var pm = E.pop[v.a.id] == null ? 1 : E.pop[v.a.id], hv = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]; pm *= 1 + 0.0002 + 0.0004 * (hv - 1) - (plag[dk] || 0); E.pop[v.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 10000) / 10000; }); });
     // Prosperity: fed, supplied, safe and built up, a town thrives; hungry and raided, it shrinks.
     towns.forEach(function (t) {
       var T = t.T, sec = secs[t.dk] == null ? 0.6 : secs[t.dk], dv = (E.dev || {})[t.dk] || 0, oth = 0;
@@ -11902,8 +11919,9 @@
     E.wseen = E.wseen || {};
     R.factions.forEach(function (f) { var x = c.fac[f.id] || c.ent[f.id]; if (!x || E.gold[f.id] == null || E.wseen[f.id] == null || f.wealth === E.wseen[f.id]) return; E.gold[f.id] += Math.round((f.wealth - E.wseen[f.id]) * 1.2 * Math.max(0, x.income)); });
     Object.keys(c.fac).forEach(function (id) {
-      var h = c.fac[id], g = E.gold[id] + h.net, cap = (ECON_MIND[id] ? ECON_MIND[id].cap : 10) * Math.max(0, h.income);
+      var h = c.fac[id], g = E.gold[id] + h.net + (PAY_W[econMonth(campId, day)] != null && econMonth(campId, day) ? PAY_W[econMonth(campId, day)] - 1 : 0) * Math.max(0, h.gross), cap = (ECON_MIND[id] ? ECON_MIND[id].cap : 10) * Math.max(0, h.income);
       if (g > cap) g -= 0.2 * (g - cap);   // surplus goes on building, feasts and a war chest
+      if (g < 0) g *= 1.012;   // the moneylenders charge
       E.gold[id] = Math.round(g);
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], h.income)] || f.wealth;
     });
