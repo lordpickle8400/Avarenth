@@ -262,7 +262,7 @@
   }
   function loadWiki() {
     var jobs = [
-      sb.from('articles').select('id, slug, title, template, summary, fields, sections, hidden, campaign_id, updated_at, table_state').order('updated_at', { ascending: false }),
+      sb.from('articles').select('id, slug, title, template, summary, heard, fields, sections, hidden, campaign_id, updated_at, table_state').order('updated_at', { ascending: false }),
       sb.from('templates').select('id, name, blurb, sidebar, sections, dm').order('name'),
       sb.from('settings').select('look').eq('id', 1).maybeSingle(),
       sb.from('campaigns').select('id, slug, name, summary, status, start_level, created_at, icon, item_keeper').order('created_at'),
@@ -1345,7 +1345,8 @@
       '<div><p class="eyebrow">' + (isNew ? 'New ' : 'Editing ') + esc(tpl.name) + '</p><h1 class="page-title">' + (isNew ? 'New article' : esc(a.title)) + '</h1></div>' +
       '<div class="field"><label for="f-title">Title</label><input type="text" id="f-title" required maxlength="120" value="' + esc(a.title) + '" placeholder="e.g. Marloo"></div>' +
       '<div class="field"><label for="f-campaign">Belongs to</label><select id="f-campaign">' + campaignOptions(a.campaign_id, true) + '</select><span class="hint">World lore is shared by every campaign. Campaign articles are only seen by that campaign’s players.</span></div>' +
-      '<div class="field"><label for="f-summary">Summary</label><textarea id="f-summary" style="min-height:80px" placeholder="One or two sentences shown under the title">' + esc(a.summary) + '</textarea></div>';
+      '<div class="field"><label for="f-summary">Summary</label><textarea id="f-summary" style="min-height:80px" placeholder="One or two sentences shown under the title">' + esc(a.summary) + '</textarea></div>' +
+      '<div class="field"><label for="f-heard">Heard of (what the party knows before they go)</label><textarea id="f-heard" style="min-height:70px" placeholder="General knowledge only: what anyone in the Isles would say. Players see this and nothing else until you mark the page Visited or Met.">' + esc(a.heard) + '</textarea></div>';
     if (fieldNames.length) {
       html += '<div class="group-box"><h2>Sidebar</h2>';
       fieldNames.forEach(function (n, i) { html += '<div class="field"><label for="fd-' + i + '">' + esc(n) + '</label><input type="text" id="fd-' + i + '" data-field="' + esc(n) + '" value="' + esc((a.fields || {})[n] || '') + '"></div>'; });
@@ -1367,7 +1368,7 @@
     var slug = form.getAttribute('data-slug');
     var existing = slug ? articleBySlug(slug) : null;
     var get = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
-    var row = { title: get('f-title'), template: form.getAttribute('data-template'), summary: get('f-summary'), fields: {}, sections: [], hidden: !!document.getElementById('f-hidden').checked, campaign_id: document.getElementById('f-campaign').value || null };
+    var row = { title: get('f-title'), template: form.getAttribute('data-template'), summary: get('f-summary'), heard: get('f-heard'), fields: {}, sections: [], hidden: !!document.getElementById('f-hidden').checked, campaign_id: document.getElementById('f-campaign').value || null };
     if (!row.title) { toast('Give the article a title first.'); return document.getElementById('f-title').focus(); }
     $view.querySelectorAll('[data-field]').forEach(function (el) { if (el.value.trim()) row.fields[el.getAttribute('data-field')] = el.value.trim(); });
     $view.querySelectorAll('[data-section]').forEach(function (el) { if (el.value.trim()) row.sections.push({ h: el.getAttribute('data-section'), b: el.value.trim() }); });
