@@ -9459,6 +9459,8 @@
     if (p.coralyn) return g.base * (g.cat === 'luxury' || g.cat === 'sea' ? 0.8 : g.cat === 'food' ? 1.3 : 1.5) * (k || 1);   // sea elves make fine goods and want what the deep cannot
     if (g.cat === 'food') { var fd = (p.food == null ? 100 : num(p.food, 100)) + evFoodAdj(p); f = Math.max(0.75, Math.min(1.5, 1 + (100 - fd) / 100 * 0.8)); }
     else { var gf = goodsFactor(p, g.cat); f = gf.f * evGoodsMult(p, g.cat, gf.own); }
+    var sp = p.article_id ? stockPrice(articleById(p.article_id) ? articleById(p.article_id).campaign_id : '', p.article_id, g.cat) : null;
+    if (sp != null) f = Math.pow(f, 0.4) * sp;   // the town's own shelves decide it: what ships and caravans have taken or brought shows here
     return g.base * f * (k || 1);
   }
   function tradeFee(p, tons) { return Math.round(2 + 3 * num(p.size, 2) + tons * 0.15); }
@@ -9503,6 +9505,7 @@
       var mk = mkc[B.label] = mkc[B.label] != null ? mkc[B.label] : Math.max(0.3, Math.min(1.3, holdMarket({ kind: h.kind, campaign_id: h.campaign_id, data: { port: B.label } }).mult));
       goods.forEach(function (g) {
         var buy = tradePrice(A.p, g, kv) * 1.05, sell = tradePrice(B.p, g, kv) * 0.93 * mk, tons = Math.round(Math.min(tonsFree * (h.kind === 'airship' ? 1 : g.part || 1), flt / buy) * 10) / 10;
+        var spare = A.p.article_id ? stockTons(h.campaign_id, A.p.article_id, g.cat) : null; if (spare != null) tons = Math.round(Math.min(tons, spare) * 10) / 10;
         if (tons <= 0) return;
         var profit = tons * (sell - buy) - tradeFee(B.p, tons); if (profit <= 0) return;
         found.push({ B: B, g: g, tons: tons, buy: buy, sell: sell, profit: profit, days: gd, score: profit / (gd + 2) });
@@ -9533,6 +9536,8 @@
         profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut; net += profit;
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
         if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + ' (d20 ' + d20 + ').' + hit); }
+        if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
+        if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var lordT = ECON_LORD[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
         if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
         continue;
@@ -9544,7 +9549,8 @@
         if (hub) { var hd = legDays(hh, A0, hub.B); if (hd != null) { d.voy = { from: d.loc, to: hub.B.label, good: 'Nothing', tons: 0, buy: 0, sell: 0, fee: 0, depart: clock + 1, arrive: clock + 1 + hd }; clock += 1; continue; } }
       }
       if (!plan) { rep.push('Nothing worth carrying out of ' + d.loc + ' this month.'); clock = to; break; }
-      d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days };
+      d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days, gc: plan.g.cat, fromId: (spots.filter(function (s) { return s.label === d.loc; })[0] || { art: {} }).art.id, toId: plan.B.art.id };
+      if (d.voy.fromId) stockMove(h.campaign_id, d.voy.fromId, plan.g.cat, -plan.tons);   // loaded at the dock: the town has that much less
       clock += 1;
     }
     if (d.voy && d.voy.tons) rep.push('At sea or on the road: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', due day ' + d.voy.arrive + '.');
@@ -11789,6 +11795,13 @@
   var WG_NAME = { food: 'grain', wood: 'timber', ore: 'ore and coal', metal: 'iron and tools', sea: 'ship’s stores', cloth: 'cloth' };
   var WG_MAKES = { farming: 'food', grain: 'food', fishing: 'food', timber: 'wood', charcoal: 'wood', mining: 'ore', coal: 'ore', stone: 'ore', forge: 'metal', shipyard: 'sea', salt: 'sea', wool: 'cloth', cloth: 'cloth' };
   function wgPrice(s) { return Math.max(0.55, Math.min(2.2, Math.pow(1 / Math.max(0.2, s), 0.8))); }
+  var WG_CAT = { food: 'food', wood: 'wood', ore: 'ore', metalware: 'metal', sea: 'sea', cloth: 'cloth' };
+  // Ships and wagons draw from and add to a town's stock: a ton is a fraction of what the town holds, more for a small town.
+  function stockOf(campId, artId) { var R = realm[campId]; return R && R.econ && R.econ.town ? R.econ.town[artId] || null : null; }
+  function stockUnit(artId) { var p = places.filter(function (x) { return x.article_id === artId; })[0]; return 1 / (100 * (1 + (p ? num(p.size, 2) : 2))); }
+  function stockTons(campId, artId, cat) { var T = stockOf(campId, artId), g = WG_CAT[cat]; return T && g ? Math.max(0, (T.s[g] - 0.45) / stockUnit(artId)) : null; }   // what can be bought without emptying the town
+  function stockMove(campId, artId, cat, tons) { var T = stockOf(campId, artId), g = WG_CAT[cat]; if (!T || !g) return; T.s[g] = Math.max(0.05, Math.min(2.5, T.s[g] + tons * stockUnit(artId))); }
+  function stockPrice(campId, artId, cat) { var T = stockOf(campId, artId), g = WG_CAT[cat]; return T && g ? wgPrice(T.s[g]) : null; }
   function econWorld(R, campId, day, c) {
     var E = R.econ; E.town = E.town || {}; E.vil = E.vil || {}; E.sec = E.sec || {}; E.wNews = E.wNews || {};
     var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
