@@ -9367,17 +9367,22 @@
   function folkTag(u) { var f = folkOf(u), cls = { Content: 'tier-good', Uneasy: 'tier-neutral', Angry: 'warn', Rioting: 'tier-bad', 'In revolt': 'tier-disaster' }[f.w]; return '<span class="tag ' + cls + '">' + esc(f.w) + '</span>'; }
   function hasPeople(h) { return h.kind === 'manor' || h.kind === 'castle' || h.kind === 'town'; }
   // Buildings standing today: the ones marked built, plus any project whose finish day has come.
+  var PLACE_LV = { manor: ['Manor', 'Great manor', 'Fortified hall'], castle: ['Keep', 'Stronghold', 'Citadel'], town: ['Town', 'Walled town', 'City'] };
+  var PLACE_UP = { manor: [[600, 60], [1500, 120]], castle: [[2500, 90], [6000, 150]], town: [[8000, 120], [20000, 200]] };
+  function roman(n) { return ['', 'I', 'II', 'III'][n] || String(n); }
+  function placeLevel(h) { return Math.max(1, Math.min(3, num((h.data || {}).level, 1))); }
+  function govOf(h) { var g = (h.data || {}).gov; return g && g.name ? { name: g.name, skill: Math.max(1, Math.min(5, num(g.skill, 1))) } : null; }
   function builtOf(h) {
     var d = h.data || {}, t = travel[h.campaign_id], day = t ? t.day : 0, out = {};
-    Object.keys(d.extras || {}).forEach(function (k) { if (d.extras[k]) out[k] = true; });
-    (d.projects || []).forEach(function (p) { if (num(p.done, 0) <= day) out[p.name] = true; });
+    Object.keys(d.extras || {}).forEach(function (k) { var v = d.extras[k]; if (v) out[k] = v === true ? 1 : Math.max(1, Math.min(3, num(v, 1))); });
+    (d.projects || []).forEach(function (p) { if (num(p.done, 0) <= day && p.name.charAt(0) !== '@') out[p.name] = Math.max(out[p.name] || 0, num(p.lvl, 1)); });
     return out;
   }
-  function buildSum(h, key) { var b = builtOf(h), n = 0; Object.keys(b).forEach(function (k) { n += Number((BUILD[k] || {})[key] || 0); }); return n; }
+  function buildSum(h, key) { var b = builtOf(h), n = 0; Object.keys(b).forEach(function (k) { n += Number((BUILD[k] || {})[key] || 0) * (num(b[k], 1) || 1); }); return n; }
   function defenseOf(h) {
     var d = h.data || {}, s = num(d.soldiers, 0), eng = 0;
     if (d.at) holdingsFor(h.campaign_id).forEach(function (x) { if (x.kind === 'siege' && holdMode(x).mode === 'moored' && holdMode(x).at === d.at && !shipStats(x).fitting.length) eng += shipStats(x).def; });
-    return buildSum(h, 'def') + (s >= 10 ? 1 : 0) + (s >= 40 ? 1 : 0) + eng + (bossFx(h).def || 0);
+    return buildSum(h, 'def') + (placeLevel(h) - 1) + (s >= 10 ? 1 : 0) + (s >= 40 ? 1 : 0) + eng + (bossFx(h).def || 0);
   }
   /* The living economy and a trading holding. A ship or caravan earns by its home port (or the port it trades from): a big market pays more than a
      landing, comfortable merchants spend more than broke ones, and what is going wrong in the district (pirates, a cut road, plague, a siege) eats
@@ -9659,7 +9664,7 @@
     var d = h.data || {};
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
     if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
-    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') : 0);
+    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (placeLevel(h) - 1) * ({ manor: 10, castle: 30, town: 80 }[h.kind] || 0) + (govOf(h) ? govOf(h).skill * 15 : 0) : 0);
   }
   function titleOf(h) { var d = h.data || {}; if (d.title) return d.title; return h.kind === 'castle' ? 'Knight of ' + h.name : h.kind === 'town' ? 'Baron of ' + (d.at || h.name) : h.kind === 'manor' ? 'Lord of ' + h.name : ''; }
   // The table's d20 for a land holding's month. raid: averted at that defense. stores: a granary halves it.
@@ -9933,6 +9938,7 @@
     var inc = ri != null ? ri : Number(d.income || 0) * wealthMul(d.wealth || 'Modest');
     if (!hasPeople(h)) return inc;
     inc += buildSum(h, 'inc');
+    inc *= 1 + 0.15 * (placeLevel(h) - 1) + (govOf(h) ? 0.05 * govOf(h).skill : 0);
     return inc * (TAX[d.tax || 'Normal'] || TAX.Normal).mul * folkOf(d.unrest).mul;
   }
   function tradeRoll(h, d20) {
@@ -10860,24 +10866,27 @@
     if (h.kind === 'vassal') return fealtyHtml(h);
     if (!hasPeople(h)) return '';
     var d = h.data || {}, t = travel[h.campaign_id], day = t ? t.day : 0, built = Object.keys(builtOf(h));
-    var going = (d.projects || []).filter(function (p) { return num(p.done, 0) > day; });
-    var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b>' + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
+    var going = (d.projects || []).filter(function (p) { return num(p.done, 0) > day; }), gv = govOf(h), lv = placeLevel(h);
+    var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · ' + esc((PLACE_LV[h.kind] || [])[lv - 1] || '') + (gv ? ' · steward ' + esc(gv.name) + ' (' + gv.skill + '/5)' : '') + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
       '<div class="tbl"><div class="tbl-row"><div class="main"><b>The folk</b><span>' + esc(num(d.pop, POP_DEF[h.kind]).toLocaleString() + ' people · ' + (d.tax || 'Normal') + ' tax · defense ' + defenseOf(h) + (dmView() ? ' · unrest ' + num(d.unrest, 2) + '/10' : '')) + '</span></div>' + folkTag(d.unrest) + '</div></div>';
-    html += '<p class="note" style="margin:6px 0 0">' + (built.length ? 'Standing: ' + esc(built.join(', ')) + '.' : 'Nothing built yet.') +
-      (going.length ? ' Being built: ' + esc(going.map(function (p) { var l = num(p.done, 0) - day; return p.name + ' (' + l + (l === 1 ? ' day' : ' days') + ')'; }).join(', ')) + '.' : '') + '</p>';
+    html += '<p class="note" style="margin:6px 0 0">' + (built.length ? 'Standing: ' + esc(built.map(function (k) { var l = builtOf(h)[k]; return l > 1 ? k + ' ' + roman(l) : k; }).join(', ')) + '.' : 'Nothing built yet.') +
+      (going.length ? ' Being built: ' + esc(going.map(function (p) { var l = num(p.done, 0) - day; return (p.name === '@level' ? 'Raising to ' + (PLACE_LV[h.kind] || [])[num(p.lvl, 2) - 1] : p.name + (num(p.lvl, 1) > 1 ? ' ' + roman(num(p.lvl, 1)) : '')) + ' (' + l + (l === 1 ? ' day' : ' days') + ')'; }).join(', ')) + '.' : '') + '</p>' +
+      (canTouch(h) ? going.map(function (p) { return '<div class="actions tight" style="margin:2px 0">' + (p.rushed ? '' : '<button type="button" class="btn small" data-act="hold-rush" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Rush ' + esc(p.name === '@level' ? 'the works' : p.name) + '</button>') + '<button type="button" class="btn small quiet" data-act="hold-cancel" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Cancel</button></div>'; }).join('') : '');
     if (canTouch(h)) {
-      var can = BUILDINGS.filter(function (b) { return built.indexOf(b.n) < 0 && !going.some(function (p) { return p.name === b.n; }); });
+      var bl = builtOf(h), can = BUILDINGS.filter(function (b) { return (bl[b.n] || 0) < 3 && !going.some(function (p) { return p.name === b.n; }); });
       html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center;margin-top:6px">' +
         '<select class="input rar-sel" id="htax-' + esc(h.id) + '" aria-label="Tax rate">' + Object.keys(TAX).map(function (k) { return '<option' + (k === (d.tax || 'Normal') ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>' +
         '<button type="button" class="btn small" data-act="hold-tax" data-id="' + esc(h.id) + '">Set tax</button>' +
-        (can.length ? '<select class="input rar-sel" id="hbuild-' + esc(h.id) + '" aria-label="Build">' + can.map(function (b) { return '<option value="' + esc(b.n) + '">' + esc(b.n + ' · ' + b.cost.toLocaleString() + ' gp · ' + b.days + ' days') + '</option>'; }).join('') + '</select>' +
+        (can.length ? '<select class="input rar-sel" id="hbuild-' + esc(h.id) + '" aria-label="Build">' + can.map(function (b) { return '<option value="' + esc(b.n) + '">' + esc((bl[b.n] ? b.n + ' → ' + roman(bl[b.n] + 1) : b.n) + ' · ' + (b.cost * ((bl[b.n] || 0) + 1)).toLocaleString() + ' gp · ' + Math.ceil(b.days * (1 + 0.5 * (bl[b.n] || 0))) + ' days') + '</option>'; }).join('') + '</select>' +
           '<button type="button" class="btn small" data-act="hold-build" data-id="' + esc(h.id) + '">Build</button>' : '') + '</div>' +
+        (lv < 3 && !going.some(function (p) { return p.name === '@level'; }) ? '<div class="actions tight" style="margin-top:6px"><button type="button" class="btn small" data-act="hold-upgrade" data-id="' + esc(h.id) + '">Raise to ' + esc(PLACE_LV[h.kind][lv]) + ' · ' + PLACE_UP[h.kind][lv - 1][0].toLocaleString() + ' gp · ' + PLACE_UP[h.kind][lv - 1][1] + ' days</button></div>' : '') +
+        '<div class="actions tight" style="flex-wrap:wrap;align-items:center;margin-top:6px"><input class="input" id="hgovn-' + esc(h.id) + '" maxlength="60" placeholder="Steward’s name" value="' + esc(gv ? gv.name : '') + '" style="max-width:150px"><select class="input rar-sel" id="hgovs-' + esc(h.id) + '" aria-label="Steward skill">' + [1, 2, 3, 4, 5].map(function (k) { return '<option value="' + k + '"' + (gv && gv.skill === k ? ' selected' : '') + '>Skill ' + k + ' · ' + (k * 15) + ' gp a month</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="hold-gov" data-id="' + esc(h.id) + '">' + (gv ? 'Change' : 'Appoint') + '</button>' + (gv ? '<button type="button" class="btn small quiet" data-act="hold-gov-off" data-id="' + esc(h.id) + '">Dismiss</button>' : '') + '</div>' +
         '<p class="note" style="margin:4px 0 0">Orders go by letter, so you don’t have to be there. Building is paid from the coffer up front. Low tax eases the folk, high tax angers them.</p>';
     }
     return html + fealtyHtml(h);
   }
-  function holdOrder(h, what) {
-    var el = document.getElementById(({ tax: 'htax-', build: 'hbuild-', levy: 'hlevy-' })[what] + h.id), arg = el ? el.value : what;
+  function holdOrder(h, what, over) {
+    var el = document.getElementById(({ tax: 'htax-', build: 'hbuild-', levy: 'hlevy-' })[what] + h.id), arg = over != null ? over : el ? el.value : what;
     if (!arg) return toast(what === 'levy' ? 'How many?' : 'Pick one first.');
     if (what === 'call') {
       var cn = num((document.getElementById('hcall-' + h.id) || {}).value, 0);
@@ -10885,11 +10894,12 @@
       return saveHolding(h, { call: { n: cn, day: (travel[h.campaign_id] || {}).day || 0 } }).then(function () { toast((h.data.liege || 'The liege') + ' calls for ' + cn + ' soldiers'); render(); }).catch(function (err) { fail(err); });
     }
     var t = travel[h.campaign_id], day = t ? t.day : 0;
-    if (what === 'build' && BUILD[arg] && cofferOf(h) < BUILD[arg].cost) return toast('The coffer needs ' + gp(BUILD[arg].cost) + ' for that.');
+    if (what === 'build' && BUILD[arg] && cofferOf(h) < BUILD[arg].cost * (num(builtOf(h)[arg], 0) + 1)) return toast('The coffer needs ' + gp(BUILD[arg].cost * (num(builtOf(h)[arg], 0) + 1)) + ' for that.');
+    if (what === 'upgrade' && placeLevel(h) < 3 && cofferOf(h) < PLACE_UP[h.kind][placeLevel(h) - 1][0]) return toast('The coffer needs ' + gp(PLACE_UP[h.kind][placeLevel(h) - 1][0]) + ' for that.');
     sb.rpc('holding_order', { hid: h.id, what: what, arg: arg, day: day }).then(function (r) {
       if (r.error) throw r.error;
       return loadHoldings();
-    }).then(function () { toast(({ tax: h.name + ': tax set to ' + String(arg).toLowerCase(), build: 'Work on the ' + String(arg).toLowerCase() + ' at ' + h.name + ' has begun', levy: arg + ' folk levied at ' + h.name, disband: 'The levy at ' + h.name + ' goes home', answer: 'Soldiers sent to ' + (h.data.liege || 'the liege'), scutage: 'Shield money paid' })[what]); render(); })
+    }).then(function () { toast(({ upgrade: h.name + ' is being raised', rush: 'Extra hands on the works at ' + h.name, cancel: 'Work stopped at ' + h.name + '. Half the money came back', gov: h.name + ': ' + (arg === 'none' ? 'steward dismissed' : 'steward appointed'), tax: h.name + ': tax set to ' + String(arg).toLowerCase(), build: 'Work on the ' + String(arg).toLowerCase() + ' at ' + h.name + ' has begun', levy: arg + ' folk levied at ' + h.name, disband: 'The levy at ' + h.name + ' goes home', answer: 'Soldiers sent to ' + (h.data.liege || 'the liege'), scutage: 'Shield money paid' })[what]); render(); })
       .catch(function (err) { fail(err, String(err && err.message || '').indexOf('Not') === 0 ? err.message : 'Could not send that order.'); });
   }
   function holdFormHtml(camp, h) {
@@ -11110,7 +11120,7 @@
       if (hasPeople(h)) {
         // Finished buildings first, so they count this month.
         var still = [];
-        (d.projects || []).forEach(function (p) { if (num(p.done, 0) <= day) { d.extras = d.extras || {}; d.extras[p.name] = true; rep.push('The ' + p.name.toLowerCase() + ' is finished.'); } else still.push(p); });
+        (d.projects || []).forEach(function (p) { if (num(p.done, 0) <= day) { d.extras = d.extras || {}; if (p.name === '@level') { d.level = num(p.lvl, 2); rep.push(h.name + ' is now a ' + (PLACE_LV[h.kind] || [])[d.level - 1] + '.'); } else { d.extras[p.name] = num(p.lvl, 1); rep.push('The ' + p.name.toLowerCase() + (num(p.lvl, 1) > 1 ? ' is raised to level ' + roman(num(p.lvl, 1)) : ' is finished') + '.'); } } else still.push(p); });
         d.projects = still;
         var hr = f.querySelector('[data-hroll="' + h.id + '"]'), roll = hr ? num(hr.value, 0) : 0;
         if (roll >= 1 && roll <= 20) ev = HOLD_EVENTS[roll];
@@ -11238,7 +11248,7 @@
       if (hasPeople(h)) {
         var keep = num(d.soldiers, 0) * (builtOf({ campaign_id: h.campaign_id, data: d }).Barracks ? 2 : 1) * (bx.order ? 2 : 1);
         var garUnpaid = (d.units.garrison || {}).missed > 0 && unitOf({ data: d }, 'garrison').owed > 0;
-        var du = evUnrest + (bx.unrest || 0) + (TAX[d.tax || 'Normal'] || TAX.Normal).unrest - buildSum({ campaign_id: h.campaign_id, data: d }, 'calm') + (keep >= num(d.pop, POP_DEF[h.kind]) / 50 ? -1 : 0) + (short ? 1 : 0) + (garUnpaid ? 1 : 0);
+        var du = evUnrest + (bx.unrest || 0) + (TAX[d.tax || 'Normal'] || TAX.Normal).unrest - buildSum({ campaign_id: h.campaign_id, data: d }, 'calm') - (govOf({ data: d }) && govOf({ data: d }).skill >= 4 ? 1 : 0) + (keep >= num(d.pop, POP_DEF[h.kind]) / 50 ? -1 : 0) + (short ? 1 : 0) + (garUnpaid ? 1 : 0);
         var was = folkOf(unrest).w; unrest = Math.max(0, Math.min(10, unrest + du)); d.unrest = unrest;
         var now = folkOf(unrest).w;
         rep.push(now === 'In revolt' ? 'The folk have risen and hold the place against you.' : now !== was ? 'The folk are ' + now.toLowerCase() + ' now.' : 'The folk are ' + now.toLowerCase() + '.');
@@ -12669,6 +12679,10 @@
       case 'hold-cancel': ui.holdEdit = null; ui.holdDel = null; render(); break;
       case 'hold-del': var hdel = holdingById(el.getAttribute('data-id')); if (hdel) holdDelete(hdel); break;
       case 'hold-loy': var hloy = holdingById(el.getAttribute('data-id')); if (hloy) holdLoyalty(hloy, el.getAttribute('data-unit'), num(el.getAttribute('data-d'), 0)); break;
+      case 'hold-upgrade': var hup = holdingById(el.getAttribute('data-id')); if (hup) holdOrder(hup, 'upgrade', 'place'); break;
+      case 'hold-rush': case 'hold-cancel': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act.slice(5), el.getAttribute('data-arg')); break;
+      case 'hold-gov-off': var hgo = holdingById(el.getAttribute('data-id')); if (hgo) holdOrder(hgo, 'gov', 'none'); break;
+      case 'hold-gov': var hgv = holdingById(el.getAttribute('data-id')); if (hgv) { var gn = (document.getElementById('hgovn-' + hgv.id) || {}).value, gs = (document.getElementById('hgovs-' + hgv.id) || {}).value; if (!gn || !gn.trim()) toast('Name the steward first.'); else holdOrder(hgv, 'gov', gn.replace(/\|/g, ' ').trim() + '|' + gs); } break;
       case 'hold-tax': var htx = holdingById(el.getAttribute('data-id')); if (htx) holdOrder(htx, 'tax'); break;
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
       case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
