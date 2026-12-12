@@ -11857,7 +11857,9 @@
   var PAY_W = [0, 0.5, 0.5, 1.83, 0.5, 0.5, 1.83, 0.5, 0.5, 3, 0.5, 0.5, 0.5, 1.83];
   function econMonth(campId, day) { var t = travel[campId], m = 0; try { m = t ? dayDate(t, day).m : 0; } catch (e) { m = 0; } return m >= 1 && m <= 13 ? m : 0; }
   function farmW(m) { if (!m) return 1; var sum = 0, i; for (i = 1; i <= 13; i++) sum += FARM_W[i]; return 0.25 + 0.75 * FARM_W[m] * 13 / sum; }   // half the year's food is tied to the harvest, the rest keeps coming (orchards, dairy, fish, the store)
-  function econWorld(R, campId, day, c) {
+  /* The markets tick every day (dt is the fraction of a 30-day month that has passed); the great houses' money turns once a month. */
+  function econWorld(R, campId, day, dt) {
+    dt = dt || 1;
     var E = R.econ; E.town = E.town || {}; E.vil = E.vil || {}; E.sec = E.sec || {}; E.wNews = E.wNews || {};
     var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
     var ev = evActive(campId), towns = [], vills = {}, news = (R.news = R.news || []);
@@ -11877,7 +11879,7 @@
     Object.keys(vills).forEach(function (dk) {
       var sum = 0; vills[dk].forEach(function (v) {
         var cur = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id], tgt = Math.max(0.5, Math.min(1.25, 1 + evFoodAdj(v.p) / 100));
-        cur += 0.12 * (tgt - cur); E.vil[v.a.id] = Math.round(cur * 1000) / 1000; sum += cur;
+        cur += (1 - Math.pow(1 - 0.12, dt)) * (tgt - cur); E.vil[v.a.id] = Math.round(cur * 100000) / 100000; sum += cur;
       });
       hearth[dk] = sum / vills[dk].length;
     });
@@ -11886,11 +11888,11 @@
     Object.keys(ECON_LORD).forEach(function (dk) {
       var lord = facs[ECON_LORD[dk]], str = lord ? lord.strength : 3, press = 0;
       ev.forEach(function (e) { if (!inD(e, dk)) return; if (e.kind === 'pirates') press += 0.08 * (1 + e.str); else if (e.kind === 'siege') press += 0.1; else if (e.kind === 'cut_road') press += 0.05; });
-      secs[dk] = E.sec[dk] = Math.round(Math.max(0.1, Math.min(0.95, 0.2 + 0.13 * str - press)) * 1000) / 1000;
+      secs[dk] = E.sec[dk] = Math.round(Math.max(0.1, Math.min(0.95, 0.2 + 0.13 * str - press)) * 10000) / 10000;
     });
     // Raiders: the thinner the guard, the likelier a village burns.
     Object.keys(vills).forEach(function (dk) {
-      var sec = secs[dk] == null ? 0.6 : secs[dk]; if (Math.random() > 0.14 * (1 - sec)) return;
+      var sec = secs[dk] == null ? 0.6 : secs[dk]; if (Math.random() > 0.14 * (1 - sec) * dt) return;
       var v = vills[dk][Math.floor(Math.random() * vills[dk].length)], sea = hasTag(v.p, 'port') || hasTag(v.p, 'fishing');
       E.vil[v.a.id] = Math.max(0.2, (E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]) - 0.5);
       push((sea ? 'Pirates put in at ' : 'Raiders hit ') + v.a.title + ' and burn the stores.', (sea ? 'They say pirates landed at ' : 'They say raiders struck ') + v.a.title + '.', v.a, ECON_LORD[dk]);
@@ -11903,7 +11905,7 @@
       var T = t.T, fd = (t.p.food == null ? 100 : num(t.p.food, 100)) + 2.5 * evFoodAdj(t.p), hv = hearth[t.dk] == null ? 1 : hearth[t.dk];
       WG.forEach(function (g) {
         var make = g === 'food' ? (0.095 * Math.max(0.2, fd) / 100 + 0.012 * hv) * farmW(mo) * Math.max(0.85, Math.min(1.15, 1 + 0.8 * (1 - avgS.food))) : t.make[g] * Math.max(0.5, Math.min(4, 1.2 * need / Math.max(0.01, raw[g]) * Math.max(0.6, Math.min(2.5, 1 + 2 * (1 - avgS[g])))));
-        T.s[g] += make - 0.10; if (T.s[g] > 1) T.s[g] -= (g === 'food' ? 0.015 : 0.04) * (T.s[g] - 1);
+        T.s[g] += (make - 0.10) * dt; if (T.s[g] > 1) T.s[g] -= (g === 'food' ? 0.015 : 0.04) * (T.s[g] - 1) * dt;
         T.s[g] = Math.max(0.05, Math.min(2.5, T.s[g]));
       });
     });
@@ -11915,7 +11917,7 @@
         var A = hi[i], B = lo[i], gap = A.T.s[g] - B.T.s[g]; if (A === B || gap < 0.25) break;
         var both = A.port && B.port, eff = A.dk === B.dk ? 0.95 : both ? 0.9 : 0.75;
         if (!both && (cut[A.dk] || cut[B.dk])) eff *= 0.5; if (both && (pir[A.dk] || pir[B.dk])) eff *= 0.7; if (both && winter) eff *= 0.65;   // the sea is shut for most of the winter
-        var sA = secs[A.dk] == null ? 0.6 : secs[A.dk], sB = secs[B.dk] == null ? 0.6 : secs[B.dk], q = Math.min(fair ? 0.18 : 0.12, 0.3 * gap), lost = 0.3 * (1 - (sA + sB) / 2);
+        var sA = secs[A.dk] == null ? 0.6 : secs[A.dk], sB = secs[B.dk] == null ? 0.6 : secs[B.dk], q = Math.min(fair ? 0.18 : 0.12, 0.3 * gap) * dt, lost = 0.3 * (1 - (sA + sB) / 2);
         A.T.s[g] -= q; B.T.s[g] += q * eff * (1 - lost);
         var lordB = ECON_LORD[B.dk]; if (lordB && E.gold[lordB] != null) E.gold[lordB] += Math.round(0.04 * q * 15000 * wgPrice(B.T.s[g]));
       }
@@ -11925,18 +11927,18 @@
     var plag = {}; ev.forEach(function (e) { if (e.kind === 'plague') plag[String(e.district || '').toLowerCase()] = Math.max(plag[String(e.district || '').toLowerCase()] || 0, 0.003 * Math.pow(2, e.str)); });
     towns.forEach(function (t) {
       var pm = E.pop[t.a.id] == null ? 1 : E.pop[t.a.id], hungry = Math.max(0, 0.5 - t.T.s.food) / 0.5;
-      pm *= 1 + 0.0002 + 0.0004 * (t.T.pr - 0.5) - 0.004 * hungry - (plag[t.dk] || 0) * (t.p.size >= 3 ? 1.3 : 1);
-      E.pop[t.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 10000) / 10000;
+      pm *= 1 + (0.0002 + 0.0004 * (t.T.pr - 0.5) - 0.004 * hungry - (plag[t.dk] || 0) * (t.p.size >= 3 ? 1.3 : 1)) * dt;
+      E.pop[t.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 1000000) / 1000000;
       if (hungry > 0.4 && day - (E.wNews['h' + t.a.id] || -999) > 300) { E.wNews['h' + t.a.id] = day; push('The poor are dying of hunger at ' + t.a.title + '.', 'They say folk are starving at ' + t.a.title + '.', t.a, ECON_LORD[t.dk]); }
     });
-    Object.keys(vills).forEach(function (dk) { vills[dk].forEach(function (v) { var pm = E.pop[v.a.id] == null ? 1 : E.pop[v.a.id], hv = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]; pm *= 1 + 0.0002 + 0.0004 * (hv - 1) - (plag[dk] || 0); E.pop[v.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 10000) / 10000; }); });
+    Object.keys(vills).forEach(function (dk) { vills[dk].forEach(function (v) { var pm = E.pop[v.a.id] == null ? 1 : E.pop[v.a.id], hv = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]; pm *= 1 + (0.0002 + 0.0004 * (hv - 1) - (plag[dk] || 0)) * dt; E.pop[v.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 1000000) / 1000000; }); });
     // Prosperity: fed, supplied, safe and built up, a town thrives; hungry and raided, it shrinks.
     towns.forEach(function (t) {
       var T = t.T, sec = secs[t.dk] == null ? 0.6 : secs[t.dk], dv = (E.dev || {})[t.dk] || 0, oth = 0;
       WG.forEach(function (g) { if (g !== 'food') oth += Math.min(1, T.s[g]); }); oth /= 5;
       var tgt = 0.05 + 0.30 * Math.min(1, T.s.food) + 0.15 * sec + 0.05 * oth + 0.4 * dv;
-      T.pr = Math.round(Math.max(0.05, Math.min(0.98, T.pr + 0.06 * (tgt - T.pr))) * 1000) / 1000;
-      T.s.food = Math.round(T.s.food * 1000) / 1000; WG.forEach(function (g) { T.s[g] = Math.round(T.s[g] * 1000) / 1000; });
+      T.pr = Math.round(Math.max(0.05, Math.min(0.98, T.pr + (1 - Math.pow(1 - 0.06, dt)) * (tgt - T.pr))) * 100000) / 100000;
+      WG.forEach(function (g) { T.s[g] = Math.round(T.s[g] * 100000) / 100000; });
       if (T.s.food < 0.6 && day - (E.wNews[t.a.id] || -999) > 150) { E.wNews[t.a.id] = day; push('Grain runs short at ' + t.a.title + ' and bread is dear.', 'They say bread is dear at ' + t.a.title + ' and folk are going hungry.', t.a, ECON_LORD[t.dk]); }
     });
   }
@@ -11975,7 +11977,6 @@
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], h.income)] || f.wealth;
     });
     econMinds(R, campId, day, c);
-    econWorld(R, campId, day, c);
     econLoans(R, campId, day, c);
     Object.keys(c.ent).forEach(function (id) {
       var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
@@ -12152,16 +12153,25 @@
      whom stay with the DM. */
   function econAuto(campId) {
     var R0 = realm[campId], t = travel[campId]; if (!dmView() || !t || !loaded.realm || !loaded.wiki || !R0 || !R0.factions || R0.evOff) return;
-    var day = num(t.day, 1); if (R0.next != null && day < R0.next) return;
+    var day = num(t.day, 1), w0 = R0.econ && R0.econ.wday != null ? R0.econ.wday : null;
+    if (R0.econ && w0 != null && day <= w0 && R0.next != null && day < R0.next) return;   // nothing new has happened
     ui.econRun = ui.econRun || {}; if (ui.econRun[campId]) return; ui.econRun[campId] = 1;
-    var R = clone(R0), d = R.next == null ? day : R.next, turns = 0;
-    if (day - d > 25 * PAY_EVERY) d = day - 25 * PAY_EVERY;   // longer than two years: only the last two count
-    while (d <= day && turns < 26) {
-      if (!(R.econ && R.econ.day != null && d - R.econ.day < 14)) { econTurn(R, campId, d); turns++; }
+    var R = clone(R0), turns = 0;
+    if (!R.econ) { econTurn(R, campId, day); R.next = day + PAY_EVERY; R.econ.wday = day; turns++; }
+    var E = R.econ, w = E.wday == null ? day : E.wday;
+    if (day - w > 730) w = day - 730;   // longer than two years: only the last two count
+    while (w < day) { var step = Math.min(day - w, day - w > 60 ? 7 : 1); w += step; econWorld(R, campId, w, step / 30); turns++; }   // a day at a time, in bigger bites for a long jump
+    E.wday = day;
+    var d = R.next == null ? day : R.next; if (day - d > 25 * PAY_EVERY) d = day - 25 * PAY_EVERY;
+    var months = 0;
+    while (d <= day && months < 26) {
+      if (!(E.day != null && d - E.day < 14)) { econTurn(R, campId, d); months++; turns++; }
       d += PAY_EVERY;
     }
     if (d <= day) d = day + 1;
-    R.news = (R.news || []).slice(-200); R.next = d;
+    R.next = d;
+    if (!turns) { ui.econRun[campId] = 0; return; }
+    R.news = (R.news || []).slice(-200);
     var clear = function () { ui.econRun[campId] = 0; };
     saveRealm(campId, R).then(clear, clear);
   }
