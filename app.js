@@ -11634,7 +11634,7 @@
   function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
   var ECON_LORD = { 'golden coast': 'caspian', 'emberwood': 'ignis', 'greywall holds': 'anvilborn', 'crownlands': 'dorn', 'wildreach': 'marloo', 'strait march': 'vornak' };
-  var ECON_SPECIAL = { dorn: [['The crown mint (Silverton and Kingsdelve silver)', 8000]], caspian: [['Crisfey port fees', 5000]], vornak: [['The Straitwatch toll', 6000]], ignis: [['Dragonsneck port and the timber monopoly', 6000]], anvilborn: [['Dornish Steel', 9000]], marloo: [['The Marloo river port', 3000]] };
+  var ECON_SPECIAL = { dorn: [['The crown mint (Silverton and Kingsdelve silver)', 8000], ['Loreaon’s market tolls and the Crownmere pearls', 11000]], caspian: [['Crisfey port fees', 5000]], vornak: [['The Straitwatch toll', 6000]], ignis: [['Dragonsneck port and the timber monopoly', 6000]], anvilborn: [['Dornish Steel', 9000]], marloo: [['The Marloo river port', 3000]] };
   function econDistrict(aid) { var r = evRegion(aid); for (var k in ECON_LORD) if (r.indexOf(k) >= 0) return k; return ''; }
   function gp(n) { n = Math.round(n); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' gp'; }
   function econWord(gold, income) {   // how many months of its income it has put by
@@ -11654,9 +11654,10 @@
     places.forEach(function (p) {
       var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
       var dk = econDistrict(a.id), lord = facs[ECON_LORD[dk]], seat = seatOf[a.title];
-      if (seat && seat.type === 'knight') { F(seat.id).garrison += num(p.pop, 0) * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); return; }
+      var men = 0;   // a castle's garrison; a castle-and-town (Kingswatch, Queenswatch) keeps its soldiers and its town lives as any other town does
+      if (seat && seat.type === 'knight') { men = Math.min(num(p.pop, 0), 400); F(seat.id).garrison += men * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); if (num(p.size, 2) < 2) return; }
       var tm = 1; (p.tags || []).forEach(function (t) { tm += ECON_TAG[t] || 0; });
-      var people = num(p.pop, 0) + num(p.rural, 0), O = people * ECON.head * tm;
+      var people = Math.max(0, num(p.pop, 0) - men) + num(p.rural, 0), O = people * ECON.head * tm;
       var adj = evFoodAdj(p), fd = (p.food == null ? 100 : num(p.food, 100)) + adj;
       var G = Math.max(0, fd - 100) / 100 * people * ECON.grain, D = Math.max(0, -adj) / 100 * people * ECON.grain;
       var L = ECON.tithe * G + ECON.rent * O, holder = seat;
@@ -11691,7 +11692,7 @@
     // Barons and knights pass a fifth up to their lord.
     R.factions.forEach(function (f) { if (f.tier !== 'minor' || (f.type !== 'baron' && f.type !== 'knight')) return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; h.paidUp = ECON.vassal * h.gross; F(f.liege).tribute += h.paidUp; });
     // A castle that its own fief cannot pay for is kept up by its lord.
-    R.factions.forEach(function (f) { if (f.type !== 'knight') return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; var short = h.garrison - (h.gross + h.spec - h.paidUp); if (short > 0) { h.stipend = short; F(f.liege).stipendOut = (F(f.liege).stipendOut || 0) + short; } });
+    R.factions.forEach(function (f) { if (f.type !== 'knight') return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; var short = (h.garrison + h.relief) * 1.05 - (h.gross + h.spec - h.paidUp) * (1 - ECON.house); if (short > 0) { h.stipend = short; F(f.liege).stipendOut = (F(f.liege).stipendOut || 0) + short; } });
     // Lords pass a tenth to the crown.
     Object.keys(ECON_LORD).forEach(function (k) { var id = ECON_LORD[k]; if (id === 'dorn' || !out.fac[id]) return; var h = out.fac[id]; h.scutage = ECON.scutage * (h.gross + h.tribute + h.spec); F('dorn').got += h.scutage; });
     Object.keys(out.fac).forEach(function (id) {
