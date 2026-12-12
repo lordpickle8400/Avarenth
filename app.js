@@ -9408,6 +9408,201 @@
     if (h.kind === 'caravan') { var fd = (hp.p.food == null ? 100 : num(hp.p.food, 100)) + evFoodAdj(hp.p); return Math.max(0.6, Math.min(1.6, 1 + (100 - fd) / 100 * 1.5)); }
     return Math.max(0.85, Math.min(1.35, goodsFactor(hp.p, 'sea').f));
   }
+  /* Auto-trading. A ship or caravan set to trade works its own routes: it loads at the dock it is at, sails to wherever that cargo sells
+     best (buy low, sell high), sells, rolls its luck on arrival and goes again. Payday adds up the voyages that landed. It trades on a float,
+     a quarter of the hull's price, and the profit goes to the coffer. Not trading, it stays where it was left until it is called. */
+  var TRADE_GOODS = [
+    { cat: 'food', n: 'Grain and flour', base: 12 }, { cat: 'wood', n: 'Timber', base: 20 }, { cat: 'ore', n: 'Ore and coal', base: 30 },
+    { cat: 'metalware', n: 'Iron and tools', base: 45 }, { cat: 'sea', n: 'Ship’s stores', base: 35 }, { cat: 'cloth', n: 'Cloth and wool', base: 60 },
+    { cat: 'holy', n: 'Holy goods', base: 70 }, { cat: 'horses', n: 'Horses', base: 90 }, { cat: 'arms', n: 'Arms and armour', base: 110 },
+    { cat: 'luxury', n: 'Wine and luxuries', base: 200, part: 0.25 }
+  ];
+  // A ton in a wagon is only worth carrying overland if it is dear, so wagons deal in the fine end of every trade: a ton of theirs is worth this many tons of a ship's.
+  var CARAVAN_VALUE = 9;
+  var TRADE_FLOAT = { 'River barge': 550, 'Keelboat': 650, 'Cog': 560, 'Longship': 1800, 'Sailing ship': 870, 'Warship': 1190, 'Galley': 1630, 'Airship': 2400 };
+  var TRADE_FOCUS = {
+    general: { n: 'General trader', what: 'Anything that sells', goods: null },
+    bulk: { n: 'Bulk hauler', what: 'Grain, timber, ore and iron', goods: ['food', 'wood', 'ore', 'metalware'] },
+    fine: { n: 'Fine goods', what: 'Cloth, holy goods, wine and horses', goods: ['cloth', 'holy', 'luxury', 'horses'] },
+    arms: { n: 'Arms runner', what: 'Weapons, armour and iron', goods: ['arms', 'metalware'] },
+    stores: { n: 'Provisioner', what: 'Food and ship’s stores', goods: ['food', 'sea'] }
+  };
+  function tradeGoodCats(h) {
+    var d = h.data || {}, f = TRADE_FOCUS[d.focus || 'general'];
+    return Array.isArray(d.goods) && d.goods.length ? d.goods : (f && f.goods) || TRADE_GOODS.map(function (g) { return g.cat; });
+  }
+  function tradeGoodsOf(h) { var c = tradeGoodCats(h); return TRADE_GOODS.filter(function (g) { return c.indexOf(g.cat) >= 0; }); }
+  function tradeTons(h) {
+    var tons = 0;
+    if (h.kind === 'caravan') wagonsOf(h).forEach(function (w) { var s = wagonStat(h, w); if (s.hp > 0 && !s.building && s.cap) tons += s.cap.cargo; });
+    else { var c = capOf(h, shipStats(h)); tons = c ? c.cargo : 0; }
+    return Math.round(tons * 10) / 10;
+  }
+  function holdTons(h) { return Math.round(((h.data || {}).hold || []).reduce(function (s, x) { return s + Number(x.t || 0); }, 0) * 10) / 10; }
+  function tradeFloat(h) {
+    var d = h.data || {}; if (d.float != null && d.float !== '') return Math.max(0, Number(d.float));
+    if (h.kind === 'caravan') return 320 * trainOf(h).rolling;
+    return Math.round((TRADE_FLOAT[vesselName(h)] || fitBasis(h) * 0.15) * (1 + shipStats(h).profit));
+  }
+  function tradePrice(p, g, k) {
+    var f;
+    if (g.cat === 'food') { var fd = (p.food == null ? 100 : num(p.food, 100)) + evFoodAdj(p); f = Math.max(0.75, Math.min(1.5, 1 + (100 - fd) / 100 * 0.8)); }
+    else { var gf = goodsFactor(p, g.cat); f = gf.f * evGoodsMult(p, g.cat, gf.own); }
+    return g.base * f * (k || 1);
+  }
+  function tradeFee(p, tons) { return Math.round(2 + 3 * num(p.size, 2) + tons * 0.15); }
+  // Every town on the map this holding can call at: ports for a ship, any town for wagons.
+  function tradeSpots(h) {
+    var t = travel[h.campaign_id]; if (!t || !t.map_id || !places.length || !loaded.shops) return [];
+    var river = h.kind === 'ship' && /^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(h)), idx = {}, out = [];
+    articles.forEach(function (x) { if (x.campaign_id === h.campaign_id) idx[x.title] = x; });
+    townsOn(t.map_id).forEach(function (tw) {
+      var art = tw.label ? idx[tw.label] : null; if (!art) return;
+      var p = placeOf(art.id); if (p.unset) return;
+      if (h.kind === 'ship' && !(hasTag(p, 'port') || (river && hasTag(p, 'river')))) return;
+      out.push({ label: tw.label, art: art, p: p, x: tw.x, y: tw.y });
+    });
+    return out;
+  }
+  function legGuess(h, m, a, b) {
+    var sp = h.kind === 'caravan' ? 18 : Number((vesselOf(h) || {}).mi || 24), slow = h.kind === 'caravan' && trainOf(h).slow ? 0.75 : 1;
+    return Math.max(1, Math.ceil(mapMiles(m, a.x, a.y, b.x, b.y) * (h.kind === 'caravan' ? 1.2 : 1.25) / Math.max(1, sp * slow)));
+  }
+  // Days for the leg, or null if wagons have no road between them.
+  function legDays(h, A, B) {
+    var t = travel[h.campaign_id], m = t && t.map_id ? mapById(t.map_id) : null; if (!m) return null;
+    if (h.kind === 'caravan') {
+      var r = rulesOf(t), wm = r.modes.filter(function (k) { return /wagon|cart|caravan/i.test(k); })[0] || r.modes[0], t2 = Object.assign({}, t), grid = grids[m.id];
+      t2.mode = wm; t2.pace = r.paces.Normal != null ? 'Normal' : Object.keys(r.paces)[0];
+      if (grid && !findRoute(m, grid, t2, A.x, A.y, B.x, B.y)) return null;
+    }
+    return Math.max(1, holdTravelDays(h, A, B) || legGuess(h, m, A, B));
+  }
+  function tradePlan(h, spots, at, tonsFree, flt) {
+    var t = travel[h.campaign_id], m = t && t.map_id ? mapById(t.map_id) : null, goods = tradeGoodsOf(h), maxDays = h.kind === 'caravan' ? 12 : 14, found = [], mkc = {}, kv = h.kind === 'caravan' ? CARAVAN_VALUE : 1;
+    var A = spots.filter(function (s) { return s.label === at; })[0]; if (!A || !m || !goods.length || tonsFree <= 0 || flt <= 0) return null;
+    spots.forEach(function (B) {
+      if (B === A) return;
+      var gd = legGuess(h, m, A, B); if (gd > maxDays) return;
+      var mk = mkc[B.label] = mkc[B.label] != null ? mkc[B.label] : Math.max(0.3, Math.min(1.3, holdMarket({ kind: h.kind, campaign_id: h.campaign_id, data: { port: B.label } }).mult));
+      goods.forEach(function (g) {
+        var buy = tradePrice(A.p, g, kv) * 1.05, sell = tradePrice(B.p, g, kv) * 0.93 * mk, tons = Math.round(Math.min(tonsFree * (h.kind === 'airship' ? 1 : g.part || 1), flt / buy) * 10) / 10;
+        if (tons <= 0) return;
+        var profit = tons * (sell - buy) - tradeFee(B.p, tons); if (profit <= 0) return;
+        found.push({ B: B, g: g, tons: tons, buy: buy, sell: sell, profit: profit, days: gd, score: profit / (gd + 2) });
+      });
+    });
+    found.sort(function (a, b) { return b.score - a.score; });
+    for (var i = 0; i < found.length && i < 6; i++) { var c = found[i], days = legDays(h, A, c.B); if (days == null) continue; c.days = days; return c; }
+    return null;
+  }
+  // Runs the voyages between two days. Mutates d (position, cargo in the hold, the voyage log) and returns the month's net.
+  function autoTrade(h, d, from, to, rep) {
+    var hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, spots = tradeSpots(hh), boss = bossOf(h), bx = bossFx(hh), net = 0, clock = Math.max(from, num(d.tclock, from)), shown = 0, why = cantSail(hh);
+    if (why) { rep.push('Laid up, nothing traded: ' + why.toLowerCase()); d.tclock = to; return 0; }
+    if (h.kind === 'caravan' && trainOf(hh).rolling < WAGON.min) { rep.push('Too few wagons rolling to trade (' + WAGON.min + ' needed).'); d.tclock = to; return 0; }
+    d.vlog = d.vlog || []; d.loc = d.loc || d.port || d.at;
+    var tonsFree = Math.max(0, tradeTons(hh) - holdTons(hh)), flt = tradeFloat(hh);
+    for (var guard = 0; guard < 12 && clock < to; guard++) {
+      if (d.voy) {
+        var v = d.voy; if (num(v.arrive, 0) > to) break;
+        clock = num(v.arrive, clock);
+        var d20 = 1 + Math.floor(Math.random() * 20), tr = tradeRoll(hh, d20), margin = v.tons * (v.sell - v.buy) - v.fee, profit = margin > 0 ? margin * tr.mul : margin, hit = '';
+        if (tr.mul === 0) { profit -= v.tons * v.buy * 0.25; hit = hullHit(hh, d, bx.reckless ? 0.5 : 0.25); }
+        profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut; net += profit;
+        d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
+        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + ' (d20 ' + d20 + ').' + hit); }
+        d.loc = v.to; d.voy = null; clock += 1;
+        if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
+        continue;
+      }
+      var plan = tradePlan(hh, spots, d.loc, tonsFree, flt);
+      if (!plan) { rep.push('Nothing worth carrying out of ' + d.loc + ' this month.'); clock = to; break; }
+      d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days };
+      clock += 1;
+    }
+    if (d.voy) rep.push('At sea or on the road: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', due day ' + d.voy.arrive + '.');
+    d.tclock = to; return net;
+  }
+  // Rowboats and fishing boats are too small to trade between towns: they keep the old flat month.
+  function autoTrades(h) { return h.kind !== 'siege' && tradeTons(h) >= (h.kind === 'caravan' ? 3 : 5) && tradeSpots(h).length >= 2; }
+  function tradeStatus(h) {
+    var d = h.data || {};
+    if (d.voy) return 'Trading: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ', ' + d.voy.from + ' to ' + d.voy.to + ', due day ' + d.voy.arrive;
+    return 'Out trading' + (d.port ? ' from ' + d.port : '') + (d.loc && d.loc !== d.port ? ', docked at ' + d.loc : '');
+  }
+  function startTrading(d, day) { d.loc = d.port || d.at; d.voy = null; d.tclock = day; }
+  // Where a holding has to be for its owner to change it. DMs and holdings with the party can always be changed.
+  function holdHere(h) {
+    if (dmView()) return '';
+    var a = holdAway(h); return a ? a.replace(/ to get at the coffer\./, '.') + ' Or send the captain a letter.' : '';
+  }
+  function tradeHtml(camp, h) {
+    if (h.kind !== 'ship' && h.kind !== 'airship' && h.kind !== 'caravan') return '';
+    var d = h.data || {}, st = holdMode(h), touch = canTouch(h), dm = dmView(), away = holdHere(h), boss = bossOf(h), cap = tradeTons(h), used = holdTons(h), id = esc(h.id);
+    var html = '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Hold</b> · ' + esc(used + ' of ' + cap + ' tons stowed') + (used > cap ? ' (overloaded)' : '') + '</p>';
+    if (st.mode === 'trading' && d.voy) html += '<p class="note" style="margin:0 0 4px">' + esc('Carrying ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', bought at ' + gp(Math.round(d.voy.buy)) + ' a ton.') + '</p>';
+    var items = d.hold || [];
+    if (items.length) html += '<div class="tbl">' + items.map(function (x, i) {
+      return '<div class="tbl-row"><div class="main"><b>' + esc(x.n) + '</b><span>' + esc(num(x.q, 1) + (Number(x.t) ? ' · ' + x.t + ' tons' : '')) + '</span></div>' + (touch ? '<button type="button" class="btn small quiet" data-act="hold-unstow" data-id="' + id + '" data-i="' + i + '"' + (away ? ' disabled' : '') + ' aria-label="Take out ' + esc(x.n) + '">Take out</button>' : '') + '</div>';
+    }).join('') + '</div>';
+    if (touch) html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><input class="input" style="flex:2 1 120px;min-width:0" type="text" maxlength="60" id="hs-n-' + id + '" placeholder="What" aria-label="What to stow"><input class="input mini" type="number" min="1" step="1" inputmode="numeric" id="hs-q-' + id + '" placeholder="how many" aria-label="How many"><input class="input mini" type="number" min="0" step="0.1" inputmode="decimal" id="hs-t-' + id + '" placeholder="tons" aria-label="Tons"><button type="button" class="btn small" data-act="hold-stow" data-id="' + id + '"' + (away ? ' disabled' : '') + '>Stow</button></div>';
+    if (touch && away) html += '<p class="note" style="margin:2px 0 0">' + esc(away) + '</p>';
+    html += '</div>';
+    if (st.mode === 'trading' || st.mode === 'moored' || st.mode === 'party') {
+      var cats = tradeGoodCats(h), focus = d.focus || 'general';
+      html += '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Trading orders</b> · ' + esc(st.mode === 'trading' ? 'it picks its own routes and goods' : 'used when it is sent trading') + '</p>';
+      if (touch) {
+        html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 150px;min-width:0" id="ho-f-' + id + '" aria-label="Ship type">' + Object.keys(TRADE_FOCUS).map(function (k) { return '<option value="' + k + '"' + (focus === k ? ' selected' : '') + '>' + esc(TRADE_FOCUS[k].n + ': ' + TRADE_FOCUS[k].what) + '</option>'; }).join('') + '<option value="custom"' + (focus === 'custom' ? ' selected' : '') + '>Custom: pick below</option></select>' +
+          '<input class="input mini" type="number" min="0" step="10" inputmode="numeric" id="ho-fl-' + id + '" placeholder="float ' + tradeFloat(h) + '" value="' + esc(d.float != null ? d.float : '') + '" aria-label="Trading float in gp"></div>' +
+          '<div class="actions tight" style="flex-wrap:wrap">' + TRADE_GOODS.map(function (g) { return '<label class="note" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-ogood="' + id + '" value="' + g.cat + '"' + (cats.indexOf(g.cat) >= 0 ? ' checked' : '') + '> ' + esc(g.n) + '</label>'; }).join('') + '</div>' +
+          '<div class="actions tight" style="flex-wrap:wrap"><button type="button" class="btn small" data-act="hold-orders" data-id="' + id + '"' + (away ? ' disabled' : '') + '>Set orders</button>' + (boss ? '<button type="button" class="btn small quiet" data-act="hold-orders-letter" data-id="' + id + '">Send as a letter</button>' : '') + '</div>';
+      } else html += '<p class="note" style="margin:0">' + esc((TRADE_FOCUS[focus] || { n: 'Custom goods' }).n) + '</p>';
+      html += '</div>';
+    }
+    var log = (d.vlog || []).slice().reverse();
+    if (log.length) html += '<details style="margin:4px 0 8px"><summary class="note">Voyage log (' + log.length + ')</summary>' + log.map(function (x) { return '<p class="note" style="margin:4px 0 0">' + esc(campDate(h.campaign_id, x.day) + ': ' + x.tons + ' t of ' + x.good.toLowerCase() + ', ' + x.from + ' to ' + x.to + ', ' + x.roll.toLowerCase() + ', ' + (x.profit >= 0 ? '+' : '−') + gp(Math.abs(x.profit))) + '</p>'; }).join('') + '</details>';
+    if (touch && st.mode === 'moored' && h.kind !== 'siege') {
+      var pl = holdPlaces(camp.id);
+      if (pl.length) html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 140px;min-width:0" id="hm-' + id + '" aria-label="Call it to">' + pl.map(function (p) { return '<option' + (p === st.at ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="hold-magic" data-id="' + id + '">Call by magic (1 day)</button></div><p class="note" style="margin:2px 0 6px">Sitting at ' + esc(st.at || 'its berth') + ' until called. A letter brings it the slow way.</p>';
+    }
+    return html;
+  }
+  function holdStow(h) {
+    var away = holdHere(h); if (away) return toast(away);
+    var g = function (k) { var el = document.getElementById('hs-' + k + '-' + h.id); return el ? el.value : ''; };
+    var n = g('n').trim().slice(0, 60); if (!n) return toast('Say what you’re stowing.');
+    var q = Math.max(1, num(g('q'), 1)), tn = Math.max(0, Math.round((parseFloat(g('t')) || 0) * 10) / 10);
+    if (!dmView() && holdTons(h) + tn > tradeTons(h) + 0.05) return toast('That won’t fit: ' + tradeTons(h) + ' tons of hold.');
+    saveHolding(h, { hold: ((h.data || {}).hold || []).concat([{ n: n, q: q, t: tn }]).slice(-40) }).then(function () { toast('Stowed ' + n + '.'); render(); }).catch(function (e) { fail(e); });
+  }
+  function holdUnstow(h, i) {
+    var away = holdHere(h); if (away) return toast(away);
+    var hold = ((h.data || {}).hold || []).slice(); hold.splice(i, 1);
+    saveHolding(h, { hold: hold }).then(function () { render(); }).catch(function (e) { fail(e); });
+  }
+  function holdOrderArgs(h) {
+    var f = (document.getElementById('ho-f-' + h.id) || {}).value || 'general', fl = (document.getElementById('ho-fl-' + h.id) || {}).value;
+    var picked = Array.prototype.slice.call(document.querySelectorAll('[data-ogood="' + h.id + '"]')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+    var preset = TRADE_FOCUS[f] ? (TRADE_FOCUS[f].goods || TRADE_GOODS.map(function (g) { return g.cat; })) : null, same = preset && preset.length === picked.length && preset.every(function (c) { return picked.indexOf(c) >= 0; });
+    if (!picked.length) { toast('Pick at least one kind of goods.'); return null; }
+    return same ? { focus: f, goods: null, float: fl === '' ? null : Number(fl) } : { focus: 'custom', goods: picked, float: fl === '' ? null : Number(fl) };
+  }
+  function holdOrders(h, asLetter) {
+    var args = holdOrderArgs(h); if (!args) return;
+    if (asLetter) {
+      var t = travel[h.campaign_id], day = t ? t.day : 0;
+      return sb.rpc('holding_letter', { hid: h.id, what: 'focus', arg: args, day: day }).then(function (r) { if (r.error) throw r.error; return loadHoldings(); }).then(function () { toast('Letter sent. It’ll be read at payday.'); render(); }).catch(function (err) { fail(err, 'Could not send that letter.'); });
+    }
+    var away = holdHere(h); if (away) return toast(away);
+    saveHolding(h, args).then(function () { toast('Trading orders set.'); render(); }).catch(function (e) { fail(e); });
+  }
+  function holdMagic(h) {
+    var pick = document.getElementById('hm-' + h.id), place = pick ? pick.value : '', st = holdMode(h), t = travel[h.campaign_id], day = t ? t.day : 0;
+    if (!place) return; if (st.mode !== 'moored') return toast('Only one that’s tied up can be called.');
+    if (place === st.at) return toast('It’s already at ' + place + '.');
+    saveHolding(h, { mode: 'returning', ret_to: place, ret_day: day + 1, ret_free: false, at: place, moor_since: day + 1, moor_free: false, voy: null }).then(function () { toast(h.name + ' will be at ' + place + ' tomorrow.'); render(); }).catch(function (e) { fail(e); });
+  }
   function upkeepOf(h) {
     var d = h.data || {};
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
@@ -9810,20 +10005,28 @@
       d.coffer = Number(d.coffer || 0) - cost; d.fits = (d.fits || []).concat([{ name: a.n, start: day, done: day + fdays, cost: cost }]);
       return who + ' has the ' + a.n.toLowerCase() + ' fitted: ' + gp(cost) + ', ready in ' + fdays + ' days.';
     }
+    if (lt.what === 'focus') { var fa = arg || {}; if (fa.focus) d.focus = fa.focus; d.goods = fa.goods || null; d.float = fa.float == null ? null : fa.float; return who + ' has the new trading orders: ' + ((TRADE_FOCUS[d.focus] || { n: 'custom goods' }).n.toLowerCase()) + '.'; }
     if (cantSail(hh)) return who + ' can’t act on your letter: ' + cantSail(hh).toLowerCase();
+    if (lt.what === 'summon') {
+      if (!place) return who + ' could not make sense of a letter.';
+      if (st.mode !== 'moored') return who + ' can’t come: ' + (st.mode === 'party' ? 'it’s with the party.' : 'it’s away right now.');
+      var sd = holdTravelDays(hh, placeByLabel(h.campaign_id, st.at || d.at), placeByLabel(h.campaign_id, place)); if (sd == null) sd = 7; sd += 1;
+      d.mode = 'returning'; d.ret_to = place; d.ret_day = day + sd; d.at = place; d.moor_since = day + sd; d.moor_free = false; d.voy = null;
+      return who + ' is bringing her to ' + place + ', about ' + sd + ' days.';
+    }
     if (lt.what === 'trade' || lt.what === 'raid' || lt.what === 'crown') {
       if (lt.what === 'raid' && !d.marque) return who + ' won’t raid without the king’s letter of marque.';
       if (lt.what === 'crown' && !d.commission) return who + ' can’t serve the crown without the king’s commission.';
       if (h.kind === 'caravan' && lt.what !== 'trade') return who + ' says wagons don’t do that.';
-      d.mode = lt.what === 'trade' ? 'trading' : lt.what === 'raid' ? 'raiding' : 'crown'; d.port = place || d.at || ''; d.at = d.port;
+      d.mode = lt.what === 'trade' ? 'trading' : lt.what === 'raid' ? 'raiding' : 'crown'; d.port = place || d.at || ''; d.at = d.port; startTrading(d, day);
       return who + ({ trading: ' has gone trading', raiding: ' has gone raiding', crown: ' has taken the ship into the king’s service' })[d.mode] + (d.port ? ' from ' + d.port : '') + ', as you asked.';
     }
-    if (lt.what === 'moor') { d.mode = 'moored'; d.at = place || d.at; d.moor_since = day; return who + ' has tied up at ' + (d.at || 'port') + '.'; }
+    if (lt.what === 'moor') { d.mode = 'moored'; d.at = place || d.at; d.moor_since = day; d.voy = null; return who + ' has tied up at ' + (d.at || 'port') + '.'; }
     if (lt.what === 'recall') {
       if (st.mode !== 'trading' && st.mode !== 'raiding' && st.mode !== 'crown') return who + ' is already home.';
       var days = holdTravelDays(hh, placeByLabel(h.campaign_id, d.port), placeByLabel(h.campaign_id, place)); if (days == null) days = 7;
       days += FINISH_DAYS[h.kind] || 3;
-      d.mode = 'returning'; d.ret_to = place; d.ret_day = day + days; d.at = place; d.moor_since = day + days; d.moor_free = false;
+      d.mode = 'returning'; d.ret_to = place; d.ret_day = day + days; d.at = place; d.moor_since = day + days; d.moor_free = false; d.voy = null;
       return who + ' is coming home to ' + place + ', about ' + days + ' days.';
     }
     return who + ' could not make sense of a letter.';
@@ -9886,7 +10089,7 @@
       '<input class="input mini" type="number" min="0" step="10" inputmode="numeric" id="bres-' + esc(h.id) + '" placeholder="reserve gp" value="' + esc(b.reserve != null ? b.reserve : '') + '" aria-label="Reserve to keep">';
     html += sendSel + '<button type="button" class="btn small" data-act="boss-orders" data-id="' + esc(h.id) + '">Send these orders</button></div>';
     if (role === 'captain') {
-      var places = holdPlaces(h.campaign_id), errands = [['trade', 'Go trading from…'], ['recall', 'Come home to…'], ['moor', 'Tie up at…']];
+      var places = holdPlaces(h.campaign_id), errands = [['trade', 'Go trading from…'], ['recall', 'Come home to…'], ['summon', 'Come to… (if tied up)'], ['moor', 'Tie up at…']];
       if (d.marque) errands.push(['raid', 'Go raiding from…']); if (d.commission) errands.push(['crown', 'Serve the crown from…']);
       if (h.kind !== 'caravan') errands.push(['fit', 'Have this fitted…']);
       html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 140px;min-width:0" id="bltw-' + esc(h.id) + '" aria-label="Errand">' + errands.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
@@ -10063,7 +10266,7 @@
     if (HOLD_LAND[h.kind]) {
       bits.push((d.wealth || 'Modest') + (d.at ? ' · ' + d.at : ''));
     } else if (st.mode === 'party') bits.push('With the party');
-    else if (st.mode === 'trading') bits.push('Out trading' + (d.port ? ' from ' + d.port : ''));
+    else if (st.mode === 'trading') bits.push(tradeStatus(h));
     else if (st.mode === 'raiding') bits.push('Out raiding under the king’s letter' + (d.port ? ', from ' + d.port : ''));
     else if (st.mode === 'crown') bits.push('In the king’s service' + (d.port ? ' out of ' + d.port : ''));
     else if (st.mode === 'courier') { var lc = num(d.ret_day, day) - day; bits.push('Carrying a shipment' + (d.ret_to ? ' to ' + d.ret_to : ' to the party') + ', ' + lc + (lc === 1 ? ' day' : ' days') + ' out'); }
@@ -10082,6 +10285,7 @@
     var inc = baseIncome(h);
     if (HOLD_LAND[h.kind]) parts.push('Earns ~' + gp(Math.round(inc)));
     else if (h.kind === 'vassal') parts.push('Pays ~' + gp(inc) + ' in dues');
+    else if (st.mode === 'trading' && autoTrades(h)) parts.push(h.kind === 'caravan' && trainOf(h).rolling < WAGON.min ? 'Too few wagons to trade (' + WAGON.min + ' needed)' : 'Trades its own routes on a ' + gp(tradeFloat(h)) + ' float');
     else if (st.mode === 'trading') parts.push(inc ? 'Trades for ~' + gp(Math.round(inc)) + ' on a fair run' : 'Too few wagons to trade (' + WAGON.min + ' needed)');
     else if (st.mode === 'raiding') parts.push('Raids: anything from a beating to ~' + gp(Math.round(Number(d.income || 0) * 4)));
     else if (st.mode === 'crown') parts.push('The crown pays ' + gp(crownPay(h)));
@@ -10150,7 +10354,7 @@
       '<p class="note" style="margin:0 0 6px">' + esc(holdStatusText(h)) + '</p>' +
       '<p class="note" style="margin:0 0 6px">' + esc(holdMonthLine(h)) + '</p>' +
       (warn ? '<p class="err" style="margin:0 0 6px">' + esc(warn) + '</p>' : '') + (h.kind === 'caravan' ? caravanHtml(h) : statHtml(h) + fitHtml(h)) +
-      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + landHtml(h) +
+      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + landHtml(h) +
       (HOLD_LAND[h.kind] && dm ? '<p class="note" style="margin:0 0 6px">Prosperity ' + (num(d.prosper, 0) > 0 ? '+' : '') + num(d.prosper, 0) + ' of ±3 toward the next step.</p>' : '') +
       '<div class="tbl">' + moods + '</div>' + (d.notes ? '<p class="note">' + esc(d.notes) + '</p>' : '');
     var reps = (d.reports || []).slice().reverse();
@@ -10488,9 +10692,11 @@
   function holdFit(h, slot, strip) {
     var d = h.data || {}, fits = (d.fits || []).slice(), t = travel[h.campaign_id], day = t ? t.day : 0, patch = {};
     if (strip) {
+      var away1 = holdHere(h); if (away1) return toast(away1);
       fits = fits.filter(function (f, i) { return !(f.name === strip && i === fits.map(function (x) { return x.name; }).lastIndexOf(strip)); });
       return saveHolding(h, { fits: fits }).then(function () { toast(strip + ' stripped from ' + h.name); render(); }).catch(function (e) { fail(e); });
     }
+    var away0 = holdHere(h); if (away0) return toast(away0);
     var name = (document.getElementById('hfit-' + h.id + '-' + slot) || {}).value, a = ATT[name]; if (!a) return;
     var cost = attachCost(h, a), fdays = attachDays(h, a), pay = (document.getElementById('hfitpay-' + h.id) || {}).checked;
     if (pay && cofferOf(h) < cost) return toast('The coffer needs ' + gp(cost) + ' for that.');
@@ -10689,7 +10895,7 @@
     var pick = document.getElementById('hp-' + h.id), place = pick ? pick.value : '', free = !!(document.getElementById('hf-' + h.id) || {}).checked;
     var patch = {};
     if ((mode === 'trading' || mode === 'raiding' || mode === 'crown' || mode === 'moored' || mode === 'recall') && !place) return toast('Put some towns on the travel map first.');
-    if (mode === 'trading' || mode === 'raiding' || mode === 'crown') { patch = { mode: mode, port: place, at: place }; }
+    if (mode === 'trading' || mode === 'raiding' || mode === 'crown') { patch = { mode: mode, port: place, at: place, loc: place, voy: null, tclock: day }; }
     else if (mode === 'moored') { patch = { mode: 'moored', at: place, moor_since: day, moor_free: free }; }
     else if (mode === 'party') { patch = { mode: 'party' }; }
     else if (mode === 'recall') {
@@ -10697,7 +10903,7 @@
       var days = holdTravelDays(h, from, to);
       if (days == null) days = 7;
       days += FINISH_DAYS[h.kind] || 3;
-      patch = { mode: 'returning', ret_to: place, ret_day: day + days, ret_free: free, at: place, moor_since: day + days, moor_free: free };
+      patch = { mode: 'returning', ret_to: place, ret_day: day + days, ret_free: free, at: place, moor_since: day + days, moor_free: free, voy: null };
     }
     if (st.mode === 'moored' && d.mode === 'returning') patch.moor_since = patch.moor_since != null ? patch.moor_since : st.since;
     saveHolding(h, patch).then(function () {
@@ -10733,7 +10939,7 @@
       if (hasPeople(h)) html += '<div class="tbl-row"><div class="main"><b>How the month went</b><span>d20 · leave blank for a quiet month</span></div><input class="input mini" type="number" min="1" max="20" inputmode="numeric" data-hroll="' + esc(h.id) + '" placeholder="d20" value="' + preRoll(camp.id, 'h' + h.id) + '"></div>';
       if (st.mode === 'building' && h.kind === 'airship') html += '<div class="tbl-row"><div class="main"><b>The yard this month</b><span>d20 · 1–2 the crews fall out, 20 a month ahead</span></div><input class="input mini" type="number" min="1" max="20" inputmode="numeric" data-yroll="' + esc(h.id) + '" placeholder="d20" value="' + preRoll(camp.id, 'y' + h.id) + '"></div>';
       if (HOLD_MOVES[h.kind] && st.mode === 'raiding') html += '<div class="tbl-row"><div class="main"><b>Raid roll</b><span>1–3 a beating, 20 a treasure ship · fight +' + Math.floor(shipStats(h).fight / 2) + '</span></div><input class="input mini" type="number" min="1" max="20" inputmode="numeric" data-troll="' + esc(h.id) + '" placeholder="d20" value="' + preRoll(camp.id, 't' + h.id) + '"></div>';
-      if (HOLD_MOVES[h.kind] && st.mode === 'trading' && baseIncome(h) > 0) html += '<div class="tbl-row"><div class="main"><b>Trade roll</b><span>' + (h.kind === 'caravan' ? '1–2 ambushed' : '1 disaster') + ', 20 windfall</span></div><input class="input mini" type="number" min="1" max="20" inputmode="numeric" data-troll="' + esc(h.id) + '" placeholder="d20" value="' + preRoll(camp.id, 't' + h.id) + '"></div>';
+      if (HOLD_MOVES[h.kind] && st.mode === 'trading' && !autoTrades(h) && baseIncome(h) > 0) html += '<div class="tbl-row"><div class="main"><b>Trade roll</b><span>' + (h.kind === 'caravan' ? '1–2 ambushed' : '1 disaster') + ', 20 windfall</span></div><input class="input mini" type="number" min="1" max="20" inputmode="numeric" data-troll="' + esc(h.id) + '" placeholder="d20" value="' + preRoll(camp.id, 't' + h.id) + '"></div>';
     });
     return html + '</div><div class="actions"><button type="submit" class="btn primary">Settle payday</button></div></form></section>';
   }
@@ -10807,6 +11013,10 @@
         if (rx[0] === 3) { crewMod -= 1; rep.push('Took a beating: the crew are shaken and nothing was taken.' + hullHit(h, d, bossFx(h).reckless ? 0.5 : 0.25)); }
         else rep.push(rx[2] + (inc ? ': ' + gp(inc) + ' in prize money' : '') + ' (d20 ' + rolls[h.id] + ').');
         if (rx[1] >= 2.5) { crewMod += 1; rep.push('The crew drank to their shares.'); }
+      }
+      else if (st.mode === 'trading' && autoTrades({ kind: h.kind, campaign_id: h.campaign_id, data: d })) {
+        inc = autoTrade(h, d, periodStart, day, rep);
+        if (inc < 0) { var lossAmt = Math.min(cof, -inc); cof -= lossAmt; inc = 0; }
       }
       else if (rolls[h.id]) {
         var tr = tradeRoll(h, rolls[h.id]); inc = Math.round(baseIncome({ kind: h.kind, campaign_id: h.campaign_id, data: d }) * tr.mul);
@@ -12045,6 +12255,10 @@
       case 'realm-seed': saveRealm(el.getAttribute('data-camp'), seedRealm(), 'The realm is set up'); break;
       case 'realm-step': case 'realm-rel': case 'realm-secret': case 'realm-rename': realmEdit(el.getAttribute('data-camp'), el, act.slice(6)); break;
       case 'hold-cash': var hca = holdingById(el.getAttribute('data-id')); if (hca) holdMoney(hca, el.getAttribute('data-dir')); break;
+      case 'hold-stow': var hst = holdingById(el.getAttribute('data-id')); if (hst) holdStow(hst); break;
+      case 'hold-unstow': var hus = holdingById(el.getAttribute('data-id')); if (hus) holdUnstow(hus, num(el.getAttribute('data-i'), 0)); break;
+      case 'hold-orders': case 'hold-orders-letter': var hor = holdingById(el.getAttribute('data-id')); if (hor) holdOrders(hor, act === 'hold-orders-letter'); break;
+      case 'hold-magic': var hmg = holdingById(el.getAttribute('data-id')); if (hmg) holdMagic(hmg); break;
       case 'hold-mode': var hmo = holdingById(el.getAttribute('data-id')); if (hmo) holdSetMode(hmo, el.getAttribute('data-mode')); break;
       case 'filter':
         ui.filters = ui.filters || {}; ui.subs = ui.subs || {};
