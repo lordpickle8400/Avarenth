@@ -10076,18 +10076,39 @@
       trait: shape === 0 || shape === 1 ? pick(BOSS_TRAITS[role]).k : '', flaw: shape === 0 || shape === 2 ? pick(BOSS_FLAWS[role]).k : '' };
   }
   // The combined effects of whoever is in charge: their trait and their flaw.
+  function bossTraits(b, role) {
+    var out = [BOSS_TRAITS[role].filter(function (t) { return t.k === b.trait; })[0], BOSS_FLAWS[role].filter(function (t) { return t.k === b.flaw; })[0]];
+    (b.more || []).forEach(function (m) { out.push((m.f ? BOSS_FLAWS : BOSS_TRAITS)[role].filter(function (t) { return t.k === m.k; })[0]); });
+    return out.filter(Boolean);
+  }
   function bossFx(h) {
     var b = bossOf(h), role = bossRole(h), out = {};
     if (!b || !role) return out;
-    [BOSS_TRAITS[role].filter(function (t) { return t.k === b.trait; })[0], BOSS_FLAWS[role].filter(function (t) { return t.k === b.flaw; })[0]].forEach(function (t) {
-      if (!t) return; Object.keys(t.fx).forEach(function (k) { out[k] = (out[k] || 0) + t.fx[k]; });
-    });
+    bossTraits(b, role).forEach(function (t) { Object.keys(t.fx).forEach(function (k) { out[k] = (out[k] || 0) + t.fx[k]; }); });
     return out;
+  }
+  /* Like a Stellaris leader: they learn on the job. About once a year they may pick up a trait or a flaw, and how the place has been doing in that stretch tips which. */
+  var BOSS_RANKS = [[0, 'Green'], [13, 'Seasoned'], [39, 'Veteran'], [78, 'Legend']];
+  var BOSS_CLASH = { folk: 'harsh', harsh: 'folk', honest: 'gambler', gambler: 'honest', drinks: 'shrewd', shrewd: 'drinks', beloved: 'hard', hard: 'beloved', trader: 'gambler' };
+  function bossRank(b) { var r = BOSS_RANKS[0][1]; BOSS_RANKS.forEach(function (t) { if (num(b.xp, 0) >= t[0]) r = t[1]; }); return r; }
+  function bossGrow(h, b, perf, rep) {
+    var role = bossRole(h); if (!b || !role) return;
+    b.xp = num(b.xp, 0) + 1; if (perf > 0) b.well = num(b.well, 0) + 1; if (perf < 0) b.ill = num(b.ill, 0) + 1;
+    if (b.xp % 13) return;
+    var score = num(b.well, 0) - num(b.ill, 0); b.well = 0; b.ill = 0;
+    if (Math.random() > 0.7) { rep.push(b.name + ' is now ' + bossRank(b).toLowerCase() + '.'); return; }
+    var owned = [b.trait, b.flaw].concat((b.more || []).map(function (m) { return m.k; })).filter(Boolean), nt = 0, nf = 0;
+    bossTraits(b, role).forEach(function (t) { if (BOSS_TRAITS[role].indexOf(t) >= 0) nt++; else nf++; });
+    var good = Math.random() < Math.max(0.15, Math.min(0.85, 0.5 + 0.1 * score));
+    if ((good && nt >= 3) || (!good && nf >= 2)) { if (b.xp % 13 === 0 && b.xp % 26 === 0) rep.push(b.name + ' is now ' + bossRank(b).toLowerCase() + '.'); return; }
+    var pool = (good ? BOSS_TRAITS : BOSS_FLAWS)[role].filter(function (t) { return owned.indexOf(t.k) < 0 && owned.indexOf(BOSS_CLASH[t.k]) < 0; });
+    if (!pool.length) return;
+    var t = pick(pool); b.more = (b.more || []).concat([{ k: t.k, f: !good }]);
+    rep.push(b.name + (good ? ' has proved ' : ' has turned ') + t.n.toLowerCase() + ': ' + t.what.toLowerCase() + '.');
   }
   function bossLine(h) {
     var b = bossOf(h), role = bossRole(h); if (!b) return '';
-    var tr = BOSS_TRAITS[role].filter(function (t) { return t.k === b.trait; })[0], fl = BOSS_FLAWS[role].filter(function (t) { return t.k === b.flaw; })[0];
-    return [tr ? tr.n + ' (' + tr.what.toLowerCase() + ')' : '', fl ? fl.n + ' (' + fl.what.toLowerCase() + ')' : ''].filter(Boolean).join('; ');
+    return [bossRank(b)].concat(bossTraits(b, role).map(function (t) { return t.n + ' (' + t.what.toLowerCase() + ')'; })).join('; ');
   }
   // A captain or wagon master acts on the owner's letters at payday. Returns a line for the report.
   function readLetter(h, d, lt, day) {
@@ -11039,7 +11060,7 @@
     if (document.getElementById('hb-name')) {
       var bn = val('hb-name').trim().slice(0, 60);
       if (!bn) d.boss = null;
-      else d.boss = Object.assign({}, d.boss && d.boss.name ? d.boss : { order: 'pay' }, { name: bn, race: val('hb-race'), trait: val('hb-trait') || '', flaw: val('hb-flaw') || '', wage: n('hb-wage', 20) });
+      else d.boss = Object.assign({}, d.boss && d.boss.name ? (d.boss.name === bn ? d.boss : { order: d.boss.order || 'pay' }) : { order: 'pay' }, { name: bn, race: val('hb-race'), trait: val('hb-trait') || '', flaw: val('hb-flaw') || '', wage: n('hb-wage', 20) });
       var bl = Math.max(1, Math.min(10, Math.round(n('hb-loy', 5))));
     }
     var owner = val('hd-owner') || null;
@@ -11314,6 +11335,7 @@
         rep.push(boss.name + ' is gone, and ' + gp(took) + ' from the coffer with them.' + (HOLD_MOVES[h.kind] ? ' The crew say they went ashore and never came back.' : ''));
         d.boss = null; boss = null; delete secret.boss; d.units.boss = null;
       }
+      if (boss) bossGrow(h, d.boss, (short || crewBand === 'Restless' || crewBand === 'Treacherous' || (hasPeople(h) && unrest >= 6) || (bx.cofLoss > 0)) ? -1 : (hasPeople(h) ? unrest <= 3 : crewBand !== 'Restless') ? 1 : 0, rep);
       if (boss) cof = bossActs(h, d, cof, rep, e, day, shipping);
       cof = Math.round(cof * 100) / 100;
       d.coffer = cof;
