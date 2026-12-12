@@ -9373,7 +9373,7 @@
   function placeLevel(h) { return Math.max(1, Math.min(3, num((h.data || {}).level, 1))); }
   /* Policies cost nothing to set but have a price in the long run. Grain is counted in months of food in the stores; the garrison stance is how the soldiers spend their days. */
   var POL = {
-    garrison: { Relaxed: { what: 'Soldiers keep to the barracks. No extra cost.' }, Drilled: { def: 1, up: 20, what: 'Defense +1, 20 gp a month' }, 'Sworn watch': { def: 1, calm: 1, up: 45, what: 'Defense +1, unrest eases 1 more a month, 45 gp a month' } },
+    garrison: { Relaxed: { what: 'Soldiers keep to the barracks. No extra cost.' }, Drilled: { def: 1, up: 1.5, what: 'Defense +1, 1.5 gp a month for each soldier' }, 'Sworn watch': { def: 1, calm: 1, up: 3, what: 'Defense +1, unrest eases 1 more a month, 3 gp a month for each soldier' } },
     grain: { Normal: { g: 0.4, what: 'The stores grow a little each month.' }, Hoard: { g: 0.9, inc: -0.05, what: 'Stores fill fast, income 5% less. Bigger store cap.' }, 'Sell surplus': { g: -0.2, inc: 0.08, what: 'Income 8% more while the stores last (never sold below 2 months).' } }
   };
   function polOf(h) { var p = (h.data || {}).pol || {}; return { garrison: POL.garrison[p.garrison] ? p.garrison : 'Relaxed', grain: POL.grain[p.grain] ? p.grain : 'Normal' }; }
@@ -9673,7 +9673,8 @@
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
     if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
     if (ruinOf(h)) return 0;
-    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) + Math.round(adminOf(h)) + (placeLevel(h) - 1) * ({ manor: 10, castle: 30, town: 80 }[h.kind] || 0) : 0);
+    if (hasPeople(h) && realmFed(h)) return buildSum(h, 'up') + num(d.soldiers, 0) * (POL.garrison[polOf(h).garrison].up || 0);   // workers on the buildings, and the extra feed for drilled men
+    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) * num(d.soldiers, 0) : 0);
   }
   function titleOf(h) { var d = h.data || {}; if (d.title) return d.title; return h.kind === 'castle' ? 'Knight of ' + h.name : h.kind === 'town' ? 'Baron of ' + (d.at || h.name) : h.kind === 'manor' ? 'Lord of ' + h.name : ''; }
   // The table's d20 for a land holding's month. raid: averted at that defense. stores: a granary halves it.
@@ -9737,6 +9738,7 @@
     if (h.kind === 'caravan') return Math.round((wagonsOf(h).length * WAGON.driver + num(d.guards, 0) * WAGON.guard) * wm);
     if (h.kind === 'siege') return Math.round(num(d.crew, (SIEGE[vesselName(h)] || {}).crew || 10) * SIEGE_WAGE * (1 + shipStats(h).wages));
     if (h.kind === 'ship' || h.kind === 'airship') { var ss = shipStats(h); return Math.round(Number(d.wages || 0) * (1 + ss.marines + ss.wages)) + (h.kind === 'airship' && d.dwarves ? 30 : 0); }
+    if (hasPeople(h) && realmFed(h)) return Math.round(staffOf(h) * STAFF_WAGE * wm);
     return ruinOf(h) ? 0 : Number(d.wages || 0);
   }
   function unitsOf(h) { var d = h.data || {}, u = ['crew']; if (HOLD_LAND[h.kind] && num(d.soldiers, 0) > 0) u.push('garrison'); if (d.boss && d.boss.name) u.push('boss'); return u; }
@@ -9938,6 +9940,16 @@
     return row ? (row.L + (row.people < 120 && d.settled ? 0.03 * num(d.pop, POP_DEF[h.kind]) : 0)) * PAY_EVERY / 30 : null;
   }
   // A ruin: nobody lives there and nobody works the land, so it earns nothing and costs nothing. It starts to cost the day people move in.
+  var STAFF_WAGE = 3, STAFF_PER = 100;   // gp a month for one servant, clerk or warden; one of them for every hundred people the holding governs
+  function partyRowOf(h) {
+    var R = realm[h.campaign_id]; if (!R || !R.factions) return null; var o = econCompute(h.campaign_id, R), row = null; Object.keys(o.party || {}).forEach(function (k) { if (o.party[k].hid === h.id) row = o.party[k]; }); return row;
+  }
+  // Everything a held place costs comes from heads: the people it governs need clerks, wardens and servants, and each one draws a wage.
+  function staffOf(h) {
+    var d = h.data || {}; if (!hasPeople(h) || ruinOf(h)) return 0; var row = partyRowOf(h);
+    var people = row && row.people < 120 ? num(d.pop, POP_DEF[h.kind]) : row ? row.gov : num(d.pop, POP_DEF[h.kind]);
+    return Math.max({ manor: 3, castle: 8, town: 20 }[h.kind] || 3, Math.ceil(people / STAFF_PER * (1 + 0.2 * (placeLevel(h) - 1))));
+  }
   function placeRowPeople(h) {
     var R = realm[h.campaign_id]; if (!R || !R.factions) return 0; var o = econCompute(h.campaign_id, R), row = null; Object.keys(o.party || {}).forEach(function (k) { if (o.party[k].hid === h.id) row = o.party[k]; }); return row ? row.people : 0;
   }
@@ -9951,8 +9963,6 @@
   // A siege on the very place: nothing gets in, nothing gets out.
   function siegeOn(h) { var d = h.data || {}, a = d.at ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === d.at; })[0] : null; return !!a && evActive(h.campaign_id).some(function (e) { return e.kind === 'siege' && e.place === a.id; }); }
   function realmFed(h) { var d = h.data || {}; return hasPeople(h) && !!d.at && (d.realmInc === true || (d.realmInc == null && !Number(d.income))); }
-  // What running a place costs on top of wages and upkeep: officials, watch, roads, charity. It grows with what the place earns, so a rich town is never free money.
-  function adminOf(h) { var ri = realmFed(h) ? realmIncome(h) : null; return ri == null ? 0 : ri * ({ manor: 0.15, castle: 0.4, town: 0.6 }[h.kind] || 0); }
   // How the realm sees the place: 0 to 1, from the town's prosperity or the village hearth.
   function placeProsper(h) {
     var d = h.data || {}, R = realm[h.campaign_id], E = R && R.econ, a = d.at ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === d.at; })[0] : null;
@@ -10996,6 +11006,7 @@
     else if (kind === 'siege') html += '';
     else if (kind === 'caravan') html += (isNew ? '<div class="field"><label for="hd-wtype">Start with</label><select id="hd-wtype">' + Object.keys(WAGON_TYPES).map(function (k) { return '<option' + (k === 'Wagon' ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select><span class="hint">Buy more of any type from its card.</span></div>' + numF('hd-wagons', 'How many', 1, 1, WAGON.min + ' or more can go out trading.') : '') +
       numF('hd-guards', 'Guards', num(d.guards, 0), 1, WAGON.guard + ' gp a month each. One per wagon turns ambushes into poor runs.');
+    else if (hasPeople({ kind: kind }) && !(d.realmInc === false || (d.realmInc == null && Number(d.income)))) html += '<p class="note">What it costs follows the people: one clerk, warden or servant for every hundred it governs, each on a wage, plus the soldiers and the stewards you set. Nothing is a flat fee. To type your own numbers, set Income to a number, save, and edit again.</p>' + numF('hd-income', 'Base income a month, gp', v('income'), 1, 'Only used if you switch Income to a number.');
     else html += numF('hd-crew', HOLD_LAND[kind] ? 'Household' : 'Crew', v('crew')) + numF('hd-wages', 'Wages a month (all of them), gp', v('wages')) + numF('hd-upkeep', 'Upkeep a month, gp', v('upkeep')) +
       numF('hd-income', HOLD_LAND[kind] ? 'Base income a month, gp' : 'Trade profit on a fair run, gp', v('income'), 1, HOLD_LAND[kind] ? 'Times the area’s wealth, plus extras.' : 'The d20 on payday scales this.');
     if (HOLD_MOVES[kind] && isNew) {
@@ -11183,6 +11194,7 @@
     list.forEach(function (h) {
       var d = clone(h.data || {}), st = holdMode(h), secret = {}, rep = [], cof = cofferOf(h), start = cof, short = false;
       d.units = d.units || {};
+      if (hasPeople(h) && realmFed(h)) d.crew = staffOf(h);
       if ((d.mode === 'returning' || d.mode === 'courier') && st.mode !== d.mode) { d.mode = st.mode; d.at = st.at || d.at; d.moor_since = st.since; d.moor_free = st.free; d.carrying = 0; }
       if (d.mode === 'building' && st.mode === 'moored') { d.mode = 'moored'; d.at = st.at; d.moor_since = st.since; d.moor_free = false; rep.push('Finished and afloat at ' + (st.at || 'the yard') + '. The crew now draw wages.'); }
       if (st.mode === 'building') {
@@ -11892,7 +11904,7 @@
       T('church', 'Tithe from the faithful', ECON.church * (cg + 0.5 * mg));
       if (ph) {   // held by the party: a manor takes a slice of a big place, a town takes all of it; the rest stays with the old lord
         var PS = { manor: [0.4, 0, 250], castle: [0.8, 0, 700], town: [1, 0, 1200] }[ph.kind] || [1, 0, 1e9], Lp = Math.max(PS[1], Math.min(PS[2], L * PS[0]));
-        (out.party = out.party || {})[a.id] = { n: a.title, L: Lp, people: people, hid: ph.id };
+        (out.party = out.party || {})[a.id] = { n: a.title, L: Lp, people: people, gov: L > 0 ? people * Math.min(1, Lp / L) : 0, hid: ph.id };
         if (Lp >= L || PS[0] >= 1 && Lp >= L * 0.999) return; L = L - Lp;
       }
       if (!holder && lord) {
