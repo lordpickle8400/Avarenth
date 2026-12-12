@@ -10836,11 +10836,14 @@
     else if (m === 2) out.lines.push(L + ' sends a rider to ask again. The back dues stand at ' + gp(d.dues_owed) + '.');
     if (m >= 3) { out.mul = 0.9; if (m === 3) out.lines.push('Merchants from ' + L + '’s lands stop dealing with you. A tenth less came in.'); }
     if (m >= 3 && !d.spread) { d.spread = 1; out.ops.push({ t: 'spread', f: o.fid }); out.lines.push('Word is out that ' + o.name + ' will not pay ' + L + '. Other lords take note.'); }
-    if (m >= 4 && o.rnd() < 0.2 + 0.08 * (o.str - 1)) {
+    var tr = o.tier || 2, rmul = tr <= 2 ? 1.25 : tr === 3 ? 1 : 0.8;
+    if (m >= 4 && o.rnd() < (0.2 + 0.08 * (o.str - 1)) * rmul) {
       out.mul *= 0.85; out.unrest = 1; out.lines.push('Riders in ' + L + '’s colours burned farms on your land.');
       out.ops.push({ t: 'news', f: o.fid, text: 'Riders in ' + L + ' colours burn farms around ' + o.place + '.', rumour: 'They say ' + L + ' is punishing a vassal who stopped paying.', at: o.place });
     }
-    if (m >= 6 && !d.sieged) { d.sieged = 1; out.ops.push({ t: 'siege', f: o.fid, place: o.place, str: o.str >= 5 ? 2 : o.str >= 3 ? 1 : 0 }); out.lines.push(L + ' has called the banners. A host is on the road to ' + o.place + '.'); }
+    var sm = tr <= 2 ? 5 : tr === 3 ? 6 : 7;
+    if (m >= 4 && tr >= 4 && !d.crowned) { d.crowned = 1; out.ops.push({ t: 'party', f: 'dorn', d: -1 }); out.lines.push('The crown hears that a great house is refusing ' + L + '. It is not pleased.'); }
+    if (m >= sm && !d.sieged) { d.sieged = 1; out.ops.push({ t: 'war', f: o.fid, cost: 900 * tr }); out.ops.push({ t: 'siege', f: o.fid, place: o.place, str: Math.min(2, (o.str >= 5 ? 2 : o.str >= 3 ? 1 : 0) + (tr >= 4 ? 1 : 0) - (tr <= 1 ? 1 : 0)) }); out.lines.push(L + ' has called the banners. A host is on the road to ' + o.place + '.'); }
     if (m <= 5 && m % 2 === 1) out.ops.push({ t: 'party', f: o.fid, d: -1 });
     return out;
   }
@@ -10859,6 +10862,7 @@
       var f = op.f ? R.factions.filter(function (x) { return x.id === op.f; })[0] : null;
       if (op.t === 'party' && f && op.d) f.party = clamp(num(f.party, 0) + op.d, -3, 3);
       else if (op.t === 'spread' && f) R.factions.forEach(function (x) { if (x.id !== f.id && x.kind === 'house' && !x.secret && ((x.tier !== 'minor' && relOf(x, f.id) >= 1) || x.liege === f.id)) x.party = clamp(num(x.party, 0) - 1, -3, 3); });
+      else if (op.t === 'war' && f && R.econ && R.econ.gold && R.econ.gold[f.id] != null) R.econ.gold[f.id] = Math.max(0, R.econ.gold[f.id] - op.cost);
       else if (op.t === 'news') R.news.push({ day: day, fid: op.f || '', text: op.text, rumour: op.rumour || '', at: op.at || '', ox: null, oy: null, petty: true });
       else if (op.t === 'siege') {
         var pa = articles.filter(function (a) { return a.campaign_id === campId && a.title === op.place; })[0]; if (!pa) return;
@@ -10869,11 +10873,19 @@
     R.news = R.news.slice(-200); saveRealm(campId, R);
   }
   // A house is whoever holds land: each character who does, and the party as a whole. Its rank is the best of what it holds.
+  // Standing in the realm, 1 to 4: landholders, knights, barons, a great house. It sets how many the house can levy and how hard a liege has to hit it.
+  function houseTier(list) {
+    var land = list.filter(function (h) { return hasPeople(h); }); if (!land.length) return 0;
+    var m = land.filter(function (h) { return h.kind === 'manor'; }).length, c = land.filter(function (h) { return h.kind === 'castle'; }).length, t = land.filter(function (h) { return h.kind === 'town'; }).length;
+    return t >= 2 || (t >= 1 && c >= 1 && m + c + t >= 3) ? 4 : t ? 3 : c ? 2 : 1;
+  }
+  function houseOf(h) { return holdingsFor(h.campaign_id).filter(function (x) { return (x.owner_char || null) === (h.owner_char || null); }); }
+  function levyShare(h) { var l = houseOf(h).filter(hasPeople), c = l.some(function (x) { return x.kind === 'castle'; }), t = l.some(function (x) { return x.kind === 'town'; }); return 0.1 + (c ? 0.02 : 0) + (t ? 0.03 : 0) + (houseTier(l) === 4 ? 0.02 : 0); }
   function houseRank(list) {
     var land = list.filter(function (h) { return hasPeople(h); }); if (!land.length) return '';
     var custom = land.map(function (h) { return (h.data || {}).title; }).filter(Boolean)[0]; if (custom) return custom;
     var towns = land.filter(function (h) { return h.kind === 'town'; }).length, castles = land.filter(function (h) { return h.kind === 'castle'; }).length;
-    return towns >= 2 || (towns && castles && land.length >= 3) ? 'A great house' : towns ? 'Barons' : castles ? 'Knights' : 'Landholders';
+    return ['', 'Landholders', 'Knights', 'Barons', 'A great house'][houseTier(list)];
   }
   function housesHtml(camp, list) {
     var by = {}, order = []; list.forEach(function (h) { if (!hasPeople(h)) return; var k = h.owner_char || 'party'; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(h); });
@@ -10908,7 +10920,7 @@
       } else if (d.answered) html += '<p class="note" style="margin:6px 0 0">' + esc(d.answered.how === 'sent' ? d.answered.n + ' soldiers sent to ' + d.liege + '.' : 'Shield money paid to ' + d.liege + '.') + '</p>';
       if (dm && !d.call) html += '<div class="actions tight" style="align-items:center"><input class="input mini" type="number" min="1" step="1" inputmode="numeric" id="hcall-' + esc(h.id) + '" placeholder="men" aria-label="Soldiers called for"><button type="button" class="btn small quiet" data-act="hold-call" data-id="' + esc(h.id) + '">Liege calls for soldiers</button></div>';
     }
-    var cap = Math.floor(num(d.pop, POP_DEF[h.kind]) * 0.1);
+    var cap = Math.floor(num(d.pop, POP_DEF[h.kind]) * levyShare(h));
     if (d.levy) html += '<p class="note" style="margin:6px 0 0"><b>' + num(d.levy.n, 0) + ' levied folk under arms</b> since day ' + esc(d.levy.day) + '. They cost ' + LEVY_FEED + ' gp each a month to feed, the fields go short of hands, and the folk resent it.</p>';
     if (touch) html += '<div class="actions tight" style="align-items:center;flex-wrap:wrap">' + (d.levy ? '<button type="button" class="btn small" data-act="hold-disband" data-id="' + esc(h.id) + '">Send the levy home</button>' :
       '<input class="input mini" type="number" min="1" max="' + cap + '" step="1" inputmode="numeric" id="hlevy-' + esc(h.id) + '" placeholder="up to ' + cap + '" aria-label="How many to levy"><button type="button" class="btn small" data-act="hold-levy" data-id="' + esc(h.id) + '">Raise a levy</button>') + '</div>';
@@ -11261,7 +11273,7 @@
       if (hasPeople(h) && d.liege) {
         var fav = num(d.favor, 0), due = Math.round(inc * Number(d.dues != null ? d.dues : 10) / 100), owedD = Number(d.dues_owed || 0);
         if (d.refuse) {
-          var lf = liegeFaction(campId, d.liege), st0 = defyStep(d, { due: due, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, rnd: Math.random });
+          var lf = liegeFaction(campId, d.liege), st0 = defyStep(d, { due: due, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: houseTier(houseOf(h)), rnd: Math.random });
           if (st0.mul < 1) { cof -= Math.round(inc * (1 - st0.mul)); }
           evUnrest += st0.unrest; st0.lines.forEach(function (x) { rep.push(x); }); st0.ops.forEach(function (x) { realmOps.push(x); });
           rep.push('Kept ' + gp(due) + ' that would have gone to ' + d.liege + '.');
