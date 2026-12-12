@@ -7137,6 +7137,13 @@
     return any ? '<details style="margin:6px 0 0"><summary class="note">Where its goods come from (DM only)</summary><ul class="note" style="margin:4px 0 0 18px">' + rows.join('') + '</ul></details>' : '';
   }
 
+  // Poor districts can't pay what rich ones do: the common folk's wealth, from the wealth page, moves what every shop in the district charges.
+  var PRICE_WEALTH = { Rich: 1.06, Comfortable: 1.03, Modest: 1, Poor: 0.94, Broke: 0.88, 'In debt': 0.88 };
+  function folkPriceMul(p) {
+    var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 1;
+    var R = realm[a.campaign_id], w = R && R.econ && R.econ.word && R.econ.word['c:' + (econDistrict(a.id) || 'elsewhere')];
+    return PRICE_WEALTH[w] || 1;
+  }
   function stockFor(shop) {
     var K = ITEMS.shopKinds[shop.kind] || ITEMS.shopKinds['General store'];
     if (K.wander) return wanderStock(shop);
@@ -7185,6 +7192,7 @@
       pm('trade', null, 0.9); pm('remote', null, 1.25); pm('frontier', null, 1.15); pm('farming', 'farm', 0.8); pm('farming', 'f', 0.8);
       var gc = goodCat(it), gf = gc ? goodsFactor(p, gc) : { f: 1 };
       price *= gf.f * evGoodsMult(p, gc, gf.own);   // where it is made, how far it travelled, and what is going wrong on the roads
+      price *= folkPriceMul(p);   // and what the district's folk can afford
       if (K.fence) price *= it.kind === 'x' ? 1 : 0.7;   // stolen goods go cheap
       var f = [0.4, 0.6, 1, 1.5, 2][size], q;
       if (it.kind === 's') q = null;
