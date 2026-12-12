@@ -9349,15 +9349,15 @@
   var WEALTH = [['Wretched', 0.25], ['Poor', 0.5], ['Modest', 1], ['Rich', 1.5], ['Thriving', 2]];
   // What an owner can build on their land. Costs and days must match holding_order() in the database.
   var BUILDINGS = [
-    { n: 'Market', cost: 800, days: 45, inc: 50, up: 5, what: '+50 gp a month' },
-    { n: 'Mill', cost: 300, days: 30, inc: 20, up: 2, what: '+20 gp a month' },
-    { n: 'Toll bridge', cost: 500, days: 30, inc: 30, up: 2, what: '+30 gp a month' },
-    { n: 'Port', cost: 1500, days: 90, inc: 40, up: 10, what: '+40 gp a month, and your ships moor free' },
-    { n: 'Chapel', cost: 600, days: 45, up: 3, calm: 1, what: 'Unrest eases 1 more each month' },
-    { n: 'Granary', cost: 400, days: 30, up: 2, stores: 1, what: 'Bad harvests and sickness hit half as hard' },
-    { n: 'Watchtower', cost: 200, days: 20, up: 1, def: 1, what: 'Defense +1' },
-    { n: 'Walls', cost: 2500, days: 120, up: 10, def: 2, what: 'Defense +2' },
-    { n: 'Barracks', cost: 700, days: 40, up: 5, order: 1, what: 'Soldiers count double for keeping order' }
+    { n: 'Market', cost: 800, days: 45, inc: 50, staff: 2, what: '+50 gp a month' },
+    { n: 'Mill', cost: 300, days: 30, inc: 20, staff: 1, what: '+20 gp a month' },
+    { n: 'Toll bridge', cost: 500, days: 30, inc: 30, staff: 1, what: '+30 gp a month' },
+    { n: 'Port', cost: 1500, days: 90, inc: 40, staff: 3, what: '+40 gp a month, and your ships moor free' },
+    { n: 'Chapel', cost: 600, days: 45, staff: 1, calm: 1, what: 'Unrest eases 1 more each month' },
+    { n: 'Granary', cost: 400, days: 30, staff: 1, stores: 1, what: 'Bad harvests and sickness hit half as hard' },
+    { n: 'Watchtower', cost: 200, days: 20, staff: 1, def: 1, what: 'Defense +1' },
+    { n: 'Walls', cost: 2500, days: 120, staff: 3, def: 2, what: 'Defense +2' },
+    { n: 'Barracks', cost: 700, days: 40, staff: 2, order: 1, what: 'Soldiers count double for keeping order' }
   ];
   var BUILD = {}; BUILDINGS.forEach(function (b) { BUILD[b.n] = b; });
   var TAX = { Low: { mul: 0.75, unrest: -1 }, Normal: { mul: 1, unrest: 0 }, High: { mul: 1.25, unrest: 1 }, Crushing: { mul: 1.5, unrest: 2 } };
@@ -9386,7 +9386,7 @@
     (d.projects || []).forEach(function (p) { if (num(p.done, 0) <= day && p.name.charAt(0) !== '@') out[p.name] = Math.max(out[p.name] || 0, num(p.lvl, 1)); });
     return out;
   }
-  function buildSum(h, key) { var b = builtOf(h), n = 0; Object.keys(b).forEach(function (k) { n += Number((BUILD[k] || {})[key] || 0) * (num(b[k], 1) || 1); }); return n; }
+  function buildSum(h, key) { var b = builtOf(h), n = 0; Object.keys(b).forEach(function (k) { n += (key === 'up' ? Number((BUILD[k] || {}).staff || 0) * STAFF_WAGE : Number((BUILD[k] || {})[key] || 0)) * (num(b[k], 1) || 1); }); return n; }   // 'up': the workers a building keeps, each on a wage
   function defenseOf(h) {
     var d = h.data || {}, s = num(d.soldiers, 0), eng = 0;
     if (d.at) holdingsFor(h.campaign_id).forEach(function (x) { if (x.kind === 'siege' && holdMode(x).mode === 'moored' && holdMode(x).at === d.at && !shipStats(x).fitting.length) eng += shipStats(x).def; });
@@ -9671,7 +9671,9 @@
   function upkeepOf(h) {
     var d = h.data || {};
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
-    if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
+    if (h.kind === 'ship' || h.kind === 'airship') return Math.round(handsOf(h) * headRate(h) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
+    if (h.kind === 'siege') return Math.round(Math.ceil(num(d.crew, (SIEGE[vesselName(h)] || {}).crew || 10) * 0.25) * SIEGE_WAGE * Math.max(0, 1 + shipStats(h).upkeep));
+    if (h.kind === 'workshop') return 0;
     if (ruinOf(h)) return 0;
     if (hasPeople(h) && realmFed(h)) return buildSum(h, 'up') + num(d.soldiers, 0) * (POL.garrison[polOf(h).garrison].up || 0);   // workers on the buildings, and the extra feed for drilled men
     return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) * num(d.soldiers, 0) : 0);
@@ -9731,14 +9733,20 @@
   function unitOf(h, unit) { var u = ((h.data || {}).units || {})[unit] || {}; return { owed: Number(u.owed || 0), missed: num(u.missed, 0), hurt: num(u.hurt, 0), streak: num(u.streak, 0) }; }
   // Default wages follow the home district's labour; a wage the DM typed in is left alone.
   function wageMul(h) { var hp = holdPort(h); return hp ? Math.max(0.85, Math.min(1.5, labourMul(hp.p))) : 1; }
+  // A vessel's people: the crew, each on the wage that class of vessel pays, and the shipwrights who keep it sound (a share of the crew's size).
+  function vesselDef(h) { return VESSEL_DEF[vesselName(h)] || HOLD_DEF[h.kind] || HOLD_DEF.ship; }
+  function headRate(h) { var v = vesselDef(h); return v.crew ? v.wages / v.crew : 6; }
+  function crewOf(h) { var d = h.data || {}; return Math.max(0, num(d.crew, vesselDef(h).crew || 1)); }
+  function handsOf(h) { var v = vesselDef(h); return Math.ceil(crewOf(h) * (v.wages ? v.upkeep / v.wages : 0.2)); }
   function unitWages(h, unit) {
     var d = h.data || {}, wm = wageMul(h);
     if (unit === 'garrison') return num(d.soldiers, 0) * (d.soldier_wage != null ? Number(d.soldier_wage) : Math.round(SOLDIER_WAGE * wm * 10) / 10);
     if (unit === 'boss') return (d.boss || {}).wage != null ? Number(d.boss.wage) : Math.round((BOSS_WAGE[bossRole(h)] || 20) * wm);
     if (h.kind === 'caravan') return Math.round((wagonsOf(h).length * WAGON.driver + num(d.guards, 0) * WAGON.guard) * wm);
     if (h.kind === 'siege') return Math.round(num(d.crew, (SIEGE[vesselName(h)] || {}).crew || 10) * SIEGE_WAGE * (1 + shipStats(h).wages));
-    if (h.kind === 'ship' || h.kind === 'airship') { var ss = shipStats(h); return Math.round(Number(d.wages || 0) * (1 + ss.marines + ss.wages)) + (h.kind === 'airship' && d.dwarves ? 30 : 0); }
+    if (h.kind === 'ship' || h.kind === 'airship') { var ss = shipStats(h); return Math.round(crewOf(h) * headRate(h) * (1 + ss.marines + ss.wages)) + (h.kind === 'airship' && d.dwarves ? 30 : 0); }
     if (hasPeople(h) && realmFed(h)) return Math.round(staffOf(h) * STAFF_WAGE * wm);
+    if (h.kind === 'workshop') return Math.round(num(d.crew, HOLD_DEF.workshop.crew) * STAFF_WAGE * wm);
     return ruinOf(h) ? 0 : Number(d.wages || 0);
   }
   function unitsOf(h) { var d = h.data || {}, u = ['crew']; if (HOLD_LAND[h.kind] && num(d.soldiers, 0) > 0) u.push('garrison'); if (d.boss && d.boss.name) u.push('boss'); return u; }
@@ -10997,7 +11005,7 @@
       numF('hd-coffer', isNew ? 'Starting coffer, gp' : 'Coffer, gp', h ? cofferOf(h) : 0, 1, 'Wages and upkeep come out of this.');
     if (kind === 'ship' && r) html += '<div class="field"><label for="hd-vessel">Vessel</label><select id="hd-vessel">' + r.boats.filter(function (b) { return !b.own; }).map(function (b) { return '<option' + (b.name === vname ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select></div>';
     if (kind === 'siege') html += '<div class="field"><label for="hd-vessel">Engine</label><select id="hd-vessel">' + Object.keys(SIEGE).map(function (k) { return '<option' + (k === (d.vessel || ui.holdVessel || 'Battering ram') ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select><span class="hint">' + esc(Object.keys(SIEGE).map(function (k) { return k + ': ' + SIEGE[k].what.toLowerCase(); }).join('. ')) + '.</span></div>' +
-      numF('hd-crew', 'Crew', d.crew != null ? d.crew : (SIEGE[d.vessel || ui.holdVessel || 'Battering ram'] || {}).crew, 1, SIEGE_WAGE + ' gp a month each.') + numF('hd-upkeep', 'Upkeep a month, gp', v('upkeep'));
+      numF('hd-crew', 'Crew', d.crew != null ? d.crew : (SIEGE[d.vessel || ui.holdVessel || 'Battering ram'] || {}).crew, 1, SIEGE_WAGE + ' gp a month each, and a quarter as many again keep the engine sound.');
     if (kind === 'airship' && r) html += '<div class="field"><label for="hd-vessel">Airship</label><select id="hd-vessel">' + r.airships.filter(function (a) { return !a.own; }).map(function (a) { return '<option' + (a.name === vname ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></div>';
     var others = holdingsFor(camp.id).filter(function (x) { return (!h || x.id !== h.id) && hasPeople(x); });
     if (kind === 'vassal') html += numF('hd-income', 'Dues he pays a month, gp', v('income'), 1, 'He holds back some if he’s restless.') + numF('hd-vsold', 'Soldiers he can bring', num(d.soldiers, 0)) +
@@ -11007,7 +11015,7 @@
     else if (kind === 'caravan') html += (isNew ? '<div class="field"><label for="hd-wtype">Start with</label><select id="hd-wtype">' + Object.keys(WAGON_TYPES).map(function (k) { return '<option' + (k === 'Wagon' ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select><span class="hint">Buy more of any type from its card.</span></div>' + numF('hd-wagons', 'How many', 1, 1, WAGON.min + ' or more can go out trading.') : '') +
       numF('hd-guards', 'Guards', num(d.guards, 0), 1, WAGON.guard + ' gp a month each. One per wagon turns ambushes into poor runs.');
     else if (hasPeople({ kind: kind }) && !(d.realmInc === false || (d.realmInc == null && Number(d.income)))) html += '<p class="note">What it costs follows the people: one clerk, warden or servant for every hundred it governs, each on a wage, plus the soldiers and the stewards you set. Nothing is a flat fee. To type your own numbers, set Income to a number, save, and edit again.</p>' + numF('hd-income', 'Base income a month, gp', v('income'), 1, 'Only used if you switch Income to a number.');
-    else html += numF('hd-crew', HOLD_LAND[kind] ? 'Household' : 'Crew', v('crew')) + numF('hd-wages', 'Wages a month (all of them), gp', v('wages')) + numF('hd-upkeep', 'Upkeep a month, gp', v('upkeep')) +
+    else html += numF('hd-crew', HOLD_LAND[kind] ? 'Household' : 'Crew', v('crew'), 1, 'Wages and upkeep follow the number of people, each on the wage that kind of work pays. Nothing is a flat fee.') +
       numF('hd-income', HOLD_LAND[kind] ? 'Base income a month, gp' : 'Trade profit on a fair run, gp', v('income'), 1, HOLD_LAND[kind] ? 'Times the area’s wealth, plus extras.' : 'The d20 on payday scales this.');
     if (HOLD_MOVES[kind] && isNew) {
       var cm = commissionOf(kind, vname), tday = t ? t.day : 0;
@@ -11055,7 +11063,9 @@
     var d = Object.assign({}, h ? h.data : {});
     var n = function (k, fallback) { var x = parseFloat(val(k)); return isNaN(x) ? fallback : Math.max(0, x); };
     if (val('hd-vessel') != null) d.vessel = val('hd-vessel');
-    if (val('hd-crew') != null) { d.crew = n('hd-crew', 0); d.wages = n('hd-wages', 0); d.upkeep = n('hd-upkeep', 0); }
+    if (val('hd-crew') != null) d.crew = n('hd-crew', 0);
+    if (val('hd-wages') != null) d.wages = n('hd-wages', 0);
+    if (val('hd-upkeep') != null) d.upkeep = n('hd-upkeep', 0);
     if (val('hd-income') != null) d.income = n('hd-income', 0);
     if (val('hd-inc') != null) d.realmInc = val('hd-inc') === 'realm';
     if (val('hd-moor') != null) d.moor = n('hd-moor', 0);
