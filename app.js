@@ -9429,7 +9429,7 @@
     stores: { n: 'Provisioner', what: 'Food and ship’s stores', goods: ['food', 'sea'] }
   };
   function tradeGoodCats(h) {
-    var d = h.data || {}, f = TRADE_FOCUS[d.focus || 'general'];
+    var d = h.data || {}, f = TRADE_FOCUS[d.focus || 'free'];
     return Array.isArray(d.goods) && d.goods.length ? d.goods : (f && f.goods) || TRADE_GOODS.map(function (g) { return g.cat; });
   }
   function tradeGoodsOf(h) { var c = tradeGoodCats(h); return TRADE_GOODS.filter(function (g) { return c.indexOf(g.cat) >= 0; }); }
@@ -9523,7 +9523,7 @@
         continue;
       }
       var plan = tradePlan(hh, spots, d.loc, tonsFree, flt);
-      if (!plan && d.focus === 'free' && boss) {
+      if (!plan && (d.focus || 'free') === 'free' && boss) {
         var m0 = mapById(travel[h.campaign_id].map_id), A0 = spots.filter(function (s) { return s.label === d.loc; })[0], hub = null;
         if (A0 && m0) spots.forEach(function (B) { if (B === A0 || legGuess(hh, m0, A0, B) > 14) return; var sc = num(B.p.size, 2) * 10 - legGuess(hh, m0, A0, B); if (!hub || sc > hub.sc) hub = { B: B, sc: sc }; });
         if (hub) { var hd = legDays(hh, A0, hub.B); if (hd != null) { d.voy = { from: d.loc, to: hub.B.label, good: 'Nothing', tons: 0, buy: 0, sell: 0, fee: 0, depart: clock + 1, arrive: clock + 1 + hd }; clock += 1; continue; } }
@@ -9579,7 +9579,7 @@
     if (touch && away) html += '<p class="note" style="margin:2px 0 0">' + esc(away) + '</p>';
     html += '</div>';
     if (st.mode === 'trading' || st.mode === 'moored' || st.mode === 'party') {
-      var cats = tradeGoodCats(h), focus = d.focus || 'general';
+      var cats = tradeGoodCats(h), focus = d.focus || 'free';
       html += '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Trading orders</b> · ' + esc(st.mode === 'trading' ? 'it picks its own routes and goods' : 'used when it is sent trading') + '</p>';
       if (touch) {
         html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 150px;min-width:0" id="ho-f-' + id + '" aria-label="Ship type">' + Object.keys(TRADE_FOCUS).map(function (k) { return '<option value="' + k + '"' + (focus === k ? ' selected' : '') + '>' + esc(TRADE_FOCUS[k].n + ': ' + TRADE_FOCUS[k].what) + '</option>'; }).join('') + '<option value="custom"' + (focus === 'custom' ? ' selected' : '') + '>Custom: pick below</option></select>' +
