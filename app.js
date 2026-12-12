@@ -7143,7 +7143,7 @@
   function folkPriceMul(p) {
     var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 1;
     var R = realm[a.campaign_id], w = R && R.econ && R.econ.word && R.econ.word['c:' + (econDistrict(a.id) || 'elsewhere')];
-    return PRICE_WEALTH[w] || 1;
+    return (PRICE_WEALTH[w] || 1) * townMul(p);
   }
   function stockFor(shop) {
     var K = ITEMS.shopKinds[shop.kind] || ITEMS.shopKinds['General store'];
@@ -11640,7 +11640,7 @@
     ignis: { start: 5, cap: 7, court: 0.40, mil: 0.16, inv: 0.16, dist: 'emberwood', line: 'Spends on hired hands, favours and intrigue as much as on timber and roads, and keeps its books close.', buys: ['cuts a new timber road', 'builds a sawmill', 'opens a new charcoal ground', 'raises a toll house'] },
     anvilborn: { start: 11, cap: 16, court: 0.22, mil: 0.16, inv: 0.24, dist: 'greywall holds', line: 'Hoards gold like the dwarves it is, and spends on mines, forges and deep halls.', buys: ['sinks a new shaft', 'builds a bigger forge', 'cuts a new hall', 'paves the mountain road'] },
     marloo: { start: 3, cap: 5, court: 0.52, mil: 0.15, inv: 0.12, dist: 'wildreach', line: 'Cautious and modest: a comfortable household, a small garrison and a little put by for the wild country.', buys: ['clears new fields', 'mends the river road', 'builds a granary', 'raises a watchtower'] },
-    vornak: { start: 1.3, cap: 2.5, court: 0.22, mil: 0.62, inv: 0.04, dist: 'strait march', line: 'Poor and proud: nearly everything goes on soldiers and cutters, and little is left to build with.', buys: ['patches the fog road', 'mends a granary roof'] }
+    vornak: { start: 1.3, cap: 2.3, court: 0.22, mil: 0.62, inv: 0.04, dist: 'strait march', line: 'Poor and proud: nearly everything goes on soldiers and cutters, and little is left to build with.', buys: ['patches the fog road', 'mends a granary roof'] }
   };
   function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
@@ -11668,9 +11668,11 @@
       var men = 0;   // a castle's garrison; a castle-and-town (Kingswatch, Queenswatch) keeps its soldiers and its town lives as any other town does
       if (seat && seat.type === 'knight') { men = Math.min(num(p.pop, 0), 400); F(seat.id).garrison += men * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); if (num(p.size, 2) < 2) return; }
       var tm = 1; (p.tags || []).forEach(function (t) { tm += ECON_TAG[t] || 0; });
-      var people = Math.max(0, num(p.pop, 0) - men) + num(p.rural, 0), dv = ((R.econ || {}).dev || {})[dk] || 0, O = people * ECON.head * tm * (1 + dv);
+      var people = Math.max(0, num(p.pop, 0) - men) + num(p.rural, 0), dv = ((R.econ || {}).dev || {})[dk] || 0, wE = R.econ || {}, wm = 1;
+      if (num(p.size, 2) >= 2) { var wT = (wE.town || {})[a.id]; if (wT) wm = 0.7 + 0.6 * wT.pr; } else if ((wE.vil || {})[a.id] != null) wm = wE.vil[a.id];   // a fed, safe town pays more; a burned village pays less
+      var O = people * ECON.head * tm * (1 + dv) * wm;
       var adj = evFoodAdj(p), fd = (p.food == null ? 100 : num(p.food, 100)) + adj;
-      var G = Math.max(0, fd - 100) / 100 * people * ECON.grain, D = Math.max(0, -adj) / 100 * people * ECON.grain;
+      var G = Math.max(0, fd - 100) / 100 * people * ECON.grain * (num(p.size, 2) >= 2 ? 1 : wm), D = Math.max(0, -adj) / 100 * people * ECON.grain;
       var L = ECON.tithe * G + ECON.rent * O * (1 + 2 * dv), holder = seat;
       // Who else lives off this place: common folk, merchants, guilds, the Church and the crooks.
       var sz = num(p.size, 2), port = hasTag(p, 'port'), trade = hasTag(p, 'trade');
@@ -11779,6 +11781,108 @@
       }
     });
   }
+  /* Towns and villages that live from month to month, the way Bannerlord's do.
+     Every town keeps a stock of six goods (1 is normal; short stock means dear prices). Villages grow food (their hearth) and feed the district's towns;
+     raiders hit villages when the lord's men are too few. Caravans move goods from the town with plenty to the town that is short, so prices even out,
+     unless the road is cut, the sea is full of pirates or the way is unsafe. A town that is fed and safe grows prosperous, and a prosperous town pays more. */
+  var WG = ['food', 'wood', 'ore', 'metal', 'sea', 'cloth'];
+  var WG_NAME = { food: 'grain', wood: 'timber', ore: 'ore and coal', metal: 'iron and tools', sea: 'ship’s stores', cloth: 'cloth' };
+  var WG_MAKES = { farming: 'food', grain: 'food', fishing: 'food', timber: 'wood', charcoal: 'wood', mining: 'ore', coal: 'ore', stone: 'ore', forge: 'metal', shipyard: 'sea', salt: 'sea', wool: 'cloth', cloth: 'cloth' };
+  function wgPrice(s) { return Math.max(0.55, Math.min(2.2, Math.pow(1 / Math.max(0.2, s), 0.8))); }
+  function econWorld(R, campId, day, c) {
+    var E = R.econ; E.town = E.town || {}; E.vil = E.vil || {}; E.sec = E.sec || {}; E.wNews = E.wNews || {};
+    var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
+    var ev = evActive(campId), towns = [], vills = {}, news = (R.news = R.news || []);
+    function inD(e, dk) { return String(e.district || '').toLowerCase() === dk; }
+    function push(t, rumour, a, fid) { var o = a ? placeXY(campId, a.slug, a.title) : null; news.push({ day: day, fid: fid || '', text: t, rumour: rumour || '', at: a ? a.title : '', ox: o ? o.x : null, oy: o ? o.y : null, petty: true }); }
+    places.forEach(function (p) {
+      var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
+      var dk = econDistrict(a.id) || 'elsewhere', sz = num(p.size, 2);
+      if (sz >= 2) {
+        var T = E.town[a.id];
+        if (!T) { T = E.town[a.id] = { pr: 0.5, s: {} }; WG.forEach(function (g) { T.s[g] = 0.9 + Math.random() * 0.2; }); }
+        towns.push({ p: p, a: a, dk: dk, T: T, port: hasTag(p, 'port') });
+      } else { (vills[dk] = vills[dk] || []).push({ p: p, a: a }); }
+    });
+    // Villages: hearth recovers toward what the season allows.
+    var hearth = {};
+    Object.keys(vills).forEach(function (dk) {
+      var sum = 0; vills[dk].forEach(function (v) {
+        var cur = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id], tgt = Math.max(0.5, Math.min(1.25, 1 + evFoodAdj(v.p) / 100));
+        cur += 0.12 * (tgt - cur); E.vil[v.a.id] = Math.round(cur * 1000) / 1000; sum += cur;
+      });
+      hearth[dk] = sum / vills[dk].length;
+    });
+    // Security: the lord's men against whatever is troubling the district.
+    var secs = {};
+    Object.keys(ECON_LORD).forEach(function (dk) {
+      var lord = facs[ECON_LORD[dk]], str = lord ? lord.strength : 3, press = 0;
+      ev.forEach(function (e) { if (!inD(e, dk)) return; if (e.kind === 'pirates') press += 0.08 * (1 + e.str); else if (e.kind === 'siege') press += 0.1; else if (e.kind === 'cut_road') press += 0.05; });
+      secs[dk] = E.sec[dk] = Math.round(Math.max(0.1, Math.min(0.95, 0.2 + 0.13 * str - press)) * 1000) / 1000;
+    });
+    // Raiders: the thinner the guard, the likelier a village burns.
+    Object.keys(vills).forEach(function (dk) {
+      var sec = secs[dk] == null ? 0.6 : secs[dk]; if (Math.random() > 0.14 * (1 - sec)) return;
+      var v = vills[dk][Math.floor(Math.random() * vills[dk].length)], sea = hasTag(v.p, 'port') || hasTag(v.p, 'fishing');
+      E.vil[v.a.id] = Math.max(0.2, (E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]) - 0.5);
+      push((sea ? 'Pirates put in at ' : 'Raiders hit ') + v.a.title + ' and burn the stores.', (sea ? 'They say pirates landed at ' : 'They say raiders struck ') + v.a.title + '.', v.a, ECON_LORD[dk]);
+    });
+    // Making and using: every town eats and wears out about the same, and makes what its trades make.
+    var raw = {}, need = towns.length * 0.10, avgS = {}; WG.forEach(function (g) { raw[g] = 0; avgS[g] = towns.length ? towns.reduce(function (x, t) { return x + t.T.s[g]; }, 0) / towns.length : 1; });
+    towns.forEach(function (t) { t.make = {}; WG.forEach(function (g) { t.make[g] = 0.03; }); (t.p.tags || []).forEach(function (tg) { var g = WG_MAKES[tg]; if (g && g !== 'food') t.make[g] = Math.min(0.5, t.make[g] + 0.09); }); WG.forEach(function (g) { raw[g] += t.make[g]; }); });
+    towns.forEach(function (t) {
+      var T = t.T, fd = (t.p.food == null ? 100 : num(t.p.food, 100)) + 2.5 * evFoodAdj(t.p), hv = hearth[t.dk] == null ? 1 : hearth[t.dk];
+      WG.forEach(function (g) {
+        var make = g === 'food' ? (0.095 * Math.max(0.2, fd) / 100 + 0.012 * hv) * Math.max(0.85, Math.min(1.15, 1 + 0.8 * (1 - avgS.food))) : t.make[g] * Math.max(0.5, Math.min(4, 1.2 * need / Math.max(0.01, raw[g]) * Math.max(0.6, Math.min(2.5, 1 + 2 * (1 - avgS[g])))));
+        T.s[g] += make - 0.10; if (T.s[g] > 1) T.s[g] -= 0.04 * (T.s[g] - 1);
+        T.s[g] = Math.max(0.05, Math.min(2.5, T.s[g]));
+      });
+    });
+    // Caravans: from the town with the most to the town with the least.
+    var cut = {}, pir = {}; ev.forEach(function (e) { var d = String(e.district || '').toLowerCase(); if (e.kind === 'cut_road') cut[d] = 1; if (e.kind === 'pirates') pir[d] = 1; });
+    WG.forEach(function (g) {
+      var hi = towns.slice().sort(function (x, y) { return y.T.s[g] - x.T.s[g]; }), lo = hi.slice().reverse();
+      for (var i = 0; i < Math.min(8, Math.floor(towns.length / 2)); i++) {
+        var A = hi[i], B = lo[i], gap = A.T.s[g] - B.T.s[g]; if (A === B || gap < 0.25) break;
+        var both = A.port && B.port, eff = A.dk === B.dk ? 0.95 : both ? 0.9 : 0.75;
+        if (!both && (cut[A.dk] || cut[B.dk])) eff *= 0.5; if (both && (pir[A.dk] || pir[B.dk])) eff *= 0.7;
+        var sA = secs[A.dk] == null ? 0.6 : secs[A.dk], sB = secs[B.dk] == null ? 0.6 : secs[B.dk], q = Math.min(0.12, 0.3 * gap), lost = 0.3 * (1 - (sA + sB) / 2);
+        A.T.s[g] -= q; B.T.s[g] += q * eff * (1 - lost);
+        var lordB = ECON_LORD[B.dk]; if (lordB && E.gold[lordB] != null) E.gold[lordB] += Math.round(0.04 * q * 15000 * wgPrice(B.T.s[g]));
+      }
+    });
+    // Prosperity: fed, supplied, safe and built up, a town thrives; hungry and raided, it shrinks.
+    towns.forEach(function (t) {
+      var T = t.T, sec = secs[t.dk] == null ? 0.6 : secs[t.dk], dv = (E.dev || {})[t.dk] || 0, oth = 0;
+      WG.forEach(function (g) { if (g !== 'food') oth += Math.min(1, T.s[g]); }); oth /= 5;
+      var tgt = 0.05 + 0.30 * Math.min(1, T.s.food) + 0.15 * sec + 0.05 * oth + 0.4 * dv;
+      T.pr = Math.round(Math.max(0.05, Math.min(0.98, T.pr + 0.06 * (tgt - T.pr))) * 1000) / 1000;
+      T.s.food = Math.round(T.s.food * 1000) / 1000; WG.forEach(function (g) { T.s[g] = Math.round(T.s[g] * 1000) / 1000; });
+      if (T.s.food < 0.6 && day - (E.wNews[t.a.id] || -999) > 150) { E.wNews[t.a.id] = day; push('Grain runs short at ' + t.a.title + ' and bread is dear.', 'They say bread is dear at ' + t.a.title + ' and folk are going hungry.', t.a, ECON_LORD[t.dk]); }
+    });
+  }
+  /* Used by the shops: what a town's stock does to its prices. Food counts most. */
+  function townMul(p) {
+    var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 1;
+    var R = realm[a.campaign_id], E = R && R.econ; if (!E || !E.town) return 1;
+    var T = E.town[a.id]; if (!T) return 1;
+    var v = 0.4 * wgPrice(T.s.food); ['wood', 'ore', 'metal', 'sea', 'cloth'].forEach(function (g) { v += 0.12 * wgPrice(T.s[g]); });
+    return Math.max(0.9, Math.min(1.3, 1 + 0.5 * (v - 1)));
+  }
+  function worldHtml(R, campId) {
+    var E = R.econ; if (!E || !E.town) return '';
+    var by = {}; places.forEach(function (p) { var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || !E.town[a.id]) return; var d = econDistrict(a.id) || 'elsewhere'; (by[d] = by[d] || []).push({ a: a, T: E.town[a.id] }); });
+    var out = '<section class="block"><h2 class="sec-title">Towns and roads<small>how the markets are doing</small></h2>';
+    Object.keys(by).sort().forEach(function (d) {
+      var ts = by[d], pr = ts.reduce(function (x, t) { return x + t.T.pr; }, 0) / ts.length, sec = E.sec[d];
+      var pw = pr >= 0.7 ? 'thriving' : pr >= 0.55 ? 'doing well' : pr >= 0.42 ? 'getting by' : pr >= 0.3 ? 'struggling' : 'in a bad way';
+      var sw = sec == null ? '' : sec >= 0.75 ? 'the roads are well kept' : sec >= 0.5 ? 'the roads are mostly safe' : 'raiders are bold';
+      var lines = []; ts.forEach(function (t) { WG.forEach(function (g) { var s = t.T.s[g]; if (s < 0.6) lines.push(t.a.title + ': ' + WG_NAME[g] + ' is short'); else if (s > 1.7) lines.push(t.a.title + ': ' + WG_NAME[g] + ' is plentiful'); }); });
+      out += '<details style="margin-bottom:6px"><summary><b>' + esc(dTitle(d)) + '</b> <span class="note">(towns ' + pw + (sw ? ', ' + sw : '') + ')</span></summary><p class="note" style="margin:4px 0">' +
+        (lines.length ? lines.slice(0, 8).map(esc).join('<br>') : 'Nothing short and nothing in glut.') + '</p></details>';
+    });
+    return out + '</section>';
+  }
   function econTurn(R, campId, day) {
     var c = econCompute(campId, R); econEnsure(R, c); var E = R.econ;
     // What happened in the realm this month (debts called in, a good trade, new walls) was a swing in a house's wealth: it moves real gold too.
@@ -11791,6 +11895,7 @@
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], h.income)] || f.wealth;
     });
     econMinds(R, campId, day, c);
+    econWorld(R, campId, day, c);
     Object.keys(c.ent).forEach(function (id) {
       var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
       if (g > cap) g -= 0.2 * (g - cap);
@@ -11898,6 +12003,7 @@
     var cs = ents('common'), ms = ents('merchant'), ppl = 0; Object.keys(c.agg).forEach(function (d) { ppl += c.agg[d].people; });
     var sum = function (l, k) { return l.reduce(function (a, e) { return a + (k === 'gold' ? num(E.gold[e.id], 0) : e[k]); }, 0); };
     var cInc = sum(cs, 'income'), cGold = sum(cs, 'gold');
+    html += worldHtml(R, camp.id);
     html += '<section class="block"><h2 class="sec-title">Everyone, rolled up</h2><p class="note">About ' + Math.round(ppl).toLocaleString('en-US') + ' people. Common folk hold ' + gp(cGold) + ' between them, ' + (cInc > 0 ? (cGold / cInc).toFixed(1) : '0') + ' months of earnings, and are <b>' + econWord(cGold, cInc) + '</b>. Merchants hold ' + gp(sum(ms, 'gold')) + ' and are <b>' + econWord(sum(ms, 'gold'), sum(ms, 'income')) + '</b>.</p></section>';
     html += '<p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
     $view.innerHTML = html + '</div>';
