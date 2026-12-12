@@ -12003,6 +12003,7 @@
     var R = realm[camp.id];
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a></p><h1>Wealth of the realm</h1></div></section><div class="page">';
     if (!R || !R.factions) { ensureRealm(camp.id); $view.innerHTML = head + '<div class="empty">Setting up the realm…</div></div>'; return; }
+    econAuto(camp.id);
     var c = econCompute(camp.id, R);
     if (econEnsure(R, c)) { var R2 = clone(R); econEnsure(R2, c); saveRealm(camp.id, R2); $view.innerHTML = head + '<div class="empty">Counting the coin…</div></div>'; return; }
     var E = R.econ, arrow = function (n) { return n > 50 ? '▲' : n < -50 ? '▼' : '▬'; };
@@ -12146,6 +12147,24 @@
   }
   // What a day's work costs here: the district's common folk set it, and plague or siege push it up.
   function labourMul(p) { return folkPriceMul(p) * evLabourMult(p); }
+  /* The world keeps going while nobody pushes a button. When the DM opens the app and days have passed since the realm last turned, the money side of it
+     (coffers, towns, villages, caravans, loans) turns once for every month that was missed, up to two years at a time. The rolls for who does what to
+     whom stay with the DM. */
+  function econAuto(campId) {
+    var R0 = realm[campId], t = travel[campId]; if (!dmView() || !t || !loaded.realm || !loaded.wiki || !R0 || !R0.factions || R0.evOff) return;
+    var day = num(t.day, 1); if (R0.next != null && day < R0.next) return;
+    ui.econRun = ui.econRun || {}; if (ui.econRun[campId]) return; ui.econRun[campId] = 1;
+    var R = clone(R0), d = R.next == null ? day : R.next, turns = 0;
+    if (day - d > 25 * PAY_EVERY) d = day - 25 * PAY_EVERY;   // longer than two years: only the last two count
+    while (d <= day && turns < 26) {
+      if (!(R.econ && R.econ.day != null && d - R.econ.day < 14)) { econTurn(R, campId, d); turns++; }
+      d += PAY_EVERY;
+    }
+    if (d <= day) d = day + 1;
+    R.news = (R.news || []).slice(-200); R.next = d;
+    var clear = function () { ui.econRun[campId] = 0; };
+    saveRealm(campId, R).then(clear, clear);
+  }
   function evRoll(campId) {
     var t = travel[campId]; if (!dmView() || !t || !loaded.realm || !ensureRealm(campId)) return;
     var R = realm[campId]; if (!R || R.evOff) return;   // never start a realm record from here: the realm page sets its own up
@@ -12250,7 +12269,7 @@
   }
   function eventsCard(camp) {
     if (!dmView()) return '';
-    evRoll(camp.id);
+    evRoll(camp.id); econAuto(camp.id);
     var R = realm[camp.id], t = travel[camp.id]; if (!R || !t || R.evOff) return '';
     var day = num(t.day, 1), html = '';
     (R.events || []).filter(function (e) { return e.status === 'proposed' && EV_KINDS[e.kind] && num(e.end, 0) >= day; }).forEach(function (e) {
@@ -12502,7 +12521,7 @@
       if (out.rumour) R.factions.forEach(function (x) { if (!x.secret) return; var v = x.veil || 'people nobody can name'; out.rumour = out.rumour.split('young ' + shortName(x.name) + ' commander').join('new leader among ' + v).split(x.name + '’s').join('their').split(x.name).join(v).split(shortName(x.name)).join(v); out.rumour = out.rumour.charAt(0).toUpperCase() + out.rumour.slice(1); });
       if (out.text) { var sm = fa.id === 'wolves' ? wolvesOrigin(campId, R, out.text) : fa.id === 'coralyn' ? seatMarker(campId, fa) : eventOrigin(campId, fa, out.text); R.news.push({ day: day, fid: fa.id, roll: roll, text: out.text, rumour: out.rumour, party: out.party, major: out.major, petty: out.petty, ox: sm ? sm.x : null, oy: sm ? sm.y : null, at: sm ? midLabel(sm.label) : '', far: fa.id === 'coralyn' && !out.major }); }
     });
-    econTurn(R, campId, day);
+    if (!R.econ || R.econ.day == null || day - R.econ.day >= 14) econTurn(R, campId, day);   // the economy may already have turned by itself
     R.news = R.news.slice(-200);
     R.next = day + PAY_EVERY;
     saveRealm(campId, R, 'The realm has moved');
