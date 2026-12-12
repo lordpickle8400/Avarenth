@@ -9371,7 +9371,6 @@
   var PLACE_UP = { manor: [[600, 60], [1500, 120]], castle: [[2500, 90], [6000, 150]], town: [[8000, 120], [20000, 200]] };
   function roman(n) { return ['', 'I', 'II', 'III'][n] || String(n); }
   function placeLevel(h) { return Math.max(1, Math.min(3, num((h.data || {}).level, 1))); }
-  function govOf(h) { var g = (h.data || {}).gov; return g && g.name ? { name: g.name, skill: Math.max(1, Math.min(5, num(g.skill, 1))) } : null; }
   /* Policies cost nothing to set but have a price in the long run. Grain is counted in months of food in the stores; the garrison stance is how the soldiers spend their days. */
   var POL = {
     garrison: { Relaxed: { what: 'Soldiers keep to the barracks. No extra cost.' }, Drilled: { def: 1, up: 20, what: 'Defense +1, 20 gp a month' }, 'Sworn watch': { def: 1, calm: 1, up: 45, what: 'Defense +1, unrest eases 1 more a month, 45 gp a month' } },
@@ -9674,7 +9673,7 @@
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
     if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
     if (ruinOf(h)) return 0;
-    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) + Math.round(adminOf(h)) + (placeLevel(h) - 1) * ({ manor: 10, castle: 30, town: 80 }[h.kind] || 0) + (govOf(h) ? govOf(h).skill * 15 : 0) : 0);
+    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) + Math.round(adminOf(h)) + (placeLevel(h) - 1) * ({ manor: 10, castle: 30, town: 80 }[h.kind] || 0) : 0);
   }
   function titleOf(h) { var d = h.data || {}; if (d.title) return d.title; return h.kind === 'castle' ? 'Knight of ' + h.name : h.kind === 'town' ? 'Baron of ' + (d.at || h.name) : h.kind === 'manor' ? 'Lord of ' + h.name : ''; }
   // The table's d20 for a land holding's month. raid: averted at that defense. stores: a granary halves it.
@@ -9968,7 +9967,7 @@
     if (!hasPeople(h)) return inc;
     if (ruinOf(h)) return 0;
     inc += buildSum(h, 'inc');
-    inc *= (foodOf(h) <= 0 ? 0.7 : 1) * (1 + (polOf(h).grain === 'Sell surplus' && foodOf(h) <= 2 ? 0 : (POL.grain[polOf(h).grain].inc || 0))) * (1 + 0.15 * (placeLevel(h) - 1) + (govOf(h) ? 0.05 * govOf(h).skill : 0));
+    inc *= (foodOf(h) <= 0 ? 0.7 : 1) * (1 + (polOf(h).grain === 'Sell surplus' && foodOf(h) <= 2 ? 0 : (POL.grain[polOf(h).grain].inc || 0))) * (1 + 0.15 * (placeLevel(h) - 1));
     return inc * (TAX[d.tax || 'Normal'] || TAX.Normal).mul * folkOf(d.unrest).mul;
   }
   function tradeRoll(h, d20) {
@@ -10899,8 +10898,8 @@
     if (h.kind === 'vassal') return fealtyHtml(h);
     if (!hasPeople(h)) return '';
     var d = h.data || {}, t = travel[h.campaign_id], day = t ? t.day : 0, built = Object.keys(builtOf(h));
-    var going = (d.projects || []).filter(function (p) { return num(p.done, 0) > day; }), gv = govOf(h), lv = placeLevel(h);
-    var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · ' + esc((PLACE_LV[h.kind] || [])[lv - 1] || '') + (gv ? ' · steward ' + esc(gv.name) + ' (' + gv.skill + '/5)' : '') + ' · stores ' + foodOf(h).toFixed(1) + ' of ' + foodCap(h) + ' months' + (placeProsper(h) != null ? ' · realm prosperity ' + Math.round(placeProsper(h) * 100) + '%' : '') + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
+    var going = (d.projects || []).filter(function (p) { return num(p.done, 0) > day; }), lv = placeLevel(h), bs = bossOf(h);
+    var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · ' + esc((PLACE_LV[h.kind] || [])[lv - 1] || '') + (bs ? ' · steward ' + esc(bs.name) + (bossLine(h) ? ' (' + esc(bossLine(h)) + ')' : '') : ' · no steward') + ' · stores ' + foodOf(h).toFixed(1) + ' of ' + foodCap(h) + ' months' + (placeProsper(h) != null ? ' · realm prosperity ' + Math.round(placeProsper(h) * 100) + '%' : '') + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
       '<div class="tbl"><div class="tbl-row"><div class="main"><b>The folk</b><span>' + esc(num(d.pop, POP_DEF[h.kind]).toLocaleString() + ' people · ' + (d.tax || 'Normal') + ' tax · defense ' + defenseOf(h) + (dmView() ? ' · unrest ' + num(d.unrest, 2) + '/10' : '')) + '</span></div>' + folkTag(d.unrest) + '</div></div>';
     html += '<p class="note" style="margin:6px 0 0">' + (built.length ? 'Standing: ' + esc(built.map(function (k) { var l = builtOf(h)[k]; return l > 1 ? k + ' ' + roman(l) : k; }).join(', ')) + '.' : 'Nothing built yet.') +
       (going.length ? ' Being built: ' + esc(going.map(function (p) { var l = num(p.done, 0) - day; return (p.name === '@level' ? 'Raising to ' + (PLACE_LV[h.kind] || [])[num(p.lvl, 2) - 1] : p.name + (num(p.lvl, 1) > 1 ? ' ' + roman(num(p.lvl, 1)) : '')) + ' (' + l + (l === 1 ? ' day' : ' days') + ')'; }).join(', ')) + '.' : '') + '</p>' +
@@ -10913,7 +10912,6 @@
         (can.length ? '<select class="input rar-sel" id="hbuild-' + esc(h.id) + '" aria-label="Build">' + can.map(function (b) { return '<option value="' + esc(b.n) + '">' + esc((bl[b.n] ? b.n + ' → ' + roman(bl[b.n] + 1) : b.n) + ' · ' + (b.cost * ((bl[b.n] || 0) + 1)).toLocaleString() + ' gp · ' + Math.ceil(b.days * (1 + 0.5 * (bl[b.n] || 0))) + ' days') + '</option>'; }).join('') + '</select>' +
           '<button type="button" class="btn small" data-act="hold-build" data-id="' + esc(h.id) + '">Build</button>' : '') + '</div>' +
         (lv < 3 && !going.some(function (p) { return p.name === '@level'; }) ? '<div class="actions tight" style="margin-top:6px"><button type="button" class="btn small" data-act="hold-upgrade" data-id="' + esc(h.id) + '">Raise to ' + esc(PLACE_LV[h.kind][lv]) + ' · ' + PLACE_UP[h.kind][lv - 1][0].toLocaleString() + ' gp · ' + PLACE_UP[h.kind][lv - 1][1] + ' days</button></div>' : '') +
-        '<div class="actions tight" style="flex-wrap:wrap;align-items:center;margin-top:6px"><input class="input" id="hgovn-' + esc(h.id) + '" maxlength="60" placeholder="Steward’s name" value="' + esc(gv ? gv.name : '') + '" style="max-width:150px"><select class="input rar-sel" id="hgovs-' + esc(h.id) + '" aria-label="Steward skill">' + [1, 2, 3, 4, 5].map(function (k) { return '<option value="' + k + '"' + (gv && gv.skill === k ? ' selected' : '') + '>Skill ' + k + ' · ' + (k * 15) + ' gp a month</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="hold-gov" data-id="' + esc(h.id) + '">' + (gv ? 'Change' : 'Appoint') + '</button>' + (gv ? '<button type="button" class="btn small quiet" data-act="hold-gov-off" data-id="' + esc(h.id) + '">Dismiss</button>' : '') + '</div>' +
         '<div class="actions tight" style="flex-wrap:wrap;align-items:center;margin-top:6px"><select class="input rar-sel" id="hpg-' + esc(h.id) + '" aria-label="Garrison stance">' + Object.keys(POL.garrison).map(function (k) { return '<option' + (k === polOf(h).garrison ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select><select class="input rar-sel" id="hpr-' + esc(h.id) + '" aria-label="Grain policy">' + Object.keys(POL.grain).map(function (k) { return '<option' + (k === polOf(h).grain ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="hold-pol" data-id="' + esc(h.id) + '">Set policy</button></div>' +
         '<p class="note" style="margin:4px 0 0">' + esc(POL.garrison[polOf(h).garrison].what + ' ' + POL.grain[polOf(h).grain].what) + '</p>' +
         '<p class="note" style="margin:4px 0 0">Orders go by letter, so you don’t have to be there. Building is paid from the coffer up front. Low tax eases the folk, high tax angers them.</p>';
@@ -11292,7 +11290,7 @@
         fb += pg - (typeof ev !== 'undefined' && ev && ev.stores ? 1.5 * (gr ? 0.5 : 1) : 0);
         d.food = Math.round(Math.max(0, Math.min(foodCap({ campaign_id: h.campaign_id, data: d }), fb)) * 100) / 100;
         if (d.food <= 0) rep.push('The stores are empty. People are going hungry.'); else if (d.food < 1) rep.push('The stores are nearly empty.');
-        var du = (d.food <= 0 ? 2 : 0) - (POL.garrison[polOf({ data: d }).garrison].calm || 0) + evUnrest + (bx.unrest || 0) + (TAX[d.tax || 'Normal'] || TAX.Normal).unrest - buildSum({ campaign_id: h.campaign_id, data: d }, 'calm') - (govOf({ data: d }) && govOf({ data: d }).skill >= 4 ? 1 : 0) + (keep >= num(d.pop, POP_DEF[h.kind]) / 50 ? -1 : 0) + (short ? 1 : 0) + (garUnpaid ? 1 : 0);
+        var du = (d.food <= 0 ? 2 : 0) - (POL.garrison[polOf({ data: d }).garrison].calm || 0) + evUnrest + (bx.unrest || 0) + (TAX[d.tax || 'Normal'] || TAX.Normal).unrest - buildSum({ campaign_id: h.campaign_id, data: d }, 'calm') + (keep >= num(d.pop, POP_DEF[h.kind]) / 50 ? -1 : 0) + (short ? 1 : 0) + (garUnpaid ? 1 : 0);
         var was = folkOf(unrest).w; unrest = Math.max(0, Math.min(10, unrest + du)); d.unrest = unrest;
         var now = folkOf(unrest).w;
         rep.push(now === 'In revolt' ? 'The folk have risen and hold the place against you.' : now !== was ? 'The folk are ' + now.toLowerCase() + ' now.' : 'The folk are ' + now.toLowerCase() + '.');
@@ -12031,8 +12029,8 @@
     (typeof holdings !== 'undefined' ? holdings : []).forEach(function (h) {
       var d = h.data || {}; if (h.campaign_id !== campId || !(h.kind === 'manor' || h.kind === 'castle' || h.kind === 'town') || !d.at) return;
       var art = articles.filter(function (x) { return x.campaign_id === campId && x.title === d.at; })[0]; if (!art) return;
-      var df = typeof defenseOf === 'function' ? defenseOf(h) : 0, bl = typeof buildSum === 'function' ? buildSum(h, 'inc') : 0, gv = typeof govOf === 'function' && govOf(h) ? govOf(h).skill : 0, un = num(d.unrest, 2), tx = { Low: -1, Normal: 0, High: 1, Crushing: 2 }[d.tax || 'Normal'] || 0;
-      var pr = Math.min(0.08, bl / 600) + 0.01 * gv - 0.025 * tx - (un >= 6 ? 0.05 : un <= 1 ? -0.02 : 0) - (d.food != null && Number(d.food) <= 0 ? 0.05 : 0);
+      var df = typeof defenseOf === 'function' ? defenseOf(h) : 0, bl = typeof buildSum === 'function' ? buildSum(h, 'inc') : 0, fx = typeof bossFx === 'function' ? bossFx(h) : {}, un = num(d.unrest, 2), tx = { Low: -1, Normal: 0, High: 1, Crushing: 2 }[d.tax || 'Normal'] || 0;
+      var pr = Math.min(0.08, bl / 600) + 0.1 * (fx.inc || 0) - 0.01 * (fx.unrest || 0) - (fx.lazy ? 0.03 : 0) - 0.025 * tx - (un >= 6 ? 0.05 : un <= 1 ? -0.02 : 0) - (d.food != null && Number(d.food) <= 0 ? 0.05 : 0);
       pfx[art.id] = (pfx[art.id] || 0) + pr; var dk = econDistrict(art.id); if (dk) psec[dk] = Math.min(0.1, (psec[dk] || 0) + Math.min(0.05, 0.012 * df));
     });
     // Villages: hearth recovers toward what the season allows.
@@ -12742,8 +12740,6 @@
       case 'hold-settle': case 'hold-empty': var hst = holdingById(el.getAttribute('data-id')); if (hst) settleHold(hst, act === 'hold-settle'); break;
       case 'hold-upgrade': var hup = holdingById(el.getAttribute('data-id')); if (hup) holdOrder(hup, 'upgrade', 'place'); break;
       case 'hold-rush': case 'hold-cancel': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act.slice(5), el.getAttribute('data-arg')); break;
-      case 'hold-gov-off': var hgo = holdingById(el.getAttribute('data-id')); if (hgo) holdOrder(hgo, 'gov', 'none'); break;
-      case 'hold-gov': var hgv = holdingById(el.getAttribute('data-id')); if (hgv) { var gn = (document.getElementById('hgovn-' + hgv.id) || {}).value, gs = (document.getElementById('hgovs-' + hgv.id) || {}).value; if (!gn || !gn.trim()) toast('Name the steward first.'); else holdOrder(hgv, 'gov', gn.replace(/\|/g, ' ').trim() + '|' + gs); } break;
       case 'hold-tax': var htx = holdingById(el.getAttribute('data-id')); if (htx) holdOrder(htx, 'tax'); break;
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
       case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
