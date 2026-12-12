@@ -11813,7 +11813,11 @@
       T('hand', 'Racketeering in the cities', hd); T('scales', 'Smuggling and blackmail in the ports', sc); T('scales', 'Selling slaves through the ports', sl); T('scales', 'Raids on hamlets and villages', rd); T('wolves', 'Raiding the sea lanes', wo); T('cult', 'Offerings, thefts and the desperate', cu);
       A.crimeM += skim + hd + sc + wo; A.crimeC += cu + rd + sl;
       T('church', 'Tithe from the faithful', ECON.church * (cg + 0.5 * mg));
-      if (ph) { (out.party = out.party || {})[a.id] = { n: a.title, L: L, people: people, hid: ph.id }; return; }   // held by the party: no lord's purse gets it
+      if (ph) {   // held by the party: a manor takes a slice of a big place, a town takes all of it; the rest stays with the old lord
+        var PS = { manor: [0.4, 20, 250], castle: [0.8, 50, 700], town: [1, 150, 2500] }[ph.kind] || [1, 0, 1e9], Lp = Math.max(PS[1], Math.min(PS[2], L * PS[0]));
+        (out.party = out.party || {})[a.id] = { n: a.title, L: Lp, people: people, hid: ph.id };
+        if (Lp >= L || PS[0] >= 1 && Lp >= L * 0.999) return; L = L - Lp;
+      }
       if (!holder && lord) {
         var xy = placeXY(campId, a.slug, a.title), best = null, bd = 1e9;
         if (xy && num(p.size, 2) <= 1) castles.forEach(function (c) { if (liegeOf(c.f) !== lord) return; var d = (c.xy.x - xy.x) * (c.xy.x - xy.x) + (c.xy.y - xy.y) * (c.xy.y - xy.y); if (d < bd) { bd = d; best = c.f; } });
