@@ -11631,6 +11631,17 @@
        a bad harvest or siege (a food shortfall from events) is paid out in relief, half by the holder, half by the elders */
   var ECON = { head: 0.4, tithe: 0.33, rent: 0.06, grain: 0.25, fees: 0.04, scutage: 0.10, vassal: 0.20, upkeep: 3, house: 0.65, watch: 0.7, navy: 6000, chain: 2500, church: 0.025, dues: 0.04, skim: 0.05, famine: 0.4, liveC: 0.8, liveM: 0.7 };
   var ECON_GUILD = { merchants: ['trade'], shipwrights: ['shipyard', 'port'], salters: ['salt'], weavers: ['cloth', 'wool'], ferrymen: ['river'], millers: ['grain'], tinkers: ['forge', 'mining'] };
+  /* Mindsets: what each great house does with the money left after its fixed costs.
+     start = months of income in the coffers at the start; court, mil and inv are shares of what is free each month; the rest is saved.
+     Military spending sets how strong the house stays. Investment goes into the house's own district and slowly lifts what it earns. */
+  var ECON_MIND = {
+    dorn: { start: 6, cap: 9, court: 0.50, mil: 0.14, inv: 0.18, dist: 'crownlands', line: 'Keeps a great court and a standing army, and pays for roads, walls and markets across the Crownlands.', buys: ['mends the king’s roads', 'raises a new market hall', 'repairs the walls', 'builds a bridge'] },
+    caspian: { start: 10, cap: 14, court: 0.38, mil: 0.10, inv: 0.34, dist: 'golden coast', line: 'Merchant lords who put their money back into ports, warehouses and ships, and keep a deep purse.', buys: ['widens the quays', 'builds a new warehouse row', 'dredges the harbour', 'lays a new slipway'] },
+    ignis: { start: 5, cap: 7, court: 0.40, mil: 0.16, inv: 0.16, dist: 'emberwood', line: 'Spends on hired hands, favours and intrigue as much as on timber and roads, and keeps its books close.', buys: ['cuts a new timber road', 'builds a sawmill', 'opens a new charcoal ground', 'raises a toll house'] },
+    anvilborn: { start: 11, cap: 16, court: 0.22, mil: 0.16, inv: 0.24, dist: 'greywall holds', line: 'Hoards gold like the dwarves it is, and spends on mines, forges and deep halls.', buys: ['sinks a new shaft', 'builds a bigger forge', 'cuts a new hall', 'paves the mountain road'] },
+    marloo: { start: 3, cap: 5, court: 0.52, mil: 0.15, inv: 0.12, dist: 'wildreach', line: 'Cautious and modest: a comfortable household, a small garrison and a little put by for the wild country.', buys: ['clears new fields', 'mends the river road', 'builds a granary', 'raises a watchtower'] },
+    vornak: { start: 1.3, cap: 2.5, court: 0.22, mil: 0.62, inv: 0.04, dist: 'strait march', line: 'Poor and proud: nearly everything goes on soldiers and cutters, and little is left to build with.', buys: ['patches the fog road', 'mends a granary roof'] }
+  };
   function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
   var ECON_LORD = { 'golden coast': 'caspian', 'emberwood': 'ignis', 'greywall holds': 'anvilborn', 'crownlands': 'dorn', 'wildreach': 'marloo', 'strait march': 'vornak' };
@@ -11657,10 +11668,10 @@
       var men = 0;   // a castle's garrison; a castle-and-town (Kingswatch, Queenswatch) keeps its soldiers and its town lives as any other town does
       if (seat && seat.type === 'knight') { men = Math.min(num(p.pop, 0), 400); F(seat.id).garrison += men * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); if (num(p.size, 2) < 2) return; }
       var tm = 1; (p.tags || []).forEach(function (t) { tm += ECON_TAG[t] || 0; });
-      var people = Math.max(0, num(p.pop, 0) - men) + num(p.rural, 0), O = people * ECON.head * tm;
+      var people = Math.max(0, num(p.pop, 0) - men) + num(p.rural, 0), dv = ((R.econ || {}).dev || {})[dk] || 0, O = people * ECON.head * tm * (1 + dv);
       var adj = evFoodAdj(p), fd = (p.food == null ? 100 : num(p.food, 100)) + adj;
       var G = Math.max(0, fd - 100) / 100 * people * ECON.grain, D = Math.max(0, -adj) / 100 * people * ECON.grain;
-      var L = ECON.tithe * G + ECON.rent * O, holder = seat;
+      var L = ECON.tithe * G + ECON.rent * O * (1 + 2 * dv), holder = seat;
       // Who else lives off this place: common folk, merchants, guilds, the Church and the crooks.
       var sz = num(p.size, 2), port = hasTag(p, 'port'), trade = hasTag(p, 'trade');
       var mg = Math.min(0.4, 0.10 + (trade ? 0.15 : 0) + (port ? 0.10 : 0) + 0.02 * sz) * O, cg = O - mg;
@@ -11697,7 +11708,11 @@
     Object.keys(ECON_LORD).forEach(function (k) { var id = ECON_LORD[k]; if (id === 'dorn' || !out.fac[id]) return; var h = out.fac[id]; h.scutage = ECON.scutage * (h.gross + h.tribute + h.spec); F('dorn').got += h.scutage; });
     Object.keys(out.fac).forEach(function (id) {
       var h = out.fac[id]; h.income = h.gross + h.tribute + h.spec + h.got - h.paidUp - h.scutage + (h.stipend || 0);
-      h.exp = h.garrison + h.relief + (h.stipendOut || 0) + (id === 'dorn' ? ECON.navy : 0) + ECON.house * Math.max(0, h.income - (h.stipend || 0));
+      var fixed = h.garrison + h.relief + (h.stipendOut || 0) + (id === 'dorn' ? ECON.navy : 0), M = ECON_MIND[id];
+      if (M) {
+        var free = Math.max(0, h.income - fixed);
+        h.court = M.court * free; h.mil = M.mil * free; h.inv = M.inv * free; h.exp = fixed + h.court + h.mil + h.inv;
+      } else h.exp = fixed + ECON.house * Math.max(0, h.income - (h.stipend || 0));
       h.net = h.income - h.exp;
     });
     // The rest of the realm: each pays its share and keeps what is left.
@@ -11734,19 +11749,48 @@
   }
   function econEnsure(R, c) {
     var E = R.econ = R.econ || { gold: {}, purse: {} }, init = false;
-    Object.keys(c.fac).forEach(function (id) { if (E.gold[id] == null) { var h = c.fac[id]; E.gold[id] = Math.round(5.2 * Math.max(0, h.income)); init = true; } });
+    Object.keys(c.fac).forEach(function (id) { if (E.gold[id] == null) { var h = c.fac[id]; E.gold[id] = Math.round((ECON_MIND[id] ? ECON_MIND[id].start : 5.2) * Math.max(0, h.income)); init = true; } });
     Object.keys(c.ent).forEach(function (id) { if (E.gold[id] == null) { var e = c.ent[id]; E.gold[id] = Math.round(e.start * Math.max(0, e.income)); init = true; } });
     Object.keys(c.purse).forEach(function (id) { if (E.purse[id] == null) { E.purse[id] = Math.round(c.purse[id].inc * 6); init = true; } });
     return init;
   }
+  // What the great houses do with their money: build up their own district and keep their men.
+  function econMinds(R, campId, day, c) {
+    var E = R.econ; E.dev = E.dev || {}; E.milT = E.milT || {};
+    Object.keys(ECON_MIND).forEach(function (id) {
+      var M = ECON_MIND[id], h = c.fac[id], f = R.factions.filter(function (x) { return x.id === id; })[0]; if (!h || !f) return;
+      var A = c.agg[M.dist], Ot = A ? A.cg + A.mg : 0, d = E.dev[M.dist] || 0, paid = E.gold[id] > 0;
+      // Only a house with money in the chest can build; a house in debt lets things slip.
+      var spend = paid ? h.inv : 0;
+      if (Ot > 0) d = Math.max(0, d + 0.25 * (spend / Ot) * (1 - d / 0.4) - 0.004 * d - (paid ? 0 : 0.002));
+      var was = E.dev[M.dist] || 0; E.dev[M.dist] = Math.round(d * 10000) / 10000;
+      if (Math.floor(d / 0.04) > Math.floor(was / 0.04) && M.buys.length) {
+        var seats = places.filter(function (p) { var a = articleById(p.article_id); return a && a.campaign_id === campId && econDistrict(a.id) === M.dist && num(p.size, 0) >= 1 && p.pop != null; });
+        var pl = seats.length ? seats[Math.floor(Math.random() * seats.length)] : null, pa = pl ? articleById(pl.article_id) : null, o = pa ? placeXY(campId, pa.slug, pa.title) : null, nm = f.name;
+        R.news = R.news || []; var what = M.buys[Math.floor(Math.random() * M.buys.length)];
+        R.news.push({ day: day, fid: id, text: nm + ' ' + what + (pa ? ' at ' + pa.title : '') + '.', rumour: pa ? 'Workmen are busy at ' + pa.title + ': ' + nm + ' coin.' : '', at: pa ? pa.title : '', ox: o ? o.x : null, oy: o ? o.y : null, petty: true });
+      }
+      // Soldiers cost money: the house's strength drifts toward what it pays for.
+      var r = h.income > 0 ? (h.mil + (id === 'dorn' ? ECON.navy : 0)) / h.income : 0, tgt = Math.max(1, Math.min(5, 1 + Math.floor(r / 0.04)));
+      if (!paid) tgt = Math.max(1, tgt - 1);
+      if (tgt !== f.strength && (day - (E.milT[id] || 0)) >= 120) {
+        var up = tgt > f.strength; f.strength = Math.max(1, Math.min(5, f.strength + (up ? 1 : -1))); E.milT[id] = day;
+        R.news = R.news || []; R.news.push({ day: day, fid: id, text: f.name + (up ? ' drills and arms more men.' : ' lets its levies thin.'), rumour: '', petty: true });
+      }
+    });
+  }
   function econTurn(R, campId, day) {
     var c = econCompute(campId, R); econEnsure(R, c); var E = R.econ;
+    // What happened in the realm this month (debts called in, a good trade, new walls) was a swing in a house's wealth: it moves real gold too.
+    E.wseen = E.wseen || {};
+    R.factions.forEach(function (f) { var x = c.fac[f.id] || c.ent[f.id]; if (!x || E.gold[f.id] == null || E.wseen[f.id] == null || f.wealth === E.wseen[f.id]) return; E.gold[f.id] += Math.round((f.wealth - E.wseen[f.id]) * 1.2 * Math.max(0, x.income)); });
     Object.keys(c.fac).forEach(function (id) {
-      var h = c.fac[id], g = E.gold[id] + h.net, cap = 10 * Math.max(0, h.income);
+      var h = c.fac[id], g = E.gold[id] + h.net, cap = (ECON_MIND[id] ? ECON_MIND[id].cap : 10) * Math.max(0, h.income);
       if (g > cap) g -= 0.2 * (g - cap);   // surplus goes on building, feasts and a war chest
       E.gold[id] = Math.round(g);
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], h.income)] || f.wealth;
     });
+    econMinds(R, campId, day, c);
     Object.keys(c.ent).forEach(function (id) {
       var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
       if (g > cap) g -= 0.2 * (g - cap);
@@ -11755,6 +11799,7 @@
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], e.income)] || f.wealth;
     });
     Object.keys(c.purse).forEach(function (id) { var p = c.purse[id], v = E.purse[id] + p.net, cap = 12 * p.inc; if (v > cap) v -= 0.2 * (v - cap); E.purse[id] = Math.round(Math.max(0, v)); });
+    R.factions.forEach(function (f) { if (E.gold[f.id] != null) E.wseen[f.id] = f.wealth; });
     E.day = day;
     if (E.gold.dorn < 0 && (E.debtNews == null || day - E.debtNews >= 90)) {
       E.debtNews = day; R.news = R.news || []; var o = placeXY(campId, 'loreaon', 'Loreaon');
@@ -11783,8 +11828,9 @@
       h.specParts.forEach(function (s) { parts.push(s[0] + ': ' + gp(s[1])); });
       if (h.paidUp) parts.push('Passed up to the lord: -' + gp(h.paidUp)); if (h.scutage) parts.push('Paid to the crown: -' + gp(h.scutage));
       if (h.stipend) parts.push('Kept up by its lord: ' + gp(h.stipend));
-      var costs = []; if (h.stipendOut) costs.push('Keeping up castles the fiefs cannot pay for: ' + gp(h.stipendOut)); if (h.garrison) costs.push('Garrison pay: ' + gp(h.garrison)); if (h.relief) costs.push('Famine relief: ' + gp(h.relief)); if (id === 'dorn') costs.push('The Navy: ' + gp(ECON.navy)); costs.push('Household and court: ' + gp(ECON.house * Math.max(0, h.income - (h.stipend || 0))));
+      var costs = []; if (h.stipendOut) costs.push('Keeping up castles the fiefs cannot pay for: ' + gp(h.stipendOut)); if (h.garrison) costs.push('Garrison pay: ' + gp(h.garrison)); if (h.relief) costs.push('Famine relief: ' + gp(h.relief)); if (id === 'dorn') costs.push('The Navy: ' + gp(ECON.navy)); if (ECON_MIND[id]) { costs.push('Household and court: ' + gp(h.court)); costs.push('Soldiers and ships: ' + gp(h.mil)); costs.push('Building up its own lands: ' + gp(h.inv)); } else costs.push('Household and court: ' + gp(ECON.house * Math.max(0, h.income - (h.stipend || 0))));
       return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(f.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + gp(gold) + ' · ' + arrow(h.net) + ' ' + gp(h.net) + '/month</span></summary>' +
+        (ECON_MIND[id] ? '<p class="note" style="margin:6px 0 2px"><i>' + esc(ECON_MIND[id].line) + '</i></p><p class="note" style="margin:0 0 2px">The ' + esc(dTitle(ECON_MIND[id].dist)) + ' are built up ' + Math.round(100 * (((E.dev || {})[ECON_MIND[id].dist]) || 0)) + '% beyond what they started as.</p>' : '') +
         '<p class="note" style="margin:6px 0 2px"><b>Comes in:</b></p><p class="note" style="margin:0">' + parts.map(esc).join('<br>') + '</p>' +
         '<p class="note" style="margin:6px 0 2px"><b>Goes out:</b></p><p class="note" style="margin:0">' + costs.map(esc).join('<br>') + '</p>' +
         (held.length ? '<p class="note" style="margin:6px 0 0"><b>Holds:</b> ' + held.slice(0, 10).map(function (x) { return esc(x.n); }).join(', ') + (held.length > 10 ? ' and ' + (held.length - 10) + ' more' : '') + (castles.length ? '. Castle: ' + castles.map(function (x) { return esc(x.n); }).join(', ') : '') + '.</p>' : (castles.length ? '<p class="note" style="margin:6px 0 0"><b>Castle:</b> ' + castles.map(function (x) { return esc(x.n); }).join(', ') + '</p>' : '')) + '</details>';
