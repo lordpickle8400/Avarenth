@@ -9673,7 +9673,7 @@
     var d = h.data || {};
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
     if (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'siege') return Math.round(Number(d.upkeep || 0) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
-    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) + (placeLevel(h) - 1) * ({ manor: 10, castle: 30, town: 80 }[h.kind] || 0) + (govOf(h) ? govOf(h).skill * 15 : 0) : 0);
+    return Number(d.upkeep || 0) + (hasPeople(h) ? buildSum(h, 'up') + (POL.garrison[polOf(h).garrison].up || 0) + Math.round(adminOf(h)) + (placeLevel(h) - 1) * ({ manor: 10, castle: 30, town: 80 }[h.kind] || 0) + (govOf(h) ? govOf(h).skill * 15 : 0) : 0);
   }
   function titleOf(h) { var d = h.data || {}; if (d.title) return d.title; return h.kind === 'castle' ? 'Knight of ' + h.name : h.kind === 'town' ? 'Baron of ' + (d.at || h.name) : h.kind === 'manor' ? 'Lord of ' + h.name : ''; }
   // The table's d20 for a land holding's month. raid: averted at that defense. stores: a granary halves it.
@@ -9936,6 +9936,14 @@
     var c = ui.partyInc[h.campaign_id]; if (!c || c.key !== key) c = ui.partyInc[h.campaign_id] = { key: key, out: econCompute(h.campaign_id, R) };
     var row = null, pp = c.out.party || {}; Object.keys(pp).forEach(function (k) { if (pp[k].hid === h.id) row = pp[k]; });
     return row ? row.L * PAY_EVERY / 30 : null;
+  }
+  function realmFed(h) { var d = h.data || {}; return hasPeople(h) && !!d.at && (d.realmInc === true || (d.realmInc == null && !Number(d.income))); }
+  // What running a place costs on top of wages and upkeep: officials, watch, roads, charity. It grows with what the place earns, so a rich town is never free money.
+  function adminOf(h) { var ri = realmFed(h) ? realmIncome(h) : null; return ri == null ? 0 : ri * ({ manor: 0.15, castle: 0.4, town: 0.6 }[h.kind] || 0); }
+  // How the realm sees the place: 0 to 1, from the town's prosperity or the village hearth.
+  function placeProsper(h) {
+    var d = h.data || {}, R = realm[h.campaign_id], E = R && R.econ, a = d.at ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === d.at; })[0] : null;
+    if (!E || !a) return null; if (E.town && E.town[a.id]) return E.town[a.id].pr; if (E.vil && E.vil[a.id] != null) return Math.max(0, Math.min(1, (E.vil[a.id] - 0.5) / 0.75)); return null;
   }
   function baseIncome(h) {
     var d = h.data || {};
@@ -10876,7 +10884,7 @@
     if (!hasPeople(h)) return '';
     var d = h.data || {}, t = travel[h.campaign_id], day = t ? t.day : 0, built = Object.keys(builtOf(h));
     var going = (d.projects || []).filter(function (p) { return num(p.done, 0) > day; }), gv = govOf(h), lv = placeLevel(h);
-    var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · ' + esc((PLACE_LV[h.kind] || [])[lv - 1] || '') + (gv ? ' · steward ' + esc(gv.name) + ' (' + gv.skill + '/5)' : '') + ' · stores ' + foodOf(h).toFixed(1) + ' of ' + foodCap(h) + ' months' + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
+    var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · ' + esc((PLACE_LV[h.kind] || [])[lv - 1] || '') + (gv ? ' · steward ' + esc(gv.name) + ' (' + gv.skill + '/5)' : '') + ' · stores ' + foodOf(h).toFixed(1) + ' of ' + foodCap(h) + ' months' + (placeProsper(h) != null ? ' · realm prosperity ' + Math.round(placeProsper(h) * 100) + '%' : '') + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
       '<div class="tbl"><div class="tbl-row"><div class="main"><b>The folk</b><span>' + esc(num(d.pop, POP_DEF[h.kind]).toLocaleString() + ' people · ' + (d.tax || 'Normal') + ' tax · defense ' + defenseOf(h) + (dmView() ? ' · unrest ' + num(d.unrest, 2) + '/10' : '')) + '</span></div>' + folkTag(d.unrest) + '</div></div>';
     html += '<p class="note" style="margin:6px 0 0">' + (built.length ? 'Standing: ' + esc(built.map(function (k) { var l = builtOf(h)[k]; return l > 1 ? k + ' ' + roman(l) : k; }).join(', ')) + '.' : 'Nothing built yet.') +
       (going.length ? ' Being built: ' + esc(going.map(function (p) { var l = num(p.done, 0) - day; return (p.name === '@level' ? 'Raising to ' + (PLACE_LV[h.kind] || [])[num(p.lvl, 2) - 1] : p.name + (num(p.lvl, 1) > 1 ? ' ' + roman(num(p.lvl, 1)) : '')) + ' (' + l + (l === 1 ? ' day' : ' days') + ')'; }).join(', ')) + '.' : '') + '</p>' +
@@ -11269,7 +11277,9 @@
         var now = folkOf(unrest).w;
         rep.push(now === 'In revolt' ? 'The folk have risen and hold the place against you.' : now !== was ? 'The folk are ' + now.toLowerCase() + ' now.' : 'The folk are ' + now.toLowerCase() + '.');
       }
-      if (HOLD_LAND[h.kind]) {
+      if (realmFed(h)) {
+        var rp = placeProsper(h); if (rp != null) { var nw = WEALTH[Math.min(WEALTH.length - 1, Math.floor(rp * WEALTH.length * 0.999))][0]; if (nw !== (d.wealth || 'Modest')) rep.push('The place is ' + (WEALTH.map(function (w) { return w[0]; }).indexOf(nw) > WEALTH.map(function (w) { return w[0]; }).indexOf(d.wealth || 'Modest') ? 'doing better: now ' : 'slipping: now ') + nw.toLowerCase() + '.'); d.wealth = nw; }
+      } else if (HOLD_LAND[h.kind]) {
         var p = num(d.prosper, 0);
         p += crewBand === 'Treacherous' ? -2 : crewBand === 'Restless' || short ? -1 : 1;
         if (hasPeople(h) && unrest >= 6) p -= 1;
@@ -11814,7 +11824,7 @@
       A.crimeM += skim + hd + sc + wo; A.crimeC += cu + rd + sl;
       T('church', 'Tithe from the faithful', ECON.church * (cg + 0.5 * mg));
       if (ph) {   // held by the party: a manor takes a slice of a big place, a town takes all of it; the rest stays with the old lord
-        var PS = { manor: [0.4, 20, 250], castle: [0.8, 50, 700], town: [1, 150, 2500] }[ph.kind] || [1, 0, 1e9], Lp = Math.max(PS[1], Math.min(PS[2], L * PS[0]));
+        var PS = { manor: [0.4, 0, 250], castle: [0.8, 0, 700], town: [1, 0, 1200] }[ph.kind] || [1, 0, 1e9], Lp = Math.max(PS[1], Math.min(PS[2], L * PS[0]));
         (out.party = out.party || {})[a.id] = { n: a.title, L: Lp, people: people, hid: ph.id };
         if (Lp >= L || PS[0] >= 1 && Lp >= L * 0.999) return; L = L - Lp;
       }
@@ -11996,11 +12006,20 @@
         towns.push({ p: p, a: a, dk: dk, T: T, port: hasTag(p, 'port') });
       } else { (vills[dk] = vills[dk] || []).push({ p: p, a: a }); }
     });
+    // What the party's holdings do to the place: their men, buildings and stewards make it safer and richer; heavy tax, unrest and hunger do the opposite.
+    var pfx = {}, psec = {};
+    (typeof holdings !== 'undefined' ? holdings : []).forEach(function (h) {
+      var d = h.data || {}; if (h.campaign_id !== campId || !(h.kind === 'manor' || h.kind === 'castle' || h.kind === 'town') || !d.at) return;
+      var art = articles.filter(function (x) { return x.campaign_id === campId && x.title === d.at; })[0]; if (!art) return;
+      var df = typeof defenseOf === 'function' ? defenseOf(h) : 0, bl = typeof buildSum === 'function' ? buildSum(h, 'inc') : 0, gv = typeof govOf === 'function' && govOf(h) ? govOf(h).skill : 0, un = num(d.unrest, 2), tx = { Low: -1, Normal: 0, High: 1, Crushing: 2 }[d.tax || 'Normal'] || 0;
+      var pr = Math.min(0.08, bl / 600) + 0.01 * gv - 0.025 * tx - (un >= 6 ? 0.05 : un <= 1 ? -0.02 : 0) - (d.food != null && Number(d.food) <= 0 ? 0.05 : 0);
+      pfx[art.id] = (pfx[art.id] || 0) + pr; var dk = econDistrict(art.id); if (dk) psec[dk] = Math.min(0.1, (psec[dk] || 0) + Math.min(0.05, 0.012 * df));
+    });
     // Villages: hearth recovers toward what the season allows.
     var hearth = {};
     Object.keys(vills).forEach(function (dk) {
       var sum = 0; vills[dk].forEach(function (v) {
-        var cur = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id], tgt = Math.max(0.5, Math.min(1.25, 1 + evFoodAdj(v.p) / 100));
+        var cur = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id], tgt = Math.max(0.5, Math.min(1.25, 1 + evFoodAdj(v.p) / 100 + 0.5 * (pfx[v.a.id] || 0)));
         cur += (1 - Math.pow(1 - 0.12, dt)) * (tgt - cur); E.vil[v.a.id] = Math.round(cur * 100000) / 100000; sum += cur;
       });
       hearth[dk] = sum / vills[dk].length;
@@ -12010,7 +12029,7 @@
     Object.keys(ECON_LORD).forEach(function (dk) {
       var lord = facs[ECON_LORD[dk]], str = lord ? lord.strength : 3, press = 0;
       ev.forEach(function (e) { if (!inD(e, dk)) return; if (e.kind === 'pirates') press += 0.08 * (1 + e.str); else if (e.kind === 'siege') press += 0.1; else if (e.kind === 'cut_road') press += 0.05; });
-      secs[dk] = E.sec[dk] = Math.round(Math.max(0.1, Math.min(0.95, 0.2 + 0.13 * str - press)) * 10000) / 10000;
+      secs[dk] = E.sec[dk] = Math.round(Math.max(0.1, Math.min(0.95, 0.2 + 0.13 * str - press + (psec[dk] || 0))) * 10000) / 10000;
     });
     // Raiders: the thinner the guard, the likelier a village burns.
     Object.keys(vills).forEach(function (dk) {
@@ -12058,7 +12077,7 @@
     towns.forEach(function (t) {
       var T = t.T, sec = secs[t.dk] == null ? 0.6 : secs[t.dk], dv = (E.dev || {})[t.dk] || 0, oth = 0;
       WG.forEach(function (g) { if (g !== 'food') oth += Math.min(1, T.s[g]); }); oth /= 5;
-      var tgt = 0.05 + 0.30 * Math.min(1, T.s.food) + 0.15 * sec + 0.05 * oth + 0.4 * dv;
+      var tgt = 0.05 + 0.30 * Math.min(1, T.s.food) + 0.15 * sec + 0.05 * oth + 0.4 * dv + (pfx[t.a.id] || 0);
       T.pr = Math.round(Math.max(0.05, Math.min(0.98, T.pr + (1 - Math.pow(1 - 0.06, dt)) * (tgt - T.pr))) * 100000) / 100000;
       WG.forEach(function (g) { T.s[g] = Math.round(T.s[g] * 100000) / 100000; });
       if (T.s.food < 0.6 && day - (E.wNews[t.a.id] || -999) > 150) { E.wNews[t.a.id] = day; push('Grain runs short at ' + t.a.title + ' and bread is dear.', 'They say bread is dear at ' + t.a.title + ' and folk are going hungry.', t.a, ECON_LORD[t.dk]); }
