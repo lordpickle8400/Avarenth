@@ -11549,7 +11549,9 @@
     var title = kind === 'knight' ? (woman && race !== 'Dragonborn' ? 'Dame ' : 'Ser ') : (woman && race !== 'Dragonborn' ? 'Baroness ' : 'Baron ');
     return title + pick(pool) + ' ' + pick(nm[1]);
   }
-  var MINOR_REL = [['tidecutters', 'caspian', 1], ['tidecutters', 'salters', -2], ['forgers', 'anvilborn', -2], ['lamplighters', 'dorn', -1], ['highwaymen', 'dorn', -1],
+  // Blood ties: Crownsgate answers to the crown but its lord is a Caspian.
+  var KIN_TIES = [['crownsgate', 'caspian', 3]];
+  var MINOR_REL = [['crownsgate', 'caspian', 3], ['tidecutters', 'caspian', 1], ['tidecutters', 'salters', -2], ['forgers', 'anvilborn', -2], ['lamplighters', 'dorn', -1], ['highwaymen', 'dorn', -1],
     ['tinkers', 'anvilborn', -2], ['merchants', 'dorn', -1], ['shipwrights', 'merchants', 1], ['millers', 'weavers', -1], ['ferrymen', 'merchants', -1], ['salters', 'hand', -1],
     ['inquisitor', 'church', -1], ['inquisitor', 'dorn', -1], ['inquisitor', 'cult', -3], ['dncouncil', 'ashvane', 1], ['voyle', 'ogknack', -1], ['ogknack', 'vornak', 2], ['hydra', 'vornak', -1], ['fernhold', 'cult', -2], ['ashgrove', 'orock', -1], ['hydra', 'rivercross', -1], ['hydra', 'bellowsbrook-town', 1], ['marblecut-town', 'copperbrook-town', -1], ['tuskpoint', 'fogmeet-town', 2], ['duskmoor', 'hydra', 1], ['silverguard', 'kingsdelve-town', 1], ['southgate', 'caspian', 1], ['hydra', 'caspian', -2], ['highcliff', 'vornak', -1], ['lastfield-town', 'vornak', 1], ['north-coast-town-town', 'cult', -2], ['bronzewater-town', 'ashvane', 2], ['tidehold', 'ashvane', 2], ['bronzewater-town', 'timberfall-town', -1], ['brackenhold', 'garrow', -1], ['highford-town', 'ferrymen', 1]];
   var MINOR_TYPE_NAME = { company: 'Sellswords', knight: 'Knights of the castles', baron: 'Barons of the towns', barony: 'Baronies', minorhouse: 'Small houses and elders', elders: 'Small houses and elders', guild: 'Guilds', gang: 'Street gangs', envoy: 'Imperial envoys' };
@@ -11924,9 +11926,21 @@
     if (changed) { R.events = evs.filter(function (e) { return e.status === 'proposed' || num(e.end, 0) >= day - 400; }).slice(-80); saveRealm(campId, R); evPublish(campId); }
   }
   // The realm sets itself up the first time anyone opens it; the DM can still switch the whole thing, or just the events, off.
+  // A realm saved before a tie was added gets it once; a value the DM has already set is never overwritten.
+  function realmTopUp(campId) {
+    var R = realm[campId], by = {}, changed = false; if (!R || !R.factions || R.kinDone) return;
+    R.factions.forEach(function (x) { by[x.id] = x; });
+    KIN_TIES.forEach(function (r) {
+      var a = by[r[0]], b = by[r[1]]; if (!a || !b) return;
+      a.rel = a.rel || {}; b.rel = b.rel || {};
+      if (a.rel[r[1]] == null) { a.rel[r[1]] = r[2]; changed = true; }
+      if (b.rel[r[0]] == null) { b.rel[r[0]] = r[2]; changed = true; }
+    });
+    R.kinDone = 1; saveRealm(campId, R);
+  }
   function ensureRealm(campId) {
     if (!loaded.realm || !isDM()) return false;
-    if (realm[campId] && realm[campId].factions) return true;
+    if (realm[campId] && realm[campId].factions) { realmTopUp(campId); return true; }
     ui.realmSeeding = ui.realmSeeding || {};
     if (!ui.realmSeeding[campId]) { ui.realmSeeding[campId] = 1; saveRealm(campId, Object.assign(seedRealm(), realm[campId] || {})); }
     return false;
