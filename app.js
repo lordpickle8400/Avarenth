@@ -9421,7 +9421,7 @@
   var CARAVAN_VALUE = 9;
   var TRADE_FLOAT = { 'River barge': 550, 'Keelboat': 650, 'Cog': 560, 'Longship': 1800, 'Sailing ship': 870, 'Warship': 1190, 'Galley': 1630, 'Airship': 2400 };
   var TRADE_FOCUS = {
-    free: { n: 'Free trader', what: 'The captain decides everything: goods, routes, moves, refits', goods: null, free: true },
+    free: { n: 'Free trader', what: 'The captain decides goods, routes and moves on', goods: null, free: true },
     general: { n: 'General trader', what: 'Anything that sells', goods: null },
     bulk: { n: 'Bulk hauler', what: 'Grain, timber, ore and iron', goods: ['food', 'wood', 'ore', 'metalware'] },
     fine: { n: 'Fine goods', what: 'Cloth, holy goods, wine and horses', goods: ['cloth', 'holy', 'luxury', 'horses'] },
@@ -9585,6 +9585,7 @@
         html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 150px;min-width:0" id="ho-f-' + id + '" aria-label="Ship type">' + Object.keys(TRADE_FOCUS).map(function (k) { return '<option value="' + k + '"' + (focus === k ? ' selected' : '') + '>' + esc(TRADE_FOCUS[k].n + ': ' + TRADE_FOCUS[k].what) + '</option>'; }).join('') + '<option value="custom"' + (focus === 'custom' ? ' selected' : '') + '>Custom: pick below</option></select>' +
           '<input class="input mini" type="number" min="0" step="10" inputmode="numeric" id="ho-fl-' + id + '" placeholder="float ' + tradeFloat(h) + '" value="' + esc(d.float != null ? d.float : '') + '" aria-label="Trading float in gp"></div>' +
           '<div class="actions tight" style="flex-wrap:wrap">' + TRADE_GOODS.map(function (g) { return '<label class="note" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-ogood="' + id + '" value="' + g.cat + '"' + (cats.indexOf(g.cat) >= 0 ? ' checked' : '') + '> ' + esc(g.n) + '</label>'; }).join('') + '</div>' +
+          (h.kind === 'ship' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="ho-rf-' + id + '"' + (d.refit ? ' checked' : '') + '> Captain may refit from the profits (keeps three months’ costs back)</label>' : '') +
           '<div class="actions tight" style="flex-wrap:wrap"><button type="button" class="btn small" data-act="hold-orders" data-id="' + id + '"' + (away ? ' disabled' : '') + '>Set orders</button>' + (boss ? '<button type="button" class="btn small quiet" data-act="hold-orders-letter" data-id="' + id + '">Send as a letter</button>' : '') + '</div>';
       } else html += '<p class="note" style="margin:0">' + esc((TRADE_FOCUS[focus] || { n: 'Custom goods' }).n) + '</p>';
       html += '</div>';
@@ -9615,7 +9616,8 @@
     var picked = Array.prototype.slice.call(document.querySelectorAll('[data-ogood="' + h.id + '"]')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
     var preset = TRADE_FOCUS[f] ? (TRADE_FOCUS[f].goods || TRADE_GOODS.map(function (g) { return g.cat; })) : null, same = preset && preset.length === picked.length && preset.every(function (c) { return picked.indexOf(c) >= 0; });
     if (!picked.length) { toast('Pick at least one kind of goods.'); return null; }
-    return same ? { focus: f, goods: null, float: fl === '' ? null : Number(fl) } : { focus: 'custom', goods: picked, float: fl === '' ? null : Number(fl) };
+    var rf = !!(document.getElementById('ho-rf-' + h.id) || {}).checked, flv = fl === '' ? null : Number(fl);
+    return same ? { focus: f, goods: null, float: flv, refit: rf } : { focus: 'custom', goods: picked, float: flv, refit: rf };
   }
   function holdOrders(h, asLetter) {
     var args = holdOrderArgs(h); if (!args) return;
@@ -10034,7 +10036,7 @@
       d.coffer = Number(d.coffer || 0) - cost; d.fits = (d.fits || []).concat([{ name: a.n, start: day, done: day + fdays, cost: cost }]);
       return who + ' has the ' + a.n.toLowerCase() + ' fitted: ' + gp(cost) + ', ready in ' + fdays + ' days.';
     }
-    if (lt.what === 'focus') { var fa = arg || {}; if (fa.focus) d.focus = fa.focus; d.goods = fa.goods || null; d.float = fa.float == null ? null : fa.float; return who + ' has the new trading orders: ' + ((TRADE_FOCUS[d.focus] || { n: 'custom goods' }).n.toLowerCase()) + '.'; }
+    if (lt.what === 'focus') { var fa = arg || {}; if (fa.focus) d.focus = fa.focus; d.goods = fa.goods || null; d.float = fa.float == null ? null : fa.float; d.refit = !!fa.refit; return who + ' has the new trading orders: ' + ((TRADE_FOCUS[d.focus] || { n: 'custom goods' }).n.toLowerCase()) + '.'; }
     if (cantSail(hh)) return who + ' can’t act on your letter: ' + cantSail(hh).toLowerCase();
     if (lt.what === 'summon') {
       if (!place) return who + ' could not make sense of a letter.';
@@ -11142,7 +11144,7 @@
         else if (p <= -3 && wi > 0) { d.wealth = WEALTH[wi - 1][0]; p = 0; rep.push('The place is slipping: now ' + d.wealth.toLowerCase() + '.'); }
         d.prosper = Math.max(-3, Math.min(3, p));
       }
-      if (boss && d.focus === 'free' && st.mode === 'trading' && cof > 0) cof = captainRefits(h, d, cof, rep, day);
+      if (boss && d.refit && st.mode === 'trading' && h.kind === 'ship' && cof > 0) cof = captainRefits(h, d, cof, rep, day);
       if (boss && bx.cofLoss && cof > 0) { var gl = Math.round(cof * bx.cofLoss); cof -= gl; rep.push(gp(gl) + ' is missing from the coffer. ' + boss.name + ' can’t account for it.'); }
       if (boss && band(secret.boss != null ? secret.boss : loyOf(h, 'boss')) === 'Treacherous') {
         var took = Math.round(cof / 2); cof -= took;
