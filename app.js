@@ -8816,7 +8816,7 @@
         return arrival ? (arrival.ruin ? findRuin(arrival.ruin) : discover(arrival.slug)) : null;
       }).then(function () {
         return Promise.all([loadTravel(), t.map_id ? loadMarkers(t.map_id) : null]);
-      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); render(); });   // the realm turns itself when the day crosses its next turn
+      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); payAuto(campId); render(); });   // the realm turns itself when the day crosses its next turn
     }).catch(function (e) { fail(e, 'Could not advance the day.'); });
   }
 
@@ -9948,6 +9948,8 @@
     var row = null, pp = c.out.party || {}; Object.keys(pp).forEach(function (k) { if (pp[k].hid === h.id) row = pp[k]; });
     return !!row && row.people < 120;
   }
+  // A siege on the very place: nothing gets in, nothing gets out.
+  function siegeOn(h) { var d = h.data || {}, a = d.at ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === d.at; })[0] : null; return !!a && evActive(h.campaign_id).some(function (e) { return e.kind === 'siege' && e.place === a.id; }); }
   function realmFed(h) { var d = h.data || {}; return hasPeople(h) && !!d.at && (d.realmInc === true || (d.realmInc == null && !Number(d.income))); }
   // What running a place costs on top of wages and upkeep: officials, watch, roads, charity. It grows with what the place earns, so a rich town is never free money.
   function adminOf(h) { var ri = realmFed(h) ? realmIncome(h) : null; return ri == null ? 0 : ri * ({ manor: 0.15, castle: 0.4, town: 0.6 }[h.kind] || 0); }
@@ -10427,7 +10429,7 @@
     var dm = dmView(), e = estateOf(camp.id), list = holdingsFor(camp.id), day = t ? t.day : 0;
     var html = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>Holdings</h1></div></section><div class="page">';
     var due = paydayDue(camp.id), left = e.payday != null ? e.payday - day : null;
-    if (dm) html += '<div class="actions tight" style="margin:0 0 8px"><button type="button" class="btn small quiet" data-act="autoroll" data-camp="' + esc(camp.id) + '">The app rolls behind the curtain: ' + (e.autoroll === false ? 'off' : 'on') + '</button></div>';
+    if (dm) html += '<div class="actions tight" style="margin:0 0 8px"><button type="button" class="btn small quiet" data-act="autoroll" data-camp="' + esc(camp.id) + '">The app rolls behind the curtain: ' + (e.autoroll === false ? 'off' : 'on') + '</button><button type="button" class="btn small quiet" data-act="payauto" data-camp="' + esc(camp.id) + '">Payday runs itself: ' + (realm[camp.id] && realm[camp.id].autoPay === false ? 'off' : 'on') + '</button></div>';
     html += '<section class="block"><h2 class="sec-title">Party treasury<small>' + (e.payday == null ? 'No payday set' : due ? 'Payday is due' : 'Payday in ' + left + (left === 1 ? ' day' : ' days')) + '</small></h2>' +
       '<div class="vitals sum">' + vital('Treasury', gp(e.treasury)) + vital('Holdings', list.length) + vital('Next payday', e.payday == null ? '—' : campDate(camp.id, e.payday)) + '</div>' +
       (Number(e.treasury) < 0 ? '<p class="err" style="margin:0">In debt.</p>' : '');
@@ -11127,6 +11129,17 @@
     if (!ui.prerolls[k]) ui.prerolls[k] = 1 + Math.floor(Math.random() * 20);
     return ui.prerolls[k];
   }
+  /* Payday that runs itself: when the days move past a payday the DM's app settles it with its own d20s, a period at a time, so ships, caravans and lands earn without anyone pressing a button. The DM can turn it off. */
+  function payAuto(campId) {
+    var R = realm[campId]; if (!dmView() || !R || R.autoPay === false || !paydayDue(campId) || !loaded.realm) return;
+    ui.payRun = ui.payRun || {}; if (ui.payRun[campId]) return; ui.payRun[campId] = 1;
+    var left = 8, step = function () {
+      if (left-- <= 0 || !paydayDue(campId)) { ui.payRun[campId] = 0; return; }
+      var f = { getAttribute: function (k) { return k === 'data-camp' ? campId : null; }, querySelector: function (sel) { return /data-(troll|yroll|hroll)/.test(sel) ? { value: 1 + Math.floor(Math.random() * 20) } : null; } };
+      var p = settlePayday(f); if (p && p.then) p.then(step, function () { ui.payRun[campId] = 0; }); else ui.payRun[campId] = 0;
+    };
+    step();
+  }
   function paydayHtml(camp, list) {
     var html = '<section class="block"><h2 class="sec-title">Payday<small>Every ' + PAY_EVERY + ' days</small></h2><p class="note" style="margin-top:0">Each holding pays its own people and upkeep from its coffer. If the coffer runs short, someone goes unpaid. Hold wages only if the owner has ordered it. Anything out trading needs the table’s d20.</p><form id="payday-form" novalidate data-camp="' + esc(camp.id) + '"><div class="tbl">';
     list.forEach(function (h) {
@@ -11233,6 +11246,7 @@
       var bx = bossFx(h), boss = bossOf(h);
       if (HOLD_LAND[h.kind] && inc > 0) {
         if (bx.inc) inc = Math.round(inc * (1 + bx.inc));
+        if (hasPeople(h) && siegeOn(h)) { inc = Math.round(inc * 0.4); rep.push('The place is under siege. Little gets in or out, and the income is down by more than half.'); }
         if (hasPeople(h) && !boss) { inc = Math.round(inc * 0.9); rep.push('Nobody is minding the books: a tenth less came in.'); }
       }
       if (inc > 0 && bx.skim) { inc = Math.round(inc * (1 - bx.skim)); rep.push('Some of the takings went missing. The captain says the dice were cruel.'); }
@@ -11308,10 +11322,11 @@
         var garUnpaid = (d.units.garrison || {}).missed > 0 && unitOf({ data: d }, 'garrison').owed > 0;
         var fb = foodOf({ data: d }), pg = POL.grain[polOf({ data: d }).grain].g, gr = builtOf({ campaign_id: h.campaign_id, data: d }).Granary || 0;
         if (polOf({ data: d }).grain === 'Sell surplus' && fb <= 2) pg = 0;
+        if (siegeOn(h)) fb -= 1.2;
         fb += pg - (typeof ev !== 'undefined' && ev && ev.stores ? 1.5 * (gr ? 0.5 : 1) : 0);
         d.food = Math.round(Math.max(0, Math.min(foodCap({ campaign_id: h.campaign_id, data: d }), fb)) * 100) / 100;
         if (d.food <= 0) rep.push('The stores are empty. People are going hungry.'); else if (d.food < 1) rep.push('The stores are nearly empty.');
-        var du = (d.food <= 0 ? 2 : 0) - (POL.garrison[polOf({ data: d }).garrison].calm || 0) + evUnrest + (bx.unrest || 0) + (TAX[d.tax || 'Normal'] || TAX.Normal).unrest - buildSum({ campaign_id: h.campaign_id, data: d }, 'calm') + (keep >= num(d.pop, POP_DEF[h.kind]) / 50 ? -1 : 0) + (short ? 1 : 0) + (garUnpaid ? 1 : 0);
+        var du = (siegeOn(h) ? 1 : 0) + (d.food <= 0 ? 2 : 0) - (POL.garrison[polOf({ data: d }).garrison].calm || 0) + evUnrest + (bx.unrest || 0) + (TAX[d.tax || 'Normal'] || TAX.Normal).unrest - buildSum({ campaign_id: h.campaign_id, data: d }, 'calm') + (keep >= num(d.pop, POP_DEF[h.kind]) / 50 ? -1 : 0) + (short ? 1 : 0) + (garUnpaid ? 1 : 0);
         var was = folkOf(unrest).w; unrest = Math.max(0, Math.min(10, unrest + du)); d.unrest = unrest;
         var now = folkOf(unrest).w;
         rep.push(now === 'In revolt' ? 'The folk have risen and hold the place against you.' : now !== was ? 'The folk are ' + now.toLowerCase() + ' now.' : 'The folk are ' + now.toLowerCase() + '.');
@@ -11360,7 +11375,7 @@
     });
     Object.keys(done).forEach(function (k) { var x = done[k]; summary.push(x.h.name + ' ' + gp(x.start) + ' → ' + gp(x.d.coffer)); jobs.push(function () { return saveHolding(x.h, x.d, x.secret); }); });
     var ledger = (e.ledger || []).concat([{ day: day, text: 'Payday', amt: 0, lines: summary, dm: true }]).slice(-200);
-    Promise.all(jobs.map(function (j) { return j(); })).then(function () {
+    return Promise.all(jobs.map(function (j) { return j(); })).then(function () {
       return sb.from('estates').upsert({ campaign_id: campId, treasury: Number(e.treasury || 0), payday: Number(e.payday) + PAY_EVERY, ledger: ledger, shipments: (e.shipments || []).concat(shipping) });
     }).then(function (r) {
       if (r.error) throw r.error;
@@ -12052,7 +12067,7 @@
       var d = h.data || {}; if (h.campaign_id !== campId || !(h.kind === 'manor' || h.kind === 'castle' || h.kind === 'town') || !d.at) return;
       var art = articles.filter(function (x) { return x.campaign_id === campId && x.title === d.at; })[0]; if (!art) return;
       var df = typeof defenseOf === 'function' ? defenseOf(h) : 0, bl = typeof buildSum === 'function' ? buildSum(h, 'inc') : 0, fx = typeof bossFx === 'function' ? bossFx(h) : {}, un = num(d.unrest, 2), tx = { Low: -1, Normal: 0, High: 1, Crushing: 2 }[d.tax || 'Normal'] || 0;
-      var pr = Math.min(0.08, bl / 600) + 0.1 * (fx.inc || 0) - 0.01 * (fx.unrest || 0) - (fx.lazy ? 0.03 : 0) - 0.025 * tx - (un >= 6 ? 0.05 : un <= 1 ? -0.02 : 0) - (d.food != null && Number(d.food) <= 0 ? 0.05 : 0);
+      var pr = Math.min(0.08, bl / 600) + 0.1 * (fx.inc || 0) - 0.01 * (fx.unrest || 0) - (fx.lazy ? 0.03 : 0) - 0.025 * tx - (un >= 6 ? 0.05 : un <= 1 ? -0.02 : 0) - (d.food != null && Number(d.food) <= 0 ? 0.05 : 0) - (ev.some(function (e) { return e.kind === 'siege' && e.place === art.id; }) ? 0.06 : 0);
       pfx[art.id] = (pfx[art.id] || 0) + pr; var dk = econDistrict(art.id); if (dk) psec[dk] = Math.min(0.1, (psec[dk] || 0) + Math.min(0.05, 0.012 * df));
     });
     // Villages: hearth recovers toward what the season allows.
@@ -12185,7 +12200,7 @@
     var R = realm[camp.id];
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a></p><h1>Wealth of the realm</h1></div></section><div class="page">';
     if (!R || !R.factions) { ensureRealm(camp.id); $view.innerHTML = head + '<div class="empty">Setting up the realm…</div></div>'; return; }
-    econAuto(camp.id);
+    econAuto(camp.id); payAuto(camp.id);
     var c = econCompute(camp.id, R);
     if (econEnsure(R, c)) { var R2 = clone(R); econEnsure(R2, c); saveRealm(camp.id, R2); $view.innerHTML = head + '<div class="empty">Counting the coin…</div></div>'; return; }
     var E = R.econ, arrow = function (n) { return n > 50 ? '▲' : n < -50 ? '▼' : '▬'; };
@@ -12462,7 +12477,7 @@
   }
   function eventsCard(camp) {
     if (!dmView()) return '';
-    evRoll(camp.id); econAuto(camp.id);
+    evRoll(camp.id); econAuto(camp.id); payAuto(camp.id);
     var R = realm[camp.id], t = travel[camp.id]; if (!R || !t || R.evOff) return '';
     var day = num(t.day, 1), html = '';
     (R.events || []).filter(function (e) { return e.status === 'proposed' && EV_KINDS[e.kind] && num(e.end, 0) >= day; }).forEach(function (e) {
@@ -12777,6 +12792,7 @@
       case 'bt-pick': ui.battle = el.getAttribute('data-id'); render(); break;
       case 'bt-attack': case 'bt-hurt': case 'bt-rout': case 'bt-add': case 'bt-addours': case 'bt-wall': case 'bt-engine': case 'bt-ourengines': case 'bt-days': case 'bt-apply': case 'bt-del':
         var bcamp = campaignBySlug(parseRoute().arg); if (bcamp) battleAct(bcamp.id, el.getAttribute('data-id'), act.slice(3), el); break;
+      case 'payauto': var pac = el.getAttribute('data-camp'), pR = realm[pac] && clone(realm[pac]); if (pR) { pR.autoPay = pR.autoPay === false; saveRealm(pac, pR); toast('Payday runs itself: ' + (pR.autoPay === false ? 'off' : 'on')); render(); } break;
       case 'autoroll': var arc = el.getAttribute('data-camp'), are = estateOf(arc); sb.from('estates').upsert({ campaign_id: arc, treasury: Number(are.treasury || 0), payday: are.payday, autoroll: are.autoroll === false }).then(function (r) { if (r.error) throw r.error; return loadHoldings(); }).then(function () { toast('Background rolls: ' + (estateOf(arc).autoroll === false ? 'yours' : 'the app’s')); render(); }).catch(function (err) { fail(err); }); break;
       case 'realm-quiet': ui.realmQuiet = !ui.realmQuiet; render(); break;
       case 'realm-seed': saveRealm(el.getAttribute('data-camp'), seedRealm(), 'The realm is set up'); break;
