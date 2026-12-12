@@ -7148,7 +7148,7 @@
     var K = ITEMS.shopKinds[shop.kind] || ITEMS.shopKinds['General store'];
     if (K.wander) return wanderStock(shop);
     var p = shop.place_id ? placeOf(shop.place_id) : { size: 2, tags: [], price_mod: 1 };
-    if (K.special && SPECIAL[K.special]) { if (shop.id && shop.quirk == null) shop.quirk = ''; return mergeRows(SPECIAL[K.special](shop, Math.max(0, Math.min(4, num(p.size, 2))), fnum(p.price_mod, 1))); }
+    if (K.special && SPECIAL[K.special]) { if (shop.id && shop.quirk == null) shop.quirk = ''; return mergeRows(SPECIAL[K.special](shop, Math.max(0, Math.min(4, num(p.size, 2))), fnum(p.price_mod, 1) * labourMul(p))); }
     var size = Math.max(0, Math.min(4, num(p.size, 2))), eff = size + (hasTag(p, 'trade') ? 1 : 0);
     var armed = hasTag(p, 'forge') || hasTag(p, 'military');
     var out = [];
@@ -9707,11 +9707,13 @@
   function moodTag(word) { var cls = { Devoted: 'tier-good', Content: 'tier-neutral', Grumbling: 'warn', Mutinous: 'tier-disaster' }[word] || 'plain'; return '<span class="tag ' + cls + '">' + esc(word) + '</span>'; }
   function loyOf(h, unit) { var s = holdSecrets[h.id] || {}; return Math.max(1, Math.min(10, num(s[unit], 5))); }
   function unitOf(h, unit) { var u = ((h.data || {}).units || {})[unit] || {}; return { owed: Number(u.owed || 0), missed: num(u.missed, 0), hurt: num(u.hurt, 0), streak: num(u.streak, 0) }; }
+  // Default wages follow the home district's labour; a wage the DM typed in is left alone.
+  function wageMul(h) { var hp = holdPort(h); return hp ? Math.max(0.85, Math.min(1.5, labourMul(hp.p))) : 1; }
   function unitWages(h, unit) {
-    var d = h.data || {};
-    if (unit === 'garrison') return num(d.soldiers, 0) * Number(d.soldier_wage != null ? d.soldier_wage : SOLDIER_WAGE);
-    if (unit === 'boss') return Number((d.boss || {}).wage != null ? d.boss.wage : BOSS_WAGE[bossRole(h)] || 20);
-    if (h.kind === 'caravan') return wagonsOf(h).length * WAGON.driver + num(d.guards, 0) * WAGON.guard;
+    var d = h.data || {}, wm = wageMul(h);
+    if (unit === 'garrison') return num(d.soldiers, 0) * (d.soldier_wage != null ? Number(d.soldier_wage) : Math.round(SOLDIER_WAGE * wm * 10) / 10);
+    if (unit === 'boss') return (d.boss || {}).wage != null ? Number(d.boss.wage) : Math.round((BOSS_WAGE[bossRole(h)] || 20) * wm);
+    if (h.kind === 'caravan') return Math.round((wagonsOf(h).length * WAGON.driver + num(d.guards, 0) * WAGON.guard) * wm);
     if (h.kind === 'siege') return Math.round(num(d.crew, (SIEGE[vesselName(h)] || {}).crew || 10) * SIEGE_WAGE * (1 + shipStats(h).wages));
     if (h.kind === 'ship' || h.kind === 'airship') { var ss = shipStats(h); return Math.round(Number(d.wages || 0) * (1 + ss.marines + ss.wages)) + (h.kind === 'airship' && d.dwarves ? 30 : 0); }
     return Number(d.wages || 0);
@@ -11864,8 +11866,8 @@
     winter: { label: 'Hard winter', d: [-5, -10, -18], len: 90, bad: true, say: 'A hard winter has the roads and granaries stretched' },
     pirates: { label: 'Pirate season', d: [-6, -12, -20], len: 90, bad: true, scope: 'port', lux: [1.15, 1.3, 1.6], say: 'Pirates are raiding the sea lanes' },
     cut_road: { label: 'Cut road', d: [-5, -10, -16], len: 45, bad: true, scope: 'inland', say: 'The roads are cut and the carts are not getting through' },
-    siege: { label: 'Siege', d: [-15, -30, -50], len: 60, bad: true, scope: 'place', manual: true, say: 'is under siege' },
-    plague: { label: 'Plague', d: [-5, -10, -16], len: 120, bad: true, say: 'A sickness is spreading' }
+    siege: { label: 'Siege', d: [-15, -30, -50], len: 60, bad: true, scope: 'place', manual: true, labour: [1.15, 1.3, 1.5], say: 'is under siege' },
+    plague: { label: 'Plague', d: [-5, -10, -16], len: 120, bad: true, labour: [1.1, 1.2, 1.4], say: 'A sickness is spreading' }
   };
   var EV_SEA = { 'Golden Coast': 10, 'Emberwood': 5 };   // summer pirate chance by district: the ports that live off the sea lanes
   function evStrName(e) { return (EV_KINDS[e.kind] && EV_KINDS[e.kind].bad ? EV_STR : ['small', 'fair', 'great'])[e.str]; }
@@ -11895,6 +11897,15 @@
     evActive(a.campaign_id).forEach(function (e) { var K = EV_KINDS[e.kind]; if (K.lux && reg.indexOf(e.district.toLowerCase()) >= 0) m *= K.lux[e.str]; });
     return m;
   }
+  // Labour is dear where the sickness or the siege has thinned the hands.
+  function evLabourMult(p) {
+    var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 1;
+    var reg = evRegion(a.id), m = 1;
+    evActive(a.campaign_id).forEach(function (e) { var K = EV_KINDS[e.kind]; if (K.labour && reg.indexOf(e.district.toLowerCase()) >= 0) m *= K.labour[e.str]; });
+    return m;
+  }
+  // What a day's work costs here: the district's common folk set it, and plague or siege push it up.
+  function labourMul(p) { return folkPriceMul(p) * evLabourMult(p); }
   function evRoll(campId) {
     var t = travel[campId]; if (!dmView() || !t || !loaded.realm || !ensureRealm(campId)) return;
     var R = realm[campId]; if (!R || R.evOff) return;   // never start a realm record from here: the realm page sets its own up
