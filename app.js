@@ -8816,7 +8816,7 @@
         return arrival ? (arrival.ruin ? findRuin(arrival.ruin) : discover(arrival.slug)) : null;
       }).then(function () {
         return Promise.all([loadTravel(), t.map_id ? loadMarkers(t.map_id) : null]);
-      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); render(); });
+      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); render(); });   // the realm turns itself when the day crosses its next turn
     }).catch(function (e) { fail(e, 'Could not advance the day.'); });
   }
 
