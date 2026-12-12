@@ -9421,6 +9421,7 @@
   var CARAVAN_VALUE = 9;
   var TRADE_FLOAT = { 'River barge': 550, 'Keelboat': 650, 'Cog': 560, 'Longship': 1800, 'Sailing ship': 870, 'Warship': 1190, 'Galley': 1630, 'Airship': 2400 };
   var TRADE_FOCUS = {
+    free: { n: 'Free trader', what: 'The captain decides everything: goods, routes, moves, refits', goods: null, free: true },
     general: { n: 'General trader', what: 'Anything that sells', goods: null },
     bulk: { n: 'Bulk hauler', what: 'Grain, timber, ore and iron', goods: ['food', 'wood', 'ore', 'metalware'] },
     fine: { n: 'Fine goods', what: 'Cloth, holy goods, wine and horses', goods: ['cloth', 'holy', 'luxury', 'horses'] },
@@ -9507,6 +9508,11 @@
       if (d.voy) {
         var v = d.voy; if (num(v.arrive, 0) > to) break;
         clock = num(v.arrive, clock);
+        if (!v.tons) {
+          d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: 'nothing', tons: 0, profit: 0, roll: 'Moved on' }]).slice(-10);
+          if (shown < 6) { shown++; rep.push('Found nothing worth carrying at ' + v.from + ' and moved on to ' + v.to + ', a bigger market.'); }
+          d.loc = v.to; d.voy = null; clock += 1; continue;
+        }
         var d20 = 1 + Math.floor(Math.random() * 20), tr = tradeRoll(hh, d20), margin = v.tons * (v.sell - v.buy) - v.fee, profit = margin > 0 ? margin * tr.mul : margin, hit = '';
         if (tr.mul === 0) { profit -= v.tons * v.buy * 0.25; hit = hullHit(hh, d, bx.reckless ? 0.5 : 0.25); }
         profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut; net += profit;
@@ -9517,17 +9523,40 @@
         continue;
       }
       var plan = tradePlan(hh, spots, d.loc, tonsFree, flt);
+      if (!plan && d.focus === 'free' && boss) {
+        var m0 = mapById(travel[h.campaign_id].map_id), A0 = spots.filter(function (s) { return s.label === d.loc; })[0], hub = null;
+        if (A0 && m0) spots.forEach(function (B) { if (B === A0 || legGuess(hh, m0, A0, B) > 14) return; var sc = num(B.p.size, 2) * 10 - legGuess(hh, m0, A0, B); if (!hub || sc > hub.sc) hub = { B: B, sc: sc }; });
+        if (hub) { var hd = legDays(hh, A0, hub.B); if (hd != null) { d.voy = { from: d.loc, to: hub.B.label, good: 'Nothing', tons: 0, buy: 0, sell: 0, fee: 0, depart: clock + 1, arrive: clock + 1 + hd }; clock += 1; continue; } }
+      }
       if (!plan) { rep.push('Nothing worth carrying out of ' + d.loc + ' this month.'); clock = to; break; }
       d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days };
       clock += 1;
     }
-    if (d.voy) rep.push('At sea or on the road: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', due day ' + d.voy.arrive + '.');
+    if (d.voy && d.voy.tons) rep.push('At sea or on the road: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', due day ' + d.voy.arrive + '.');
     d.tclock = to; return net;
   }
   // Rowboats and fishing boats are too small to trade between towns: they keep the old flat month.
   function autoTrades(h) { return h.kind !== 'siege' && tradeTons(h) >= (h.kind === 'caravan' ? 3 : 5) && tradeSpots(h).length >= 2; }
+  // A free trader's captain spends what the coffer can spare on a fitting that pays: more hold, a faster rig, a cleaner hull.
+  var FREE_FITS = ['Extra hold', 'New rigging', 'Copper sheathing', 'Lucky figurehead', 'Passenger cabins'];
+  function captainRefits(h, d, cof, rep, day) {
+    var hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, b = d.boss || {}, who = b.name || 'The captain';
+    if (h.kind !== 'ship' || shipStats(hh).fitting.length) return cof;
+    var monthly = unitsOf(hh).reduce(function (s, u) { return s + unitWages(hh, u); }, 0) + upkeepOf(hh), reserve = monthly * 3;
+    for (var i = 0; i < FREE_FITS.length; i++) {
+      var a = ATT[FREE_FITS[i]]; if (!a || !attachFits(hh, a)) continue;
+      if ((d.fits || []).some(function (f) { return (ATT[f.name] || {}).slot === a.slot; })) continue;
+      var cost = attachCost(hh, a), fd = attachDays(hh, a);
+      if (cof - cost < reserve) continue;
+      d.fits = (d.fits || []).concat([{ name: a.n, start: day, done: day + fd, cost: cost }]);
+      rep.push(who + ' put ' + gp(cost) + ' of the profits into a ' + a.n.toLowerCase() + ', ready in ' + fd + ' days.');
+      return cof - cost;
+    }
+    return cof;
+  }
   function tradeStatus(h) {
     var d = h.data || {};
+    if (d.voy && !d.voy.tons) return 'Moving on, empty, ' + d.voy.from + ' to ' + d.voy.to + ', due day ' + d.voy.arrive;
     if (d.voy) return 'Trading: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ', ' + d.voy.from + ' to ' + d.voy.to + ', due day ' + d.voy.arrive;
     return 'Out trading' + (d.port ? ' from ' + d.port : '') + (d.loc && d.loc !== d.port ? ', docked at ' + d.loc : '');
   }
@@ -9541,7 +9570,7 @@
     if (h.kind !== 'ship' && h.kind !== 'airship' && h.kind !== 'caravan') return '';
     var d = h.data || {}, st = holdMode(h), touch = canTouch(h), dm = dmView(), away = holdHere(h), boss = bossOf(h), cap = tradeTons(h), used = holdTons(h), id = esc(h.id);
     var html = '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Hold</b> · ' + esc(used + ' of ' + cap + ' tons stowed') + (used > cap ? ' (overloaded)' : '') + '</p>';
-    if (st.mode === 'trading' && d.voy) html += '<p class="note" style="margin:0 0 4px">' + esc('Carrying ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', bought at ' + gp(Math.round(d.voy.buy)) + ' a ton.') + '</p>';
+    if (st.mode === 'trading' && d.voy && d.voy.tons) html += '<p class="note" style="margin:0 0 4px">' + esc('Carrying ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', bought at ' + gp(Math.round(d.voy.buy)) + ' a ton.') + '</p>';
     var items = d.hold || [];
     if (items.length) html += '<div class="tbl">' + items.map(function (x, i) {
       return '<div class="tbl-row"><div class="main"><b>' + esc(x.n) + '</b><span>' + esc(num(x.q, 1) + (Number(x.t) ? ' · ' + x.t + ' tons' : '')) + '</span></div>' + (touch ? '<button type="button" class="btn small quiet" data-act="hold-unstow" data-id="' + id + '" data-i="' + i + '"' + (away ? ' disabled' : '') + ' aria-label="Take out ' + esc(x.n) + '">Take out</button>' : '') + '</div>';
@@ -11113,6 +11142,7 @@
         else if (p <= -3 && wi > 0) { d.wealth = WEALTH[wi - 1][0]; p = 0; rep.push('The place is slipping: now ' + d.wealth.toLowerCase() + '.'); }
         d.prosper = Math.max(-3, Math.min(3, p));
       }
+      if (boss && d.focus === 'free' && st.mode === 'trading' && cof > 0) cof = captainRefits(h, d, cof, rep, day);
       if (boss && bx.cofLoss && cof > 0) { var gl = Math.round(cof * bx.cofLoss); cof -= gl; rep.push(gp(gl) + ' is missing from the coffer. ' + boss.name + ' can’t account for it.'); }
       if (boss && band(secret.boss != null ? secret.boss : loyOf(h, 'boss')) === 'Treacherous') {
         var took = Math.round(cof / 2); cof -= took;
