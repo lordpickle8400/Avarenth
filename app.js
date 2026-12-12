@@ -9948,15 +9948,29 @@
     return row ? (row.L + (row.people < 120 && d.settled ? 0.03 * num(d.pop, POP_DEF[h.kind]) : 0)) * PAY_EVERY / 30 : null;
   }
   // A ruin: nobody lives there and nobody works the land, so it earns nothing and costs nothing. It starts to cost the day people move in.
+  // What a liege is owed is fixed by custom, not by how the year went: so much a head, by what kind of place it is, every payday. A ruin owes nothing.
+  // On top of that come relief (once, when a place is taken up), aids (when the liege has a ransom, a wedding or a war to pay for), and service.
+  var DUE_HEAD = { manor: 0.02, castle: 0.03, town: 0.04 };
+  var AID_WHY = ['a ransom', 'a wedding in the family', 'the knighting of an heir', 'a war', 'a failed harvest at court'];
   var STAFF_WAGE = 3, STAFF_PER = 100;   // gp a month for one servant, clerk or warden; one of them for every hundred people the holding governs
   function partyRowOf(h) {
     var R = realm[h.campaign_id]; if (!R || !R.factions) return null; var o = econCompute(h.campaign_id, R), row = null; Object.keys(o.party || {}).forEach(function (k) { if (o.party[k].hid === h.id) row = o.party[k]; }); return row;
   }
   // Everything a held place costs comes from heads: the people it governs need clerks, wardens and servants, and each one draws a wage.
+  function govPeople(h) {
+    var d = h.data || {}, row = partyRowOf(h);
+    return row && row.people < 120 ? num(d.pop, POP_DEF[h.kind]) : row ? row.gov : num(d.pop, POP_DEF[h.kind]);
+  }
   function staffOf(h) {
-    var d = h.data || {}; if (!hasPeople(h) || ruinOf(h)) return 0; var row = partyRowOf(h);
-    var people = row && row.people < 120 ? num(d.pop, POP_DEF[h.kind]) : row ? row.gov : num(d.pop, POP_DEF[h.kind]);
+    var d = h.data || {}; if (!hasPeople(h) || ruinOf(h)) return 0;
+    var people = govPeople(h);
     return Math.max({ manor: 3, castle: 8, town: 20 }[h.kind] || 3, Math.ceil(people / STAFF_PER * (1 + 0.2 * (placeLevel(h) - 1))));
+  }
+  function duesOf(h, inc) {
+    var d = h.data || {}; if (!d.liege || !hasPeople(h) || ruinOf(h)) return 0;
+    if (d.dues_gp != null && d.dues_gp !== '') return Math.max(0, Math.round(Number(d.dues_gp)));
+    if (realmFed(h)) return Math.round(govPeople(h) * (DUE_HEAD[h.kind] || 0.03));
+    return Math.round((inc || 0) * Number(d.dues != null ? d.dues : 10) / 100);
   }
   function placeRowPeople(h) {
     var R = realm[h.campaign_id]; if (!R || !R.factions) return 0; var o = econCompute(h.campaign_id, R), row = null; Object.keys(o.party || {}).forEach(function (k) { if (o.party[k].hid === h.id) row = o.party[k]; }); return row ? row.people : 0;
@@ -10848,21 +10862,28 @@
   /* Refusing a liege's dues. The holding keeps the money, but the liege answers a little harder each month it goes on: a letter, a rider, the merchants
      turning away, other lords taking note, riders burning farms, and at last the banners. The big step (a siege) is proposed to the DM, not forced. */
   function defyStep(d, o) {
-    var m = d.defy = num(d.defy, 0) + 1, L = o.liege, out = { fav: m >= 5 ? -3 : m >= 3 ? -2 : -1, mul: 1, unrest: 0, lines: [], ops: [] };
-    d.dues_owed = Number(d.dues_owed || 0) + o.due;
-    if (m === 1) out.lines.push('No dues went to ' + L + '. A stern letter comes back: pay what is owed, or answer for it.');
+    var m = d.defy = num(d.defy, 0) + 1, L = o.liege, soft = !!o.soft, out = { fav: m >= 5 ? -3 : m >= 3 ? -2 : -1, mul: 1, unrest: 0, seize: 0, lines: [], ops: [] };
+    if (soft) out.fav = Math.max(out.fav, -2);
+    d.dues_owed = Number(d.dues_owed || 0) + (o.due || 0);
+    if (m === 1) out.lines.push(soft ? L + ' summons you to answer for ' + gp(d.dues_owed) + ' in arrears.' : 'No dues went to ' + L + '. A stern letter comes back: pay what is owed, or answer for it.');
     else if (m === 2) out.lines.push(L + ' sends a rider to ask again. The back dues stand at ' + gp(d.dues_owed) + '.');
     if (m >= 3) { out.mul = 0.9; if (m === 3) out.lines.push('Merchants from ' + L + '’s lands stop dealing with you. A tenth less came in.'); }
-    if (m >= 3 && !d.spread) { d.spread = 1; out.ops.push({ t: 'spread', f: o.fid }); out.lines.push('Word is out that ' + o.name + ' will not pay ' + L + '. Other lords take note.'); }
-    var tr = o.tier || 2, rmul = tr <= 2 ? 1.25 : tr === 3 ? 1 : 0.8;
+    if (m === 3 || m === 6) { out.seize = 0.5; out.lines.push('Bailiffs from ' + L + ' ride in and take grain, stock and plate against what is owed.'); }
+    if (m >= 3 && !soft && !d.spread) { d.spread = 1; out.ops.push({ t: 'spread', f: o.fid }); out.lines.push('Word is out that ' + o.name + ' will not pay ' + L + '. Other lords take note.'); }
+    var tr = o.tier || 2, rmul = (tr <= 2 ? 1.25 : tr === 3 ? 1 : 0.8) * (soft ? 0.5 : 1);
     if (m >= 4 && o.rnd() < (0.2 + 0.08 * (o.str - 1)) * rmul) {
       out.mul *= 0.85; out.unrest = 1; out.lines.push('Riders in ' + L + '’s colours burned farms on your land.');
       out.ops.push({ t: 'news', f: o.fid, text: 'Riders in ' + L + ' colours burn farms around ' + o.place + '.', rumour: 'They say ' + L + ' is punishing a vassal who stopped paying.', at: o.place });
     }
-    var sm = tr <= 2 ? 5 : tr === 3 ? 6 : 7;
+    var sm = (tr <= 2 ? 5 : tr === 3 ? 6 : 7) + (soft ? 2 : 0);
     if (m >= 4 && tr >= 4 && !d.crowned) { d.crowned = 1; out.ops.push({ t: 'party', f: 'dorn', d: -1 }); out.lines.push('The crown hears that a great house is refusing ' + L + '. It is not pleased.'); }
+    if (m >= sm - 1 && !d.forfeit) {
+      d.forfeit = 1; out.lines.push(L + ' declares ' + o.name + ' forfeit for the unpaid dues. By right the place is ' + L + '’s now, if ' + L + ' can take it.');
+      out.ops.push({ t: 'news', f: o.fid, text: L + ' declares ' + o.name + ' forfeit for unpaid dues.', rumour: 'They say ' + L + ' means to take ' + o.place + ' back.', at: o.place });
+    }
+    if (d.forfeit) out.fav = -3;
     if (m >= sm && !d.sieged) { d.sieged = 1; out.ops.push({ t: 'war', f: o.fid, cost: 900 * tr }); out.ops.push({ t: 'siege', f: o.fid, place: o.place, str: Math.min(2, (o.str >= 5 ? 2 : o.str >= 3 ? 1 : 0) + (tr >= 4 ? 1 : 0) - (tr <= 1 ? 1 : 0)) }); out.lines.push(L + ' has called the banners. A host is on the road to ' + o.place + '.'); }
-    if (m <= 5 && m % 2 === 1) out.ops.push({ t: 'party', f: o.fid, d: -1 });
+    if (!soft && m <= 5 && m % 2 === 1) out.ops.push({ t: 'party', f: o.fid, d: -1 });
     return out;
   }
   function liegeFaction(campId, name) {
@@ -10919,7 +10940,7 @@
     return '<section class="block"><h2 class="sec-title">Houses<small>whoever holds land</small></h2><div class="tbl">' + rows.join('') + '</div></section>';
   }
   function holdStance(h, refuse) {
-    var patch = { refuse: !!refuse }; if (refuse) { patch.defy = 0; patch.spread = 0; patch.sieged = 0; }
+    var patch = { refuse: !!refuse }; if (refuse) { patch.defy = 0; patch.spread = 0; patch.sieged = 0; patch.forfeit = 0; }
     saveHolding(h, patch).then(function () { toast(refuse ? h.name + ': no more dues to ' + (h.data.liege || 'the liege') + '. Expect an answer.' : h.name + ' will pay its dues again'); render(); }).catch(function (err) { fail(err); });
   }
   function fealtyHtml(h) {
@@ -10929,9 +10950,9 @@
       return '<p class="note" style="margin:6px 0">Sworn to ' + esc(lh ? lh.name : 'you') + (d.at ? ' · seat at ' + esc(d.at) : '') + ' · can bring ' + num(d.soldiers, 0) + ' soldiers.</p>';
     }
     if (d.liege) {
-      html += '<div class="tbl"><div class="tbl-row"><div class="main"><b>Holds it from ' + esc(d.liege) + '</b><span>' + esc(num(d.dues, 10) + '% of income in dues' + (Number(d.dues_owed || 0) ? ' · owes ' + gp(d.dues_owed) : '')) + '</span></div>' + favorTag(d.favor) + '</div></div>';
+      html += '<div class="tbl"><div class="tbl-row"><div class="main"><b>Holds it from ' + esc(d.liege) + '</b><span>' + esc((ruinOf(h) ? 'Nothing owed while it lies in ruin' : gp(duesOf(h, baseIncome(h))) + ' in dues every payday, fixed by custom') + (Number(d.dues_owed || 0) ? ' · owes ' + gp(d.dues_owed) : '')) + '</span></div>' + favorTag(d.favor) + '</div></div>';
       if (d.refuse) html += '<p class="err" style="margin:6px 0 0">No dues are going to ' + esc(d.liege) + (num(d.defy, 0) ? ' (month ' + num(d.defy, 0) + ')' : '') + '. Standing falls, the liege’s merchants turn away, and sooner or later its riders come.</p>';
-      if (touch) html += '<div class="actions tight">' + (d.refuse ? '<button type="button" class="btn small" data-act="hold-obey" data-id="' + esc(h.id) + '">Pay dues again</button>' : '<button type="button" class="btn small quiet" data-act="hold-defy" data-id="' + esc(h.id) + '">Stop paying dues</button>') + '</div>';
+      if (touch) html += '<div class="actions tight">' + (d.refuse ? '<button type="button" class="btn small" data-act="hold-obey" data-id="' + esc(h.id) + '">Pay dues again</button>' : '<button type="button" class="btn small quiet" data-act="hold-defy" data-id="' + esc(h.id) + '">Stop paying dues</button>') + (dm && !d.aid_call ? '<button type="button" class="btn small quiet" data-act="hold-aid" data-id="' + esc(h.id) + '">Liege calls an aid</button>' : '') + '</div>';
       if (d.call) {
         html += '<p class="err" style="margin:6px 0 0">' + esc(d.liege) + ' calls for ' + d.call.n + ' soldiers. Answer before payday or lose standing.</p>';
         if (touch) html += '<div class="actions tight" style="flex-wrap:wrap"><button type="button" class="btn small" data-act="hold-answer" data-id="' + esc(h.id) + '">Send them</button><button type="button" class="btn small" data-act="hold-scutage" data-id="' + esc(h.id) + '">Pay shield money (' + gp(d.call.n * SCUTAGE) + ')</button></div>';
@@ -11033,7 +11054,7 @@
     if (POP_DEF[kind]) {
       html += '<div class="two"><div class="field"><label for="hd-liege">Liege (who they hold it from)</label><input type="text" id="hd-liege" maxlength="60" list="hd-lieges" value="' + esc(d.liege || '') + '" placeholder="e.g. House Marloo, or one of yours"><datalist id="hd-lieges">' +
         others.map(function (x) { return '<option value="' + esc(x.name) + '">'; }).concat(articles.filter(function (a) { return a.template === 'Organization' && (!a.campaign_id || a.campaign_id === camp.id); }).map(function (a) { return '<option value="' + esc(a.title) + '">'; })).join('') + '</datalist><span class="hint">Leave blank if they answer to no one. Pick one of your own holdings to make this one its vassal.</span></div>' +
-        numF('hd-dues', 'Dues, % of income', d.dues != null ? d.dues : 10) +
+        numF('hd-dues', 'Dues a payday, gp (0 = by the custom of the realm)', d.dues_gp != null ? d.dues_gp : 0) +
         (isNew ? '' : '<div class="field"><label for="hd-favor">Standing with the liege</label><select id="hd-favor">' + FAVOR.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === num(d.favor, 0) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>') + '</div>';
       html += '<div class="two">' + (isNew ? '<div class="field"><label for="hd-gained">How they got it</label><select id="hd-gained">' + Object.keys(GAINED).map(function (g) { return '<option>' + g + '</option>'; }).join('') + '</select><span class="hint">Taken by force starts angry, with a wary household.</span></div>' : '') +
         '<div class="field"><label for="hd-title">Title it carries</label><input type="text" id="hd-title" maxlength="60" value="' + esc(d.title || '') + '" placeholder="' + esc(h ? titleOf(h) : kind === 'castle' ? 'Knight of …' : kind === 'town' ? 'Baron of …' : 'Lord of …') + '"></div>' +
@@ -11078,7 +11099,7 @@
       d.liege = val('hd-liege').trim().slice(0, 60);
       var lh = d.liege ? holdingsFor(campId).filter(function (x) { return x.name === d.liege && (!h || x.id !== h.id); })[0] : null;
       d.liege_hid = lh ? lh.id : null;
-      d.dues = Math.min(100, n('hd-dues', 10));
+      d.dues_gp = n('hd-dues', 0) > 0 ? n('hd-dues', 0) : null;
     }
     if (val('hd-favor') != null) d.favor = num(val('hd-favor'), 0);
     var ex = f.querySelectorAll('[data-extra]'); if (ex.length) { d.extras = {}; Array.prototype.forEach.call(ex, function (c) { if (c.checked) d.extras[c.getAttribute('data-extra')] = true; }); }
@@ -11293,21 +11314,45 @@
       }
       cof += inc;
       if (hasPeople(h) && d.liege) {
-        var fav = num(d.favor, 0), due = Math.round(inc * Number(d.dues != null ? d.dues : 10) / 100), owedD = Number(d.dues_owed || 0);
+        var fav = num(d.favor, 0), due = duesOf(h, inc), tierH = houseTier(houseOf(h)), lf = liegeFaction(campId, d.liege), ownLiege = !!d.liege_hid;
+        // Relief when a place is taken up, and an aid now and then when the liege has something to pay for. Both are added to what is owed.
+        if (!ownLiege && due > 0 && d.relief_to !== d.liege) {
+          var relief = due * (6 + 3 * tierH); d.relief_to = d.liege; d.dues_owed = Number(d.dues_owed || 0) + relief;
+          rep.push(d.liege + ' wants relief for the place, as is the custom: ' + gp(relief) + '.');
+        }
+        var aidWhy = d.aid_call || (!ownLiege && due > 0 && Math.random() < 1 / 13 ? AID_WHY[Math.floor(Math.random() * AID_WHY.length)] : null);
+        if (aidWhy && due > 0) { var aid = due * (2 + tierH); d.dues_owed = Number(d.dues_owed || 0) + aid; rep.push(d.liege + ' calls an aid for ' + aidWhy + ': ' + gp(aid) + ' added to what is owed.'); }
+        d.aid_call = null;
+        var owedD = Number(d.dues_owed || 0), reserve = upkeepOf(h) + unitsOf(h).reduce(function (a, u) { return a + unitWages(h, u); }, 0), soft = false;
         if (d.refuse) {
-          var lf = liegeFaction(campId, d.liege), st0 = defyStep(d, { due: due, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: houseTier(houseOf(h)), rnd: Math.random });
+          var st0 = defyStep(d, { due: due, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: tierH, rnd: Math.random });
           if (st0.mul < 1) { cof -= Math.round(inc * (1 - st0.mul)); }
           evUnrest += st0.unrest; st0.lines.forEach(function (x) { rep.push(x); }); st0.ops.forEach(function (x) { realmOps.push(x); });
           rep.push('Kept ' + gp(due) + ' that would have gone to ' + d.liege + '.');
+          if (st0.seize && cof > 0) { var sz = Math.min(Math.max(0, cof), Math.round(Number(d.dues_owed || 0) * st0.seize)); cof -= sz; d.dues_owed = Number(d.dues_owed || 0) - sz; rep.push(gp(sz) + ' was taken against the debt.'); }
           fav = Math.min(fav, st0.fav); d.dstreak = 0;
-        } else if (cof >= due + owedD) {
-          cof -= due + owedD; d.dues_owed = 0; d.dstreak = num(d.dstreak, 0) + 1; d.defy = 0;
-          rep.push('Dues to ' + d.liege + ': ' + gp(due + owedD) + (owedD ? ', back dues too.' : '.'));
-          if (d.dstreak >= 3 && fav < 1) { fav += 1; d.dstreak = 0; }
-          if (d.liege_hid) transfers.push({ to: d.liege_hid, amt: due + owedD, from: h.name });
         } else {
-          d.dues_owed = owedD + due; d.dstreak = 0; fav -= 1;
-          rep.push('Could not pay ' + d.liege + ' their dues. Owed ' + gp(d.dues_owed) + '.');
+          var paidNow = 0;
+          if (cof >= due) {
+            var extra = Math.max(0, Math.min(owedD, cof - due - reserve)); paidNow = due + extra; cof -= paidNow; d.dues_owed = owedD - extra; d.dstreak = num(d.dstreak, 0) + 1;
+            rep.push('Dues to ' + d.liege + ': ' + gp(due) + (extra ? ', and ' + gp(extra) + ' of the back dues.' : '.'));
+            if (d.dstreak >= 3 && fav < 1 && d.dues_owed <= 0) { fav += 1; d.dstreak = 0; }
+          } else {
+            d.dues_owed = owedD + due; d.dstreak = 0; fav -= 1;
+            rep.push('Could not pay ' + d.liege + ' their dues. Owed ' + gp(d.dues_owed) + '.');
+          }
+          if (paidNow && ownLiege) transfers.push({ to: d.liege_hid, amt: paidNow, from: h.name });
+          if (d.dues_owed <= 0) { d.dues_owed = 0; d.behind = 0; d.defy = 0; d.forfeit = 0; d.sieged = 0; }
+          else if (!ownLiege && d.dues_owed > due * 2) {
+            d.behind = num(d.behind, 0) + 1;
+            if (d.behind >= 3) {
+              var st1 = defyStep(d, { soft: true, due: 0, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: tierH, rnd: Math.random });
+              if (st1.mul < 1) { cof -= Math.round(inc * (1 - st1.mul)); }
+              evUnrest += st1.unrest; st1.lines.forEach(function (x) { rep.push(x); }); st1.ops.forEach(function (x) { realmOps.push(x); });
+              if (st1.seize && cof > 0) { var sz1 = Math.min(Math.max(0, cof), Math.round(Number(d.dues_owed || 0) * st1.seize)); cof -= sz1; d.dues_owed -= sz1; rep.push(gp(sz1) + ' was taken against the debt.'); }
+              fav = Math.min(fav, st1.fav);
+            }
+          } else { d.behind = 0; d.defy = 0; }
         }
         if (d.call) { fav -= 2; rep.push('The summons from ' + d.liege + ' for ' + d.call.n + ' soldiers went unanswered.'); d.call = null; }
         if (d.answered) { if (d.answered.how === 'sent') fav += 1; rep.push(d.answered.how === 'sent' ? d.answered.n + ' soldiers answered the summons. It was noticed.' : 'Shield money paid in place of ' + d.answered.n + ' soldiers.'); d.answered = null; }
@@ -12813,6 +12858,7 @@
       case 'hold-rush': case 'hold-cancel': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act.slice(5), el.getAttribute('data-arg')); break;
       case 'hold-tax': var htx = holdingById(el.getAttribute('data-id')); if (htx) holdOrder(htx, 'tax'); break;
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
+      case 'hold-aid': var hai = holdingById(el.getAttribute('data-id')); if (hai) saveHolding(hai, { aid_call: AID_WHY[Math.floor(Math.random() * AID_WHY.length)] }).then(function () { toast((hai.data.liege || 'The liege') + ' will call an aid at the next payday'); render(); }).catch(function (e) { fail(e); }); break;
       case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
       case 'hold-levy': case 'hold-disband': case 'hold-answer': case 'hold-scutage': case 'hold-call':
         var hfe = holdingById(el.getAttribute('data-id')); if (hfe) holdOrder(hfe, act.slice(5)); break;
