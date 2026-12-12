@@ -9915,13 +9915,22 @@
     if ((h.kind === 'ship' || h.kind === 'airship') && d.hull && !so) return 'Hull damaged: needs a dwarf shipwright' + (h.kind === 'ship' ? ' or a dry dock' : '') + ' before it can go out.';
     return '';
   }
+  // What the realm says this land is worth to whoever holds it: the place's real rent and tithe, a payday's worth.
+  function realmIncome(h) {
+    var d = h.data || {}, R = realm[h.campaign_id]; if (!d.at || !R || !R.factions || !loaded.wiki) return null;
+    var key = h.campaign_id + '|' + (R.econ ? R.econ.wday + '|' + R.econ.day : '') + '|' + holdings.length; ui.partyInc = ui.partyInc || {};
+    var c = ui.partyInc[h.campaign_id]; if (!c || c.key !== key) c = ui.partyInc[h.campaign_id] = { key: key, out: econCompute(h.campaign_id, R) };
+    var row = null, pp = c.out.party || {}; Object.keys(pp).forEach(function (k) { if (pp[k].hid === h.id) row = pp[k]; });
+    return row ? row.L * PAY_EVERY / 30 : null;
+  }
   function baseIncome(h) {
     var d = h.data || {};
     if (h.kind === 'caravan') { var trn = trainOf(h); return trn.rolling >= WAGON.min ? Math.round(trn.profit) : 0; }
     if (h.kind === 'siege') return 0;
     if (h.kind === 'ship' || h.kind === 'airship') return Number(d.income || 0) * (1 + shipStats(h).profit);
     if (!HOLD_LAND[h.kind]) return Number(d.income || 0);
-    var inc = Number(d.income || 0) * wealthMul(d.wealth || 'Modest');
+    var ri = hasPeople(h) && (d.realmInc === true || (d.realmInc == null && !Number(d.income))) ? realmIncome(h) : null;
+    var inc = ri != null ? ri : Number(d.income || 0) * wealthMul(d.wealth || 'Modest');
     if (!hasPeople(h)) return inc;
     inc += buildSum(h, 'inc');
     return inc * (TAX[d.tax || 'Normal'] || TAX.Normal).mul * folkOf(d.unrest).mul;
@@ -10377,6 +10386,7 @@
     var gar = 0, lev = 0, vas = 0;
     list.forEach(function (h) { var d = h.data || {}; if (hasPeople(h)) { gar += num(d.soldiers, 0); lev += d.levy ? num(d.levy.n, 0) : 0; } if (h.kind === 'vassal') vas += num(d.soldiers, 0); });
     if (gar + lev + vas) html += '<section class="block"><h2 class="sec-title">Forces<small>' + (gar + lev + vas) + ' in all</small></h2><div class="vitals sum">' + vital('Garrisons', gar) + vital('Levies', lev) + vital('Vassals can bring', vas) + '</div></section>';
+    html += housesHtml(camp, list);
     html += '<section class="block"><h2 class="sec-title">What they own<small>' + list.length + '</small></h2>';
     if (!list.length) html += '<div class="empty">' + (dm ? 'Nothing yet. Add a ship, caravan, manor, castle, lordship or workshop when the party gets one.' : 'Nothing you can see is owned yet.') + '</div>';
     list.forEach(function (h) { html += ui.holdEdit === h.id && dm ? holdFormHtml(camp, h) : holdCardHtml(camp, h); });
@@ -10759,6 +10769,71 @@
     patch.fits = fits; if (pay && cost) patch.coffer = cofferOf(h) - cost;
     saveHolding(h, patch).then(function () { toast(a.n + ' going onto ' + h.name + ', ready in ' + fdays + (fdays === 1 ? ' day' : ' days')); render(); }).catch(function (e) { fail(e); });
   }
+  /* Refusing a liege's dues. The holding keeps the money, but the liege answers a little harder each month it goes on: a letter, a rider, the merchants
+     turning away, other lords taking note, riders burning farms, and at last the banners. The big step (a siege) is proposed to the DM, not forced. */
+  function defyStep(d, o) {
+    var m = d.defy = num(d.defy, 0) + 1, L = o.liege, out = { fav: m >= 5 ? -3 : m >= 3 ? -2 : -1, mul: 1, unrest: 0, lines: [], ops: [] };
+    d.dues_owed = Number(d.dues_owed || 0) + o.due;
+    if (m === 1) out.lines.push('No dues went to ' + L + '. A stern letter comes back: pay what is owed, or answer for it.');
+    else if (m === 2) out.lines.push(L + ' sends a rider to ask again. The back dues stand at ' + gp(d.dues_owed) + '.');
+    if (m >= 3) { out.mul = 0.9; if (m === 3) out.lines.push('Merchants from ' + L + '’s lands stop dealing with you. A tenth less came in.'); }
+    if (m >= 3 && !d.spread) { d.spread = 1; out.ops.push({ t: 'spread', f: o.fid }); out.lines.push('Word is out that ' + o.name + ' will not pay ' + L + '. Other lords take note.'); }
+    if (m >= 4 && o.rnd() < 0.2 + 0.08 * (o.str - 1)) {
+      out.mul *= 0.85; out.unrest = 1; out.lines.push('Riders in ' + L + '’s colours burned farms on your land.');
+      out.ops.push({ t: 'news', f: o.fid, text: 'Riders in ' + L + ' colours burn farms around ' + o.place + '.', rumour: 'They say ' + L + ' is punishing a vassal who stopped paying.', at: o.place });
+    }
+    if (m >= 6 && !d.sieged) { d.sieged = 1; out.ops.push({ t: 'siege', f: o.fid, place: o.place, str: o.str >= 5 ? 2 : o.str >= 3 ? 1 : 0 }); out.lines.push(L + ' has called the banners. A host is on the road to ' + o.place + '.'); }
+    if (m <= 5 && m % 2 === 1) out.ops.push({ t: 'party', f: o.fid, d: -1 });
+    return out;
+  }
+  function liegeFaction(campId, name) {
+    var R = realm[campId], n = String(name || '').toLowerCase().trim(); if (!R || !R.factions || !n) return null;
+    var last = n.split(/\s+/).pop(), best = null;
+    R.factions.forEach(function (f) {
+      if (best) return; var fn = String(f.name || '').toLowerCase(), ln = String(f.leader || '').toLowerCase();
+      if (fn === n || n.indexOf(fn) >= 0 || (fn && fn.indexOf(n) >= 0) || (ln && (ln.indexOf(n) >= 0 || n.indexOf(ln) >= 0)) || (f.kind === 'house' && last.length > 3 && fn.split(/\s+/).pop() === last)) best = f;
+    });
+    return best;
+  }
+  function applyDefyOps(campId, ops, day) {
+    var R0 = realm[campId]; if (!R0 || !R0.factions) return; var R = clone(R0); R.news = R.news || [];
+    ops.forEach(function (op) {
+      var f = op.f ? R.factions.filter(function (x) { return x.id === op.f; })[0] : null;
+      if (op.t === 'party' && f && op.d) f.party = clamp(num(f.party, 0) + op.d, -3, 3);
+      else if (op.t === 'spread' && f) R.factions.forEach(function (x) { if (x.id !== f.id && x.kind === 'house' && !x.secret && ((x.tier !== 'minor' && relOf(x, f.id) >= 1) || x.liege === f.id)) x.party = clamp(num(x.party, 0) - 1, -3, 3); });
+      else if (op.t === 'news') R.news.push({ day: day, fid: op.f || '', text: op.text, rumour: op.rumour || '', at: op.at || '', ox: null, oy: null, petty: true });
+      else if (op.t === 'siege') {
+        var pa = articles.filter(function (a) { return a.campaign_id === campId && a.title === op.place; })[0]; if (!pa) return;
+        var reg = evRegion(pa.id), dist = ''; EV_DISTRICTS.forEach(function (x) { if (reg.indexOf(x.toLowerCase()) >= 0) dist = x; });
+        R.events = R.events || []; R.events.push({ id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), district: dist || EV_DISTRICTS[0], kind: 'siege', str: op.str, start: day, end: day + EV_KINDS.siege.len, status: 'proposed', place: pa.id, rumour: op.place + ' is under siege by its own liege.' });
+      }
+    });
+    R.news = R.news.slice(-200); saveRealm(campId, R);
+  }
+  // A house is whoever holds land: each character who does, and the party as a whole. Its rank is the best of what it holds.
+  function houseRank(list) {
+    var land = list.filter(function (h) { return hasPeople(h); }); if (!land.length) return '';
+    var custom = land.map(function (h) { return (h.data || {}).title; }).filter(Boolean)[0]; if (custom) return custom;
+    var towns = land.filter(function (h) { return h.kind === 'town'; }).length, castles = land.filter(function (h) { return h.kind === 'castle'; }).length;
+    return towns >= 2 || (towns && castles && land.length >= 3) ? 'A great house' : towns ? 'Barons' : castles ? 'Knights' : 'Landholders';
+  }
+  function housesHtml(camp, list) {
+    var by = {}, order = []; list.forEach(function (h) { if (!hasPeople(h)) return; var k = h.owner_char || 'party'; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(h); });
+    if (!order.length) return '';
+    var rows = order.sort(function (a, b) { return a === 'party' ? -1 : b === 'party' ? 1 : 0; }).map(function (k) {
+      var hs = by[k], c = k === 'party' ? null : charById(k), name = k === 'party' ? 'The party’s house' : (c ? c.name + '’s house' : 'A personal house'), inc = hs.reduce(function (a, h) { return a + baseIncome(h); }, 0);
+      var lines = hs.map(function (h) {
+        var d = h.data || {}, tl = titleOf(h);
+        return esc(h.name) + (tl ? ' (' + esc(tl) + ')' : '') + (d.liege ? ' · held from ' + esc(d.liege) + ', ' + (d.refuse ? 'dues refused' + (num(d.defy, 0) ? ' for ' + num(d.defy, 0) + (num(d.defy, 0) === 1 ? ' month' : ' months') : '') : 'dues paid') : ' · answers to no one');
+      });
+      return '<div class="tbl-row"><div class="main"><b>' + esc(name) + '</b><span>' + esc(houseRank(hs) + ' · ~' + gp(Math.round(inc)) + ' a payday') + '</span><span>' + lines.join('<br>') + '</span></div></div>';
+    });
+    return '<section class="block"><h2 class="sec-title">Houses<small>whoever holds land</small></h2><div class="tbl">' + rows.join('') + '</div></section>';
+  }
+  function holdStance(h, refuse) {
+    var patch = { refuse: !!refuse }; if (refuse) { patch.defy = 0; patch.spread = 0; patch.sieged = 0; }
+    saveHolding(h, patch).then(function () { toast(refuse ? h.name + ': no more dues to ' + (h.data.liege || 'the liege') + '. Expect an answer.' : h.name + ' will pay its dues again'); render(); }).catch(function (err) { fail(err); });
+  }
   function fealtyHtml(h) {
     var d = h.data || {}, html = '', dm = dmView(), touch = canTouch(h);
     if (h.kind === 'vassal') {
@@ -10767,6 +10842,8 @@
     }
     if (d.liege) {
       html += '<div class="tbl"><div class="tbl-row"><div class="main"><b>Holds it from ' + esc(d.liege) + '</b><span>' + esc(num(d.dues, 10) + '% of income in dues' + (Number(d.dues_owed || 0) ? ' · owes ' + gp(d.dues_owed) : '')) + '</span></div>' + favorTag(d.favor) + '</div></div>';
+      if (d.refuse) html += '<p class="err" style="margin:6px 0 0">No dues are going to ' + esc(d.liege) + (num(d.defy, 0) ? ' (month ' + num(d.defy, 0) + ')' : '') + '. Standing falls, the liege’s merchants turn away, and sooner or later its riders come.</p>';
+      if (touch) html += '<div class="actions tight">' + (d.refuse ? '<button type="button" class="btn small" data-act="hold-obey" data-id="' + esc(h.id) + '">Pay dues again</button>' : '<button type="button" class="btn small quiet" data-act="hold-defy" data-id="' + esc(h.id) + '">Stop paying dues</button>') + '</div>';
       if (d.call) {
         html += '<p class="err" style="margin:6px 0 0">' + esc(d.liege) + ' calls for ' + d.call.n + ' soldiers. Answer before payday or lose standing.</p>';
         if (touch) html += '<div class="actions tight" style="flex-wrap:wrap"><button type="button" class="btn small" data-act="hold-answer" data-id="' + esc(h.id) + '">Send them</button><button type="button" class="btn small" data-act="hold-scutage" data-id="' + esc(h.id) + '">Pay shield money (' + gp(d.call.n * SCUTAGE) + ')</button></div>';
@@ -10847,6 +10924,7 @@
     if (HOLD_MOVES[kind]) html += numF('hd-moor', kind === 'caravan' ? 'Stabling a day, gp' : 'Mooring a day, gp', v('moor'), 0.1, 'Free at your own holding.');
     if (HOLD_LAND[kind]) {
       html += '<div class="field"><label for="hd-wealth">Area wealth</label><select id="hd-wealth">' + WEALTH.map(function (w) { return '<option' + (w[0] === (d.wealth || 'Modest') ? ' selected' : '') + '>' + w[0] + '</option>'; }).join('') + '</select><span class="hint">Shifts on its own over time with how it’s run.</span></div>' +
+        (kind !== 'workshop' ? '<div class="field"><label for="hd-inc">Income comes from</label><select id="hd-inc"><option value="realm"' + (d.realmInc === true || (d.realmInc == null && !Number(d.income)) ? ' selected' : '') + '>The realm: what the place really earns</option><option value="hand"' + (d.realmInc === false || (d.realmInc == null && Number(d.income)) ? ' selected' : '') + '>A number I set</option></select><span class="hint">The realm way follows harvests, raids and the seasons. Set Where to a place on the map.</span></div>' : '') +
         '<div class="field"><label for="hd-at">Where</label><input type="text" id="hd-at" maxlength="60" value="' + esc(d.at || '') + '" list="hd-places" placeholder="e.g. Marloo"><datalist id="hd-places">' + holdPlaces(camp.id).map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist></div>';
       if (kind !== 'workshop') html += numF('hd-soldiers', 'Garrison soldiers', num(d.soldiers, 0)) + numF('hd-swage', 'Pay a soldier a month, gp', d.soldier_wage != null ? d.soldier_wage : SOLDIER_WAGE);
     }
@@ -10886,6 +10964,7 @@
     if (val('hd-vessel') != null) d.vessel = val('hd-vessel');
     if (val('hd-crew') != null) { d.crew = n('hd-crew', 0); d.wages = n('hd-wages', 0); d.upkeep = n('hd-upkeep', 0); }
     if (val('hd-income') != null) d.income = n('hd-income', 0);
+    if (val('hd-inc') != null) d.realmInc = val('hd-inc') === 'realm';
     if (val('hd-moor') != null) d.moor = n('hd-moor', 0);
     if (val('hd-wealth') != null) d.wealth = val('hd-wealth');
     if (val('hd-at') != null) d.at = val('hd-at').trim().slice(0, 60);
@@ -11007,7 +11086,7 @@
       if (el) { var r = num(el.value, 0); if (r < 1 || r > 20) missingRoll = missingRoll || h.name; rolls[h.id] = r; }
     });
     if (missingRoll) return toast('Enter the d20 for ' + missingRoll + '.');
-    var periodStart = Number(e.payday) - PAY_EVERY, jobs = [], summary = [], transfers = [], done = {}, shipping = [];
+    var periodStart = Number(e.payday) - PAY_EVERY, jobs = [], summary = [], transfers = [], done = {}, shipping = [], realmOps = [];
     list.forEach(function (h) {
       var d = clone(h.data || {}), st = holdMode(h), secret = {}, rep = [], cof = cofferOf(h), start = cof, short = false;
       d.units = d.units || {};
@@ -11099,8 +11178,14 @@
       cof += inc;
       if (hasPeople(h) && d.liege) {
         var fav = num(d.favor, 0), due = Math.round(inc * Number(d.dues != null ? d.dues : 10) / 100), owedD = Number(d.dues_owed || 0);
-        if (cof >= due + owedD) {
-          cof -= due + owedD; d.dues_owed = 0; d.dstreak = num(d.dstreak, 0) + 1;
+        if (d.refuse) {
+          var lf = liegeFaction(campId, d.liege), st0 = defyStep(d, { due: due, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, rnd: Math.random });
+          if (st0.mul < 1) { cof -= Math.round(inc * (1 - st0.mul)); }
+          evUnrest += st0.unrest; st0.lines.forEach(function (x) { rep.push(x); }); st0.ops.forEach(function (x) { realmOps.push(x); });
+          rep.push('Kept ' + gp(due) + ' that would have gone to ' + d.liege + '.');
+          fav = Math.min(fav, st0.fav); d.dstreak = 0;
+        } else if (cof >= due + owedD) {
+          cof -= due + owedD; d.dues_owed = 0; d.dstreak = num(d.dstreak, 0) + 1; d.defy = 0;
           rep.push('Dues to ' + d.liege + ': ' + gp(due + owedD) + (owedD ? ', back dues too.' : '.'));
           if (d.dstreak >= 3 && fav < 1) { fav += 1; d.dstreak = 0; }
           if (d.liege_hid) transfers.push({ to: d.liege_hid, amt: due + owedD, from: h.name });
@@ -11204,7 +11289,7 @@
     }).then(function (r) {
       if (r.error) throw r.error;
       return loadHoldings();
-    }).then(function () { toast('Payday settled. Reports sent.'); render(); })
+    }).then(function () { if (realmOps.length) applyDefyOps(campId, realmOps, day); toast('Payday settled. Reports sent.'); render(); })
       .catch(function (err) { fail(err, 'Could not settle payday.'); });
   }
 
@@ -11659,7 +11744,13 @@
     return gold < 0 ? 'In debt' : m >= 8 ? 'Rich' : m >= 5 ? 'Comfortable' : m >= 3 ? 'Modest' : m >= 1 ? 'Poor' : 'Broke';
   }
   var ECON_WEALTH = { 'In debt': 1, Broke: 1, Poor: 2, Modest: 3, Comfortable: 4, Rich: 5 };
+  // Land the party (or one of its characters) holds: the place leaves its old lord's books and the holding lives off it instead.
+  function partyLand(campId) {
+    var m = {}; (holdings || []).forEach(function (h) { var d = h.data || {}; if (h.campaign_id === campId && (h.kind === 'manor' || h.kind === 'castle' || h.kind === 'town') && d.at) m[d.at] = h; });
+    return m;
+  }
   function econCompute(campId, R) {
+    var plLand = partyLand(campId);
     var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
     var byTitle = {}; articles.forEach(function (x) { if (x.campaign_id === campId) byTitle[x.title] = x; });
     var seatOf = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && f.seat) seatOf[f.seat] = f; });
@@ -11670,7 +11761,7 @@
     function liegeOf(f) { var s = 0; while (f && f.liege && facs[f.liege] && f.tier === 'minor' && s++ < 4) f = facs[f.liege]; return f; }
     places.forEach(function (p) {
       var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
-      var dk = econDistrict(a.id), lord = facs[ECON_LORD[dk]], seat = seatOf[a.title];
+      var dk = econDistrict(a.id), lord = facs[ECON_LORD[dk]], ph = plLand[a.title], seat = ph ? null : seatOf[a.title];
       var men = 0;   // a castle's garrison; a castle-and-town (Kingswatch, Queenswatch) keeps its soldiers and its town lives as any other town does
       if (seat && seat.type === 'knight') { men = Math.min(num(p.pop, 0), 400); F(seat.id).garrison += men * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); if (num(p.size, 2) < 2) return; }
       var tm = 1; (p.tags || []).forEach(function (t) { tm += ECON_TAG[t] || 0; });
@@ -11696,6 +11787,7 @@
       T('hand', 'Racketeering in the cities', hd); T('scales', 'Smuggling and blackmail in the ports', sc); T('scales', 'Selling slaves through the ports', sl); T('scales', 'Raids on hamlets and villages', rd); T('wolves', 'Raiding the sea lanes', wo); T('cult', 'Offerings, thefts and the desperate', cu);
       A.crimeM += skim + hd + sc + wo; A.crimeC += cu + rd + sl;
       T('church', 'Tithe from the faithful', ECON.church * (cg + 0.5 * mg));
+      if (ph) { (out.party = out.party || {})[a.id] = { n: a.title, L: L, people: people, hid: ph.id }; return; }   // held by the party: no lord's purse gets it
       if (!holder && lord) {
         var xy = placeXY(campId, a.slug, a.title), best = null, bd = 1e9;
         if (xy && num(p.size, 2) <= 1) castles.forEach(function (c) { if (liegeOf(c.f) !== lord) return; var d = (c.xy.x - xy.x) * (c.xy.x - xy.x) + (c.xy.y - xy.y) * (c.xy.y - xy.y); if (d < bd) { bd = d; best = c.f; } });
@@ -12089,6 +12181,8 @@
     var sum = function (l, k) { return l.reduce(function (a, e) { return a + (k === 'gold' ? num(E.gold[e.id], 0) : e[k]); }, 0); };
     var cInc = sum(cs, 'income'), cGold = sum(cs, 'gold');
     if ((E.loans || []).length) html += '<section class="block"><h2 class="sec-title">Debts<small>who owes whom</small></h2><p class="note">' + E.loans.slice().sort(function (x, y) { return y.bal - x.bal; }).map(function (l) { var nm = function (i) { var f = byId[i]; return i === 'dorn' ? 'The crown' : f ? f.name : i; }; return esc(nm(l.to)) + ' owes ' + esc(nm(l.from)) + ' ' + gp(l.bal) + ' (about ' + Math.round(l.rate * 1200) / 100 + '% a year).'; }).join('<br>') + '</p></section>';
+    var pl = Object.keys(c.party || {}).map(function (k) { return c.party[k]; });
+    if (pl.length) html += '<section class="block"><h2 class="sec-title">Lands the party holds<small>no lord’s purse gets them</small></h2><p class="note">' + pl.map(function (r) { var hh = holdingById(r.hid); return esc(r.n) + ' · held by ' + esc(hh ? ownerName(hh).replace(/’s$/, '') + '’s ' + hh.name : 'the party') + ' · the land earns about ' + gp(r.L) + ' a month' + (hh && hh.data && hh.data.liege ? ', ' + (hh.data.refuse ? 'dues to ' + esc(hh.data.liege) + ' refused' : 'dues to ' + esc(hh.data.liege) + ' paid') : ', answers to no one') + '.'; }).join('<br>') + '</p></section>';
     html += worldHtml(R, camp.id);
     html += '<section class="block"><h2 class="sec-title">Everyone, rolled up</h2><p class="note">About ' + Math.round(ppl).toLocaleString('en-US') + ' people. Common folk hold ' + gp(cGold) + ' between them, ' + (cInc > 0 ? (cGold / cInc).toFixed(1) : '0') + ' months of earnings, and are <b>' + econWord(cGold, cInc) + '</b>. Merchants hold ' + gp(sum(ms, 'gold')) + ' and are <b>' + econWord(sum(ms, 'gold'), sum(ms, 'income')) + '</b>.</p></section>';
     html += '<p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
@@ -12577,6 +12671,7 @@
       case 'hold-loy': var hloy = holdingById(el.getAttribute('data-id')); if (hloy) holdLoyalty(hloy, el.getAttribute('data-unit'), num(el.getAttribute('data-d'), 0)); break;
       case 'hold-tax': var htx = holdingById(el.getAttribute('data-id')); if (htx) holdOrder(htx, 'tax'); break;
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
+      case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
       case 'hold-levy': case 'hold-disband': case 'hold-answer': case 'hold-scutage': case 'hold-call':
         var hfe = holdingById(el.getAttribute('data-id')); if (hfe) holdOrder(hfe, act.slice(5)); break;
       case 'hold-fit': case 'hold-unfit': var hft = holdingById(el.getAttribute('data-id')); if (hft) holdFit(hft, el.getAttribute('data-slot'), act === 'hold-unfit' ? el.getAttribute('data-name') : ''); break;
