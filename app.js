@@ -547,6 +547,7 @@
       case 'battles': return renderBattles(r.arg);
       case 'realm': return renderRealm(r.arg);
       case 'wealth': return renderWealth(r.arg);
+      case 'timeline': return renderTimeline(r.arg);
       case 'subclasses': return renderSubclasses(r.arg);
       case 'shops': return renderShops(r.arg);
       case 'shop': return renderShop(r.arg);
@@ -9206,7 +9207,7 @@
     var near = null; if (party && m) { var bd = Infinity; townsOn(m.id).forEach(function (x) { if (!x.label) return; var d = mapMiles(m, party.x, party.y, x.x, x.y); if (d < bd) { bd = d; near = x; } }); }
     var at = t.arrival && !t.arrival.ruin ? midLabel(t.arrival.label) : near ? 'near ' + midLabel(near.label) : '';
     R.news.push({ day: num(t.day, 1), fid: 'party', deed: true, tone: tone, text: text, rumour: text, major: !!size.major, petty: !!size.petty, ox: party ? party.x : null, oy: party ? party.y : null, at: at, touched: fid ? { fid: fid, dir: dir } : null });
-    R.news = R.news.slice(-200);
+    histKeep(R); R.news = R.news.slice(-200);
     var fa = fid ? R.factions.filter(function (x) { return x.id === fid; })[0] : null;
     if (fa && size.steps) fa.party = Math.max(-3, Math.min(3, num(fa.party, 0) + dir * size.steps));
     ui.deedOpen = false;
@@ -11117,7 +11118,7 @@
         R.events = R.events || []; R.events.push({ id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), district: dist || EV_DISTRICTS[0], kind: 'siege', str: op.str, start: day, end: day + EV_KINDS.siege.len, status: 'proposed', place: pa.id, rumour: op.place + ' is under siege by its own liege.' });
       }
     });
-    R.news = R.news.slice(-200); saveRealm(campId, R);
+    histKeep(R); R.news = R.news.slice(-200); saveRealm(campId, R);
   }
   // A house is whoever holds land: each character who does, and the party as a whole. Its rank is the best of what it holds.
   // Standing in the realm, 1 to 4: landholders, knights, barons, a great house. It sets how many the house can levy and how hard a liege has to hit it.
@@ -12393,6 +12394,26 @@
     });
     return now;
   }
+  // The long memory of the realm: news is trimmed to 200, so the things worth a history are copied to R.hist first.
+  function histKind(n) {
+    var x = n.text || '';
+    if (n.manual) return n.k || 'other';
+    if (/betrothed|will not take place/.test(x)) return 'wed';
+    if (/were wed/.test(x)) return 'wed';
+    if (/\bborn\b/.test(x)) return 'birth';
+    if (/\b(died|dies|dead|gored|drowned|killed|slain|fell from|poisoned|thrown from|burned|struck down)\b/.test(x)) return 'death';
+    if (/takes the seat|takes the lands|heir|regent|cousin|succeed|seat passes/i.test(x)) return 'seat';
+    if (n.deed) return 'party';
+    return 'other';
+  }
+  function histKeep(R) {
+    R.hist = R.hist || []; var seen = {}; R.hist.forEach(function (h) { seen[h.day + '|' + h.text] = 1; });
+    (R.news || []).forEach(function (n) {
+      if (n.petty && !n.deed && histKind(n) === 'other') return;
+      if (!n.petty || n.deed || n.major || histKind(n) !== 'other') { var key = n.day + '|' + n.text; if (!seen[key]) { seen[key] = 1; R.hist.push({ day: n.day, fid: n.fid || '', text: n.text, major: !!n.major, deed: !!n.deed }); } }
+    });
+    if (R.hist.length > 600) R.hist = R.hist.slice(-600);
+  }
   function lifeNews(R, campId, day, f, text, rumour, big) {
     var xy = newsSpot(campId, f.seat || HOUSE_SEAT[f.id] || ''); R.news = R.news || [];
     R.news.push({ day: day, fid: f.id, text: text, rumour: rumour || '', at: xy ? xy.t : '', ox: xy ? xy.x : null, oy: xy ? xy.y : null, petty: !big, major: !!big });
@@ -12769,6 +12790,48 @@
     var t = travel[campId], now = calAbs(t, day), old = h.name, nm = 'Sir ' + lifeFirst('Human', false);
     h.name = nm; saveHolding(h, { born: now - 24 * 365, vrelief: 0, refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: null, lifeDay: day, lifeSp: 0 }, { crew: 4.5 }).then(function () { toast(old + ' has died. ' + nm + ' holds the lands and will owe relief.'); render(); }).catch(function (e) { fail(e); });
   }
+  var TL_KINDS = [['all', 'Everything'], ['death', 'Deaths'], ['wed', 'Weddings'], ['birth', 'Births'], ['seat', 'Seats'], ['party', 'The party'], ['other', 'Other']];
+  function renderTimeline(slug) {
+    if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
+    var camp = campaignBySlug(slug);
+    if (!camp || !isDM()) { location.replace('#/wiki'); return; }
+    var t = travel[camp.id];
+    if (!loaded.realm) { loadRealm().then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Opening the chronicle…</div></div>'; return; }
+    var R = realm[camp.id], q = encodeURIComponent(camp.slug);
+    var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + q + '">The realm</a></p><h1>The chronicle</h1></div></section><div class="page">';
+    if (!R || !R.factions || !t) { $view.innerHTML = head + '<div class="empty">Nothing is written yet.</div></div>'; return; }
+    var T = ui.tl && ui.tl.camp === camp.id ? ui.tl : (ui.tl = { camp: camp.id, kind: 'all', fid: '', more: 0 });
+    var byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
+    var seen = {}, list = [];
+    (R.hist || []).concat(R.news || []).forEach(function (n) {
+      var k = histKind(n); if (!n.manual && n.petty && !n.deed && k === 'other') return; if (!n.manual && !n.petty === false && false) return;
+      if (!n.manual && !n.major && !n.deed && k === 'other') return;
+      var key = (n.abs != null ? 'a' + n.abs : n.day) + '|' + n.text; if (seen[key]) return; seen[key] = 1;
+      list.push({ abs: n.abs != null ? n.abs : calAbs(t, n.day), text: n.text, fid: n.fid || '', k: k, major: !!n.major, manual: !!n.manual, id: n.id });
+    });
+    list.sort(function (a, b) { return b.abs - a.abs; });
+    var shown = list.filter(function (e) { return (T.kind === 'all' || e.k === T.kind) && (!T.fid || e.fid === T.fid); });
+    var cap = 40 + 40 * T.more, rows = shown.slice(0, cap), lastY = null;
+    var html = head + '<div class="actions tight" style="margin:0 0 8px">' + TL_KINDS.map(function (k) { return '<button type="button" class="btn small' + (T.kind === k[0] ? ' primary' : ' quiet') + '" data-act="tl-kind" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>';
+    if (T.fid) html += '<p class="note" style="margin:0 0 8px">Only ' + esc((byId[T.fid] || {}).name || T.fid) + ' <button type="button" class="btn small quiet" data-act="tl-fid" data-f="">Show all</button></p>';
+    html += '<p class="note" style="margin:0 0 8px">' + shown.length + ' entries. Tap a house name to follow only that house. This page is yours alone.</p>';
+    if (!rows.length) html += '<div class="empty">Nothing recorded yet. The realm writes itself as months pass, or add something below.</div>';
+    rows.forEach(function (e) {
+      var dt = calDate(e.abs);
+      if (dt.y !== lastY) { lastY = dt.y; html += '<h2 class="sec-title" style="margin:14px 0 4px">' + dt.y + ' AC</h2>'; }
+      var f = byId[e.fid], tag = ({ death: 'Death', wed: 'Wedding', birth: 'Birth', seat: 'Seat', party: 'The party', other: '' })[e.k] || '';
+      html += '<div class="tbl-row" style="display:block;border-left:3px solid ' + (e.k === 'death' ? '#9b3b3b' : e.k === 'wed' ? '#b8963c' : e.k === 'birth' ? '#4a8a5c' : e.k === 'seat' ? '#5a6fa0' : e.k === 'party' ? '#8a5aa0' : '#777') + ';padding-left:8px;margin:4px 0">' +
+        '<span class="note" style="display:block">' + esc(lifeDateText(e.abs)) + (tag ? ' · ' + tag : '') + (e.major ? ' · big news' : '') + (f ? ' · <a href="#" data-act="tl-fid" data-f="' + esc(f.id) + '">' + esc(f.name) + '</a>' : '') + '</span>' +
+        esc(e.text) + (e.manual ? ' <button type="button" class="btn small quiet" data-act="tl-del" data-id="' + esc(e.id) + '">Remove</button>' : '') + '</div>';
+    });
+    if (shown.length > cap) html += '<div class="actions tight"><button type="button" class="btn small" data-act="tl-more">Show older</button></div>';
+    var dt0 = dayDate(t);
+    html += '<section class="block"><h2 class="sec-title">Write something in<small>for things that happened before the campaign, or off the page</small></h2>' +
+      '<div class="field"><input type="number" id="tl-y" value="' + dt0.y + '" style="width:80px" aria-label="Year"> <select id="tl-m" aria-label="Month">' + CAL_MONTHS.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === (dt0.m || 1) ? ' selected' : '') + '>' + esc(m[0]) + '</option>'; }).join('') + '</select> <input type="number" id="tl-d" min="1" max="28" value="' + (dt0.d || 1) + '" style="width:64px" aria-label="Day"></div>' +
+      '<div class="field"><input type="text" id="tl-t" maxlength="200" placeholder="What happened" style="width:100%"></div>' +
+      '<div class="field"><select id="tl-k" aria-label="Kind">' + TL_KINDS.slice(1).map(function (k) { return '<option value="' + k[0] + '">' + k[1] + '</option>'; }).join('') + '</select> <button type="button" class="btn small primary" data-act="tl-add" data-camp="' + esc(camp.id) + '">Add to the chronicle</button></div></section></div>';
+    $view.innerHTML = html;
+  }
   function renderWealth(slug) {
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
     var camp = campaignBySlug(slug);
@@ -12965,7 +13028,7 @@
     if (d <= day) d = day + 1;
     R.next = d;
     if (!turns) { ui.econRun[campId] = 0; return; }
-    R.news = (R.news || []).slice(-200);
+    histKeep(R); R.news = (R.news || []).slice(-200);
     var clear = function () { ui.econRun[campId] = 0; };
     saveRealm(campId, R).then(clear, clear);
   }
@@ -13258,7 +13321,7 @@
       $view.innerHTML = html + '<div class="empty">Setting up the realm…</div></div>'; return;
     }
     var sw = function (act, label, on) { return '<button type="button" class="btn small' + (on ? ' primary' : ' quiet') + '" data-act="' + act + '" data-camp="' + esc(camp.id) + '" aria-pressed="' + on + '">' + label + ': ' + (on ? 'On' : 'Off') + '</button>'; };
-    html += '<div class="actions tight" style="margin:0 0 10px"><a class="btn small primary" href="#/wealth/' + encodeURIComponent(camp.slug) + '">Wealth of the houses</a></div>';
+    html += '<div class="actions tight" style="margin:0 0 10px"><a class="btn small primary" href="#/wealth/' + encodeURIComponent(camp.slug) + '">Wealth of the houses</a> <a class="btn small" href="#/timeline/' + encodeURIComponent(camp.slug) + '">The chronicle</a></div>';
     html += '<div class="actions tight" style="margin:0 0 10px">' + sw('realm-auto', 'The realm moves itself each month', R.auto !== false) + sw('ev-toggle', 'World events', !R.evOff) + '</div>';
     if (R.auto !== false && t && (R.next == null || day >= R.next)) {
       ui.autoTurn = ui.autoTurn || {};
@@ -13326,7 +13389,7 @@
       if (out.text) { var sm = fa.id === 'wolves' ? wolvesOrigin(campId, R, out.text) : fa.id === 'coralyn' ? seatMarker(campId, fa) : eventOrigin(campId, fa, out.text); R.news.push({ day: day, fid: fa.id, roll: roll, text: out.text, rumour: out.rumour, party: out.party, major: out.major, petty: out.petty, ox: sm ? sm.x : null, oy: sm ? sm.y : null, at: sm ? midLabel(sm.label) : '', far: fa.id === 'coralyn' && !out.major }); }
     });
     if (!R.econ || R.econ.day == null || day - R.econ.day >= 14) econTurn(R, campId, day);   // the economy may already have turned by itself
-    R.news = R.news.slice(-200);
+    histKeep(R); R.news = R.news.slice(-200);
     R.next = day + PAY_EVERY;
     saveRealm(campId, R, 'The realm has moved');
   }
@@ -13405,6 +13468,21 @@
             }
             saveRealm(wc, wR2, act === 'wed-invite' ? 'The invitation is on your calendar for the day.' : act === 'wed-off' ? 'The wedding is off.' : act === 'wed-came' || act === 'wed-gift' ? (act === 'wed-gift' ? (gift >= lifeGiftWant(wR2, ww.host) ? 'The host will not forget that gift.' : gift * 2 >= lifeGiftWant(wR2, ww.host) ? 'A modest gift, but it was noticed.' : 'The host thought the gift thin.') : 'Both houses think better of you.') : 'The host took it badly.');
           }
+        }
+        break;
+      case 'tl-kind': ui.tl = ui.tl || {}; ui.tl.kind = el.getAttribute('data-k'); ui.tl.more = 0; render(); break;
+      case 'tl-fid': ui.tl = ui.tl || {}; ui.tl.fid = el.getAttribute('data-f') || ''; ui.tl.more = 0; e.preventDefault(); render(); break;
+      case 'tl-more': ui.tl = ui.tl || {}; ui.tl.more = (ui.tl.more || 0) + 1; render(); break;
+      case 'tl-add': case 'tl-del': var tc = el.getAttribute('data-camp') || (ui.tl && ui.tl.camp), tR = realm[tc];
+        if (isDM() && tR) {
+          var tR2 = clone(tR); tR2.hist = tR2.hist || [];
+          if (act === 'tl-del') { var did = el.getAttribute('data-id'); tR2.hist = tR2.hist.filter(function (x) { return x.id !== did; }); }
+          else {
+            var ty = parseInt(document.getElementById('tl-y').value, 10), tm = parseInt(document.getElementById('tl-m').value, 10), td = parseInt(document.getElementById('tl-d').value, 10), tt = document.getElementById('tl-t').value.trim().slice(0, 200);
+            if (!tt || isNaN(ty)) return toast('Put in a year and what happened.');
+            tR2.hist.push({ id: 'm' + Date.now().toString(36), manual: true, abs: ty * 365 + calDoy(tm, Math.max(1, Math.min(28, td || 1))), text: tt, k: document.getElementById('tl-k').value, fid: '' });
+          }
+          saveRealm(tc, tR2, act === 'tl-add' ? 'Written into the chronicle.' : 'Taken out.');
         }
         break;
       case 'life-init': var lic = el.getAttribute('data-camp'), liR = realm[lic]; if (isDM() && liR) { var liR2 = clone(liR), lit = travel[lic]; lifeEnsure(liR2, lic, lit ? num(lit.day, 0) : 0); saveRealm(lic, liR2); } break;
