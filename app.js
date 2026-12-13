@@ -10016,7 +10016,7 @@
     var d = h.data || {}; if (Number(d.dues_gp) > 0) return Math.round(d.dues_gp); if (Number(d.income) > 0) return Math.round(d.income);
     var R = realm[h.campaign_id], a = d.at ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === d.at; })[0] : null, p = a ? places.filter(function (x) { return x.article_id === a.id; })[0] : null;
     if (!p || p.pop == null) return 0; var mult = ((((R || {}).econ || {}).pop || {})[a.id]) || 1;
-    return Math.round((num(p.pop, 0) + num(p.rural, 0)) * mult * duesRate(p));
+    return Math.round((num(p.pop, 0) + 0.1 * num(p.rural, 0)) * mult * duesRate(p));
   }
   function duesOf(h, inc) {
     var d = h.data || {}; if (!d.liege || !hasPeople(h) || ruinOf(h)) return 0;
@@ -11309,7 +11309,7 @@
         if (roll >= 1 && roll <= 20) ev = HOLD_EVENTS[roll];
       }
       if (HOLD_LAND[h.kind]) {
-        inc = baseIncome({ kind: h.kind, campaign_id: h.campaign_id, data: d });
+        inc = baseIncome({ id: h.id, name: h.name, kind: h.kind, campaign_id: h.campaign_id, data: d });
         if (ev) {
           var half = ev.stores && builtOf({ campaign_id: h.campaign_id, data: d }).Granary ? 0.5 : 1;
           var hit = (ev.onlyIf === 'restless' && GRACE[crewBand] > 0) || (ev.onlyIf === 'hightax' && !/High|Crushing/.test(d.tax || '')) || (ev.raid && defenseOf({ campaign_id: h.campaign_id, data: d }) >= ev.raid);
@@ -11343,6 +11343,7 @@
           else if (vl <= 2.5) { d.vlow = num(d.vlow, 0) + 1; if (d.vlow >= 2 && !d.vprop) { d.vprop = 1; realmOps.push({ t: 'vprop', hid: h.id, name: h.name, why: vwhy.slice() }); } }
           else d.vlow = 0;
         }
+        if (!d.vrelief && vdues > 0 && !d.refuse) { d.vrelief = 1; vdues = vdues * 7; rep.push('He pays relief for his lands, as is the custom: ' + gp(Math.round(vdues - vdues / 7 * 1)) + ' on top of his dues.'); }
         inc = d.refuse ? 0 : Math.round(vdues * (d.vstage === 'grumble' ? 0.5 : 1));
         if (d.refuse) rep.push('He sends nothing. He has stopped paying.');
       }
@@ -11361,7 +11362,7 @@
         if (inc < 0) { var lossAmt = Math.min(cof, -inc); cof -= lossAmt; inc = 0; }
       }
       else if (rolls[h.id]) {
-        var tr = tradeRoll(h, rolls[h.id]); inc = Math.round(baseIncome({ kind: h.kind, campaign_id: h.campaign_id, data: d }) * tr.mul);
+        var tr = tradeRoll(h, rolls[h.id]); inc = Math.round(baseIncome({ id: h.id, name: h.name, kind: h.kind, campaign_id: h.campaign_id, data: d }) * tr.mul);
         if (inc > 0) { var tw = holdWorld(h, d, periodStart, day); inc = Math.round(inc * tw.mult); tw.lines.forEach(function (x) { rep.push(x); }); }
         rep.push(tr.mul === 0 ? (h.kind === 'caravan' ? 'Ambushed on the road. Nothing made this month.' : 'Disaster at sea. Nothing made this month.') + ' (d20 ' + rolls[h.id] + ')' + hullHit(h, d, bossFx(h).reckless ? 0.5 : 0.25) : tr.label + ': made ' + gp(inc) + ' (d20 ' + rolls[h.id] + ').');
       }
