@@ -8432,7 +8432,7 @@
       : '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>' + esc(dateShort(t)) + '</h1><p class="hero-date">' + esc(dayLine(t)) + ' <a class="btn small" href="#/calendar/' + encodeURIComponent(camp.slug) + '">Calendar</a> <a class="btn small" href="#/weather/' + encodeURIComponent(camp.slug) + '">Weather</a>' + '</p></div></section><div class="page">';
     if (dm) html += '<div class="actions"><button type="button" class="btn primary" data-act="next-day" data-camp="' + esc(camp.id) + '">Next day →</button><button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + '>Undo last entry</button></div>';
     html += arrivalBlock(camp);
-    if (isDM() && loaded.realm) publishTalk(camp);
+    if (isDM() && loaded.realm) { publishTalk(camp); chronVisitSync(camp); }
     if (isDM()) { if (loaded.holdings) seenSync(camp); else if (!seenLoading) { seenLoading = true; loadHoldings().then(function () { seenLoading = false; seenSync(camp); }).catch(function () { seenLoading = false; }); } }
     if (!dm) html += talkPlayersBlock(camp);
     if (dm) html += noticesBlock(camp);
@@ -9915,6 +9915,25 @@
     var ops = []; if (changed) ops.push(sb.from('travel_state').update({ seen: seen }).eq('campaign_id', camp.id));
     back.forEach(function (id) { ops.push(sb.from('holding_requests').update({ done: true }).eq('id', id)); });
     Promise.all(ops).then(function (rs) { rs.forEach(function (r) { if (r.error) console.warn('seen', r.error.message); }); seenBusy = false; }).catch(function () { seenBusy = false; });
+  }
+  // Where the party goes, they learn. Anything that happened near the party in the last four months becomes Known.
+  var chronBusy = false;
+  function chronVisitSync(camp) {
+    if (!isDM() || chronBusy || !loaded.realm) return; var t = travel[camp.id], R = realm[camp.id], m = realmMapOf(camp.id);
+    if (!t || !R || !m || !markers[m.id]) return; var party = partyMarker(m.id); if (!party) return;
+    var day = num(t.day, 0), ch = (t.chronicle || []).slice(), have = {}, add = 0;
+    ch.forEach(function (c, i) { have[c.abs + '|' + c.key] = i; });
+    (R.hist || []).concat(R.news || []).forEach(function (n) {
+      if (n.ox == null || n.manual) return;
+      if (!n.major && !n.deed && histKind(n) === 'other') return;
+      var nd = num(n.day, 0); if (nd > day || day - nd > 120) return;
+      if (mapMiles(m, n.ox, n.oy, party.x, party.y) > 5) return;
+      var abs = calAbs(t, nd), key = (n.text || '').slice(0, 60), id = abs + '|' + key;
+      if (have[id] != null) { if (ch[have[id]].lvl === 'known') return; ch[have[id]].lvl = 'known'; ch[have[id]].text = n.text; ch[have[id]].v = 1; add++; return; }
+      have[id] = ch.length; ch.push({ id: 'v' + Date.now().toString(36) + add, abs: abs, key: key, lvl: 'known', v: 1, k: histKind(n), text: n.text }); add++;
+    });
+    if (!add) return; chronBusy = true; t.chronicle = ch;
+    sb.from('travel_state').update({ chronicle: ch }).eq('campaign_id', camp.id).then(function (r) { chronBusy = false; if (r.error) console.warn('chronicle', r.error.message); else toast('The party learns ' + add + (add === 1 ? ' thing' : ' things') + ' from being here.'); }, function () { chronBusy = false; });
   }
   function holdingById(id) { return holdings.filter(function (h) { return h.id === id; })[0] || null; }
   function holdingsFor(campId) { return holdings.filter(function (h) { return h.campaign_id === campId; }); }
@@ -12411,7 +12430,7 @@
     R.hist = R.hist || []; var seen = {}; R.hist.forEach(function (h) { seen[h.day + '|' + h.text] = 1; });
     (R.news || []).forEach(function (n) {
       if (n.petty && !n.deed && histKind(n) === 'other') return;
-      if (!n.petty || n.deed || n.major || histKind(n) !== 'other') { var key = n.day + '|' + n.text; if (!seen[key]) { seen[key] = 1; R.hist.push({ day: n.day, fid: n.fid || '', text: n.text, rumour: n.rumour || '', major: !!n.major, deed: !!n.deed }); } }
+      if (!n.petty || n.deed || n.major || histKind(n) !== 'other') { var key = n.day + '|' + n.text; if (!seen[key]) { seen[key] = 1; R.hist.push({ day: n.day, fid: n.fid || '', text: n.text, rumour: n.rumour || '', ox: n.ox != null ? n.ox : null, oy: n.oy != null ? n.oy : null, major: !!n.major, deed: !!n.deed }); } }
     });
     if (R.hist.length > 600) R.hist = R.hist.slice(-600);
   }
@@ -12800,7 +12819,7 @@
     list.forEach(function (e) {
       var dt = calDate(e.abs);
       if (dt.y !== lastY) { lastY = dt.y; html += '<h2 class="sec-title" style="margin:14px 0 4px">' + dt.y + ' AC</h2>'; }
-      html += '<div class="tbl-row" style="display:block;border-left:3px solid ' + (e.lvl === 'known' ? '#b8963c' : '#777') + ';padding-left:8px;margin:4px 0"><span class="note" style="display:block">' + esc(lifeDateText(e.abs)) + ' · ' + (e.lvl === 'known' ? 'Known' : 'Heard of') + '</span>' + esc(e.text) + '</div>';
+      html += '<div class="tbl-row" style="display:block;border-left:3px solid ' + (e.lvl === 'known' ? '#b8963c' : '#777') + ';padding-left:8px;margin:4px 0"><span class="note" style="display:block">' + esc(lifeDateText(e.abs)) + ' · ' + (e.lvl === 'known' ? (e.v ? 'Known, you were there' : 'Known') : 'Heard of') + '</span>' + esc(e.text) + '</div>';
     });
     $view.innerHTML = html + '</div>';
   }
@@ -12811,7 +12830,7 @@
     if (!camp || !isDM()) { location.replace('#/wiki'); return; }
     var t = travel[camp.id];
     if (!loaded.realm) { loadRealm().then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Opening the chronicle…</div></div>'; return; }
-    var R = realm[camp.id], q = encodeURIComponent(camp.slug);
+    var R = realm[camp.id], q = encodeURIComponent(camp.slug); chronVisitSync(camp);
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + q + '">The realm</a></p><h1>The chronicle</h1></div></section><div class="page">';
     if (!R || !R.factions || !t) { $view.innerHTML = head + '<div class="empty">Nothing is written yet.</div></div>'; return; }
     var T = ui.tl && ui.tl.camp === camp.id ? ui.tl : (ui.tl = { camp: camp.id, kind: 'all', fid: '', more: 0 });
