@@ -327,7 +327,7 @@
   }
   function loadTravel() {
     return Promise.all([
-      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen'),
+      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen, realism'),
       sb.from('travel_log').select('id, campaign_id, day, text, miles, map_id, from_x, from_y, to_x, to_y, food_used, paid, created_at').order('created_at', { ascending: false }).limit(500)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
@@ -9043,6 +9043,7 @@
   }
   // DM only, on arriving somewhere: who is grumbling, in the words a tavern would use, blurred by how far off they are.
   function mutterHere(camp, slug, label) {
+    if (!RLon(camp.id, 'talk')) return '';
     var R = realm[camp.id], E = R && R.econ, t = travel[camp.id], m = realmMapOf(camp.id), xy = placeXY(camp.id, slug, label); if (!E || !t || !m || !xy) return '';
     var day = num(t.day, 0), byId = {}, out = []; R.factions.forEach(function (f) { byId[f.id] = f; });
     function add(seat, text) { var sp = newsSpot(camp.id, seat || ''); if (!sp) return; var mi = mapMiles(m, sp.x, sp.y, xy.x, xy.y); if (mi > 120) return; out.push({ mi: mi, r: blurTalk({ rumour: text, day: day, at: sp.t }, mi), far: mi > 40 }); }
@@ -9810,6 +9811,24 @@
       loaded.holdings = true;
     });
   }
+  // The realism menu: the DM can switch each of these off, or all of them. Everything is on until he says otherwise.
+  var REALISM = [
+    ['dues', 'Dues to a liege', 'Held land owes its lord by the custom of the place: dues by head, relief when it is taken up, aids when the lord has bills.'],
+    ['behind', 'Falling behind', 'Arrears bring letters, riders, bailiffs, forfeit and in the end banners.'],
+    ['loyalty', 'Loyalty and refusals', 'Vassals, yours and the realm\u2019s, can grumble and ask to stop paying. You say yes or no.'],
+    ['rider', 'Last word and riders', 'The players only see a holding live while they are there. Away, they get the last word, and you send a rider for more.'],
+    ['talk', 'Taproom talk', 'On arrival you get lines about who is grumbling nearby, for you to say aloud.']
+  ];
+  function RLon(campId, key) { var t = travel[campId], r = t && t.realism; return !(r && r[key] === false); }
+  function realismHtml(camp) {
+    var on = REALISM.filter(function (x) { return RLon(camp.id, x[0]); }).length;
+    return '<section class="block"><h2 class="sec-title">Realism<small>' + (on === REALISM.length ? 'all on' : on === 0 ? 'all off' : on + ' of ' + REALISM.length + ' on') + '</small></h2><div class="group-box">' +
+      '<div class="actions tight" style="margin:0 0 8px"><button type="button" class="btn small" data-act="realism-set" data-key="all" data-camp="' + esc(camp.id) + '">' + (on === 0 ? 'Turn all realism on' : 'Turn all realism off') + '</button></div>' +
+      REALISM.map(function (x) {
+        var o = RLon(camp.id, x[0]);
+        return '<div class="tbl-row"><div class="main"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div><button type="button" class="btn small ' + (o ? '' : 'quiet') + '" data-act="realism-set" data-key="' + x[0] + '" data-camp="' + esc(camp.id) + '" aria-pressed="' + o + '">' + (o ? 'On' : 'Off') + '</button></div>';
+      }).join('') + '</div></section>';
+  }
   // What the players see of a holding depends on where they are. In the town, it is live. Away, it is the last word they had, until a rider brings fresh word.
   function holdPlaceName(h) {
     var d = h.data || {}, st = holdMode(h);
@@ -9825,6 +9844,7 @@
   }
   function riderDays(mi) { return Math.max(2, Math.min(7, Math.ceil(2 * mi / 30))); }
   function holdView(camp, h) {
+    if (!RLon(camp.id, 'rider')) return h;
     var a = holdSeenState(camp, h); if (!a || a.state === 'live') return h;
     var t = travel[camp.id], sn = t && t.seen && t.seen[h.id], v = Object.assign({}, h);
     if (sn) { v.name = sn.name || h.name; v.data = sn.data || {}; }
@@ -9839,6 +9859,7 @@
   }
   // DM only: what the players currently see of a holding they are away from, with the ways to freshen it.
   function riderDmLine(camp, h) {
+    if (!RLon(camp.id, 'rider')) return '';
     var a = holdSeenState(camp, h); if (!a || a.state !== 'away') return '';
     var t = travel[camp.id], day = num(t && t.day, 0), sn = t && t.seen && t.seen[h.id], pend = holdReqs.filter(function (r) { return r.holding_id === h.id && !r.done; })[0], ago = sn ? day - num(sn.day, day) : null;
     var line = ago == null ? 'The players have never seen ' + esc(a.place) + '.' : 'The players last saw ' + esc(a.place) + ' ' + (ago <= 0 ? 'today' : ago === 1 ? 'a day ago' : ago + ' days ago') + '.';
@@ -10109,13 +10130,13 @@
   }
   // A sworn lord's dues: the sum typed in if there is one, else by custom from the folk at his seat (the same head rate the realm's vassals pay).
   function vassalDues(h) {
-    var d = h.data || {}; if (Number(d.dues_gp) > 0) return Math.round(d.dues_gp); if (Number(d.income) > 0) return Math.round(d.income);
+    var d = h.data || {}; if (!RLon(h.campaign_id, 'dues')) return 0; if (Number(d.dues_gp) > 0) return Math.round(d.dues_gp); if (Number(d.income) > 0) return Math.round(d.income);
     var R = realm[h.campaign_id], a = d.at ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === d.at; })[0] : null, p = a ? places.filter(function (x) { return x.article_id === a.id; })[0] : null;
     if (!p || p.pop == null) return 0; var mult = ((((R || {}).econ || {}).pop || {})[a.id]) || 1;
     return Math.round((num(p.pop, 0) + 0.1 * num(p.rural, 0)) * mult * duesRate(p));
   }
   function duesOf(h, inc) {
-    var d = h.data || {}; if (!d.liege || !hasPeople(h) || ruinOf(h)) return 0;
+    var d = h.data || {}; if (!d.liege || !hasPeople(h) || ruinOf(h) || !RLon(h.campaign_id, 'dues')) return 0;
     if (d.dues_gp != null && d.dues_gp !== '') return Math.max(0, Math.round(Number(d.dues_gp)));
     if (realmFed(h)) return Math.round(govPeople(h) * (DUE_HEAD[h.kind] || 0.03));
     return Math.round((inc || 0) * Number(d.dues != null ? d.dues : 10) / 100);
@@ -10623,6 +10644,7 @@
     html += '</section>';
 
     if (dm && due) html += paydayHtml(camp, list);
+    if (dm) html += realismHtml(camp);
 
     var gar = 0, lev = 0, vas = 0;
     viewList.forEach(function (h) { var d = h.data || {}; if (hasPeople(h)) { gar += num(d.soldiers, 0); lev += d.levy ? num(d.levy.n, 0) : 0; } if (h.kind === 'vassal') vas += num(d.soldiers, 0); });
@@ -11439,7 +11461,7 @@
         if (vlh && cofferOf(vlh) < 0) { vdl -= 0.5; vwhy.push('your coffer is empty'); }
         if (vdl < 0) vdl *= vdial; if (d.refuse) vdl = Math.min(0, vdl);
         vl = Math.max(1, Math.min(10, vl + vdl)); vassalL = Math.round(vl * 100) / 100; d.vwhy = vwhy;
-        if (!d.refuse) {
+        if (!d.refuse && RLon(campId, 'loyalty')) {
           if (!d.vstage) { if (vl <= 3.5 && Math.random() < Math.min(0.4, (3.6 - vl) * 0.05 * vdial)) { d.vstage = 'grumble'; d.vlow = 0; rep.push(h.name + ' is slow with his dues and has stopped answering summonses.'); } }
           else if (vl >= 5) { d.vstage = ''; d.vlow = 0; }
           else if (vl <= 2.5) { d.vlow = num(d.vlow, 0) + 1; if (d.vlow >= 2 && !d.vprop) { d.vprop = 1; realmOps.push({ t: 'vprop', hid: h.id, name: h.name, why: vwhy.slice() }); } }
@@ -11520,7 +11542,7 @@
           }
           if (paidNow && ownLiege) transfers.push({ to: d.liege_hid, amt: paidNow, from: h.name });
           if (d.dues_owed <= 0) { d.dues_owed = 0; d.behind = 0; d.defy = 0; d.forfeit = 0; d.sieged = 0; }
-          else if (!ownLiege && d.dues_owed > due * 2) {
+          else if (!ownLiege && d.dues_owed > due * 2 && RLon(campId, 'behind')) {
             d.behind = num(d.behind, 0) + 1;
             if (d.behind >= 3) {
               var st1 = defyStep(d, { soft: true, due: 0, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: tierH, weak: liegeWeak(campId, lf), rnd: Math.random });
@@ -12507,7 +12529,7 @@
     });
     econMinds(R, campId, day, c);
     econLoans(R, campId, day, c);
-    econLoyal(R, campId, day, c);
+    if (RLon(campId, 'loyalty')) econLoyal(R, campId, day, c);
     Object.keys(c.ent).forEach(function (id) {
       var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
       if (g > cap) g -= 0.2 * (g - cap);
@@ -13131,6 +13153,10 @@
       case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk !== true; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
       case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
       case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + gp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
+      case 'realism-set': var rsc = el.getAttribute('data-camp'), rst = travel[rsc], rkey = el.getAttribute('data-key');
+        if (isDM() && rst) { var rn = {}; if (rkey === 'all') { var anyOn = REALISM.some(function (x) { return RLon(rsc, x[0]); }); REALISM.forEach(function (x) { rn[x[0]] = !anyOn; }); } else { REALISM.forEach(function (x) { rn[x[0]] = RLon(rsc, x[0]); }); rn[rkey] = !rn[rkey]; }
+          rst.realism = rn; sb.from('travel_state').update({ realism: rn }).eq('campaign_id', rsc).then(function (r) { if (r.error) fail(r.error); render(); }); render(); }
+        break;
       case 'hold-rider': var rid = el.getAttribute('data-id'), rcid = el.getAttribute('data-camp'), rh = holdingById(rid), rcamp = campaigns.filter(function (c) { return c.id === rcid; })[0], rav = rh && rcamp ? holdSeenState(rcamp, rh) : null, rt = travel[rcid];
         if (isDM() && rh && rav && rt) { var rrow = { campaign_id: rcid, holding_id: rid, day: num(rt.day, 0), back_day: num(rt.day, 0) + riderDays(rav.miles) }; sb.from('holding_requests').insert(rrow).select('id, campaign_id, holding_id, day, back_day, done').then(function (r) { if (r.error) { fail(r.error); return; } (r.data || []).forEach(function (x) { holdReqs.push(x); }); toast('A rider sets out for ' + rav.place + '.'); render(); }); }
         break;
