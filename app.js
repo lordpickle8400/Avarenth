@@ -9039,6 +9039,23 @@
       return '<p class="rumour">“' + esc(x.n.rumour) + '” <small>from ' + esc(x.n.at || 'afar') + ', ' + (day - num(x.n.day, 0)) + ' days old' + (x.n.deed ? ', about the party' : '') + '</small></p>';
     }).join('') + '</div>';
   }
+  // DM only, on arriving somewhere: who is grumbling, in the words a tavern would use, blurred by how far off they are.
+  function mutterHere(camp, slug, label) {
+    var R = realm[camp.id], E = R && R.econ, t = travel[camp.id], m = realmMapOf(camp.id), xy = placeXY(camp.id, slug, label); if (!E || !t || !m || !xy) return '';
+    var day = num(t.day, 0), byId = {}, out = []; R.factions.forEach(function (f) { byId[f.id] = f; });
+    function add(seat, text) { var sp = newsSpot(camp.id, seat || ''); if (!sp) return; var mi = mapMiles(m, sp.x, sp.y, xy.x, xy.y); if (mi > 120) return; out.push({ mi: mi, r: blurTalk({ rumour: text, day: day, at: sp.t }, mi), far: mi > 40 }); }
+    Object.keys(E.vs || {}).forEach(function (id) {
+      var f = byId[id], l = f && byId[liegeIdOf(f)]; if (!f || !l) return;
+      add(f.seat || HOUSE_SEAT[id], E.vs[id] === 'refuse' ? 'They say ' + f.name + ' has stopped paying ' + l.name + ', and nobody is sure what comes of it.' : 'They say ' + f.name + ' is dragging its feet over what it owes ' + l.name + '.');
+    });
+    R.factions.filter(function (f) { return E.loy && E.loy[f.id] != null && !E.vs[f.id] && E.loy[f.id] < 3.8; }).slice(0, 4).forEach(function (f) { var l = byId[liegeIdOf(f)]; if (l) add(f.seat || HOUSE_SEAT[f.id], 'Folk say ' + f.name + ' is sour on ' + l.name + ' these days.'); });
+    holdingsFor(camp.id).forEach(function (h) {
+      var d = h.data || {}; if (h.kind !== 'vassal' || !(d.vstage === 'grumble' || d.refuse)) return;
+      add(d.at || h.name, d.refuse ? 'They say ' + h.name + ' will not pay the party another coin.' : 'They say ' + h.name + ' grumbles about what the party takes from him.');
+    });
+    out.sort(function (a, b) { return a.mi - b.mi; }); out = out.slice(0, 3); if (!out.length) return '';
+    return '<div class="rumours"><p class="rumours-h">Muttering in the taproom <span class="tag secret">DM only</span></p>' + out.map(function (x) { return '<p class="rumour">“' + esc(x.r) + '”' + (x.far ? ' <small>(far off, so only half heard)</small>' : '') + '</p>'; }).join('') + '</div>';
+  }
   // The table hears the talk too. Players cannot read the realm, so the DM's app copies what has reached the party's spot into the travel row.
   function talkFor(camp) {
     var R = realm[camp.id], t = travel[camp.id], m = realmMapOf(camp.id); if (!R || !t || !m) return null;
@@ -9238,7 +9255,7 @@
     var html = '<section class="block arrival"><h2 class="sec-title">You’ve arrived at ' + esc(ar.label) + '<small>' + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
       (known ? (a.summary ? '<p style="margin:0 0 6px">' + inline(a.summary) + '</p>' : '') + (facts.length ? '<p class="arr-facts">' + facts.join('') + '</p>' : '') + '<div class="actions" style="margin:6px 0 0"><a class="btn small" href="#/a/' + encodeURIComponent(a.slug) + '">Read about ' + esc(a.title) + '</a></div>'
         : '<p class="note" style="margin:0">' + (dm ? 'No wiki page for ' + esc(ar.label) + ' yet.' : 'Nothing written about this place yet.') + '</p>');
-    if (dm) html += rumoursHere(camp.id, ar.slug, ar.label, 3);
+    if (dm) html += rumoursHere(camp.id, ar.slug, ar.label, 3) + mutterHere(camp, ar.slug, ar.label);
     if (dm && !compact) {
       if (a && loaded.shops) {
         var here = shopsAt(a.id);
