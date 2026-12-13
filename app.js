@@ -327,7 +327,7 @@
   }
   function loadTravel() {
     return Promise.all([
-      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen, realism'),
+      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen, realism, chronicle'),
       sb.from('travel_log').select('id, campaign_id, day, text, miles, map_id, from_x, from_y, to_x, to_y, food_used, paid, created_at').order('created_at', { ascending: false }).limit(500)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
@@ -359,7 +359,7 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['holdings', 'Holdings'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['holdings', 'Holdings'], ['chronicle', 'Chronicle'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
   var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'supplies'], player: ['wiki', 'map', 'party', 'spells', 'quests'] };
@@ -483,7 +483,7 @@
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
       var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', party: 'party', supplies: 'party', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       var pcamp = activeCamp();
-      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + (k === 'holdings' && pcamp ? '/' + encodeURIComponent(pcamp.slug) : ''); });
+      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + ((k === 'holdings' || k === 'chronicle') && pcamp ? '/' + encodeURIComponent(pcamp.slug) : ''); });
       $tabs.hidden = false;
       return;
     }
@@ -591,6 +591,7 @@
       case 'rules': return renderRules(r.arg);
       case 'spells': return renderSpells();
       case 'holdings': return renderHoldings(r.arg);
+      case 'chronicle': return renderChronicle(r.arg);
       case 'spell-new': return renderSpellForm('');
       case 'homebrew': return renderHomebrew(r.arg);
       case 'account': return renderAccount();
@@ -12410,7 +12411,7 @@
     R.hist = R.hist || []; var seen = {}; R.hist.forEach(function (h) { seen[h.day + '|' + h.text] = 1; });
     (R.news || []).forEach(function (n) {
       if (n.petty && !n.deed && histKind(n) === 'other') return;
-      if (!n.petty || n.deed || n.major || histKind(n) !== 'other') { var key = n.day + '|' + n.text; if (!seen[key]) { seen[key] = 1; R.hist.push({ day: n.day, fid: n.fid || '', text: n.text, major: !!n.major, deed: !!n.deed }); } }
+      if (!n.petty || n.deed || n.major || histKind(n) !== 'other') { var key = n.day + '|' + n.text; if (!seen[key]) { seen[key] = 1; R.hist.push({ day: n.day, fid: n.fid || '', text: n.text, rumour: n.rumour || '', major: !!n.major, deed: !!n.deed }); } }
     });
     if (R.hist.length > 600) R.hist = R.hist.slice(-600);
   }
@@ -12790,6 +12791,19 @@
     var t = travel[campId], now = calAbs(t, day), old = h.name, nm = 'Sir ' + lifeFirst('Human', false);
     h.name = nm; saveHolding(h, { born: now - 24 * 365, vrelief: 0, refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: null, lifeDay: day, lifeSp: 0 }, { crew: 4.5 }).then(function () { toast(old + ' has died. ' + nm + ' holds the lands and will owe relief.'); render(); }).catch(function (e) { fail(e); });
   }
+  function renderChronicle(slug) {
+    if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
+    var camp = campaignBySlug(slug) || activeCamp(); if (!camp) { location.replace('#/map'); return; }
+    var t = travel[camp.id], list = ((t && t.chronicle) || []).slice().sort(function (a, b) { return b.abs - a.abs; }), lastY = null;
+    var html = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a></p><h1>What you know</h1></div></section><div class="page">';
+    if (!list.length) html += '<div class="empty">Nothing yet. Word and invitations will gather here.</div>';
+    list.forEach(function (e) {
+      var dt = calDate(e.abs);
+      if (dt.y !== lastY) { lastY = dt.y; html += '<h2 class="sec-title" style="margin:14px 0 4px">' + dt.y + ' AC</h2>'; }
+      html += '<div class="tbl-row" style="display:block;border-left:3px solid ' + (e.lvl === 'known' ? '#b8963c' : '#777') + ';padding-left:8px;margin:4px 0"><span class="note" style="display:block">' + esc(lifeDateText(e.abs)) + ' · ' + (e.lvl === 'known' ? 'Known' : 'Heard of') + '</span>' + esc(e.text) + '</div>';
+    });
+    $view.innerHTML = html + '</div>';
+  }
   var TL_KINDS = [['all', 'Everything'], ['death', 'Deaths'], ['wed', 'Weddings'], ['birth', 'Births'], ['seat', 'Seats'], ['party', 'The party'], ['other', 'Other']];
   function renderTimeline(slug) {
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
@@ -12807,14 +12821,16 @@
       var k = histKind(n); if (!n.manual && n.petty && !n.deed && k === 'other') return; if (!n.manual && !n.petty === false && false) return;
       if (!n.manual && !n.major && !n.deed && k === 'other') return;
       var key = (n.abs != null ? 'a' + n.abs : n.day) + '|' + n.text; if (seen[key]) return; seen[key] = 1;
-      list.push({ abs: n.abs != null ? n.abs : calAbs(t, n.day), text: n.text, fid: n.fid || '', k: k, major: !!n.major, manual: !!n.manual, id: n.id });
+      list.push({ abs: n.abs != null ? n.abs : calAbs(t, n.day), text: n.text, rumour: n.rumour || '', fid: n.fid || '', k: k, major: !!n.major, manual: !!n.manual, id: n.id });
     });
     list.sort(function (a, b) { return b.abs - a.abs; });
     var shown = list.filter(function (e) { return (T.kind === 'all' || e.k === T.kind) && (!T.fid || e.fid === T.fid); });
+    var shared = {}; (t.chronicle || []).forEach(function (c) { shared[c.abs + '|' + c.key] = c.lvl; });
+    function shareOf(e) { return shared[e.abs + '|' + e.text.slice(0, 60)] || ''; }
     var cap = 40 + 40 * T.more, rows = shown.slice(0, cap), lastY = null;
     var html = head + '<div class="actions tight" style="margin:0 0 8px">' + TL_KINDS.map(function (k) { return '<button type="button" class="btn small' + (T.kind === k[0] ? ' primary' : ' quiet') + '" data-act="tl-kind" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>';
     if (T.fid) html += '<p class="note" style="margin:0 0 8px">Only ' + esc((byId[T.fid] || {}).name || T.fid) + ' <button type="button" class="btn small quiet" data-act="tl-fid" data-f="">Show all</button></p>';
-    html += '<p class="note" style="margin:0 0 8px">' + shown.length + ' entries. Tap a house name to follow only that house. This page is yours alone.</p>';
+    html += '<p class="note" style="margin:0 0 8px">' + shown.length + ' entries. Tap a house name to follow only that house. “Heard of” gives the party the rumour. “Known” gives them the truth. Nothing reaches them until you tap.</p>';
     if (!rows.length) html += '<div class="empty">Nothing recorded yet. The realm writes itself as months pass, or add something below.</div>';
     rows.forEach(function (e) {
       var dt = calDate(e.abs);
@@ -12822,7 +12838,7 @@
       var f = byId[e.fid], tag = ({ death: 'Death', wed: 'Wedding', birth: 'Birth', seat: 'Seat', party: 'The party', other: '' })[e.k] || '';
       html += '<div class="tbl-row" style="display:block;border-left:3px solid ' + (e.k === 'death' ? '#9b3b3b' : e.k === 'wed' ? '#b8963c' : e.k === 'birth' ? '#4a8a5c' : e.k === 'seat' ? '#5a6fa0' : e.k === 'party' ? '#8a5aa0' : '#777') + ';padding-left:8px;margin:4px 0">' +
         '<span class="note" style="display:block">' + esc(lifeDateText(e.abs)) + (tag ? ' · ' + tag : '') + (e.major ? ' · big news' : '') + (f ? ' · <a href="#" data-act="tl-fid" data-f="' + esc(f.id) + '">' + esc(f.name) + '</a>' : '') + '</span>' +
-        esc(e.text) + (e.manual ? ' <button type="button" class="btn small quiet" data-act="tl-del" data-id="' + esc(e.id) + '">Remove</button>' : '') + '</div>';
+        esc(e.text) + (function () { var sh = shareOf(e); return '<span style="display:block;margin-top:4px">' + [['heard', 'Heard of'], ['known', 'Known']].map(function (l) { return '<button type="button" class="btn small' + (sh === l[0] ? ' primary' : ' quiet') + '" data-act="tl-share" data-lvl="' + l[0] + '" data-abs="' + e.abs + '" data-key="' + esc(e.text.slice(0, 60)) + '">' + l[1] + (sh === l[0] ? ' ✓' : '') + '</button>'; }).join(' ') + '</span>'; })() + (e.manual ? ' <button type="button" class="btn small quiet" data-act="tl-del" data-id="' + esc(e.id) + '">Remove</button>' : '') + '</div>';
     });
     if (shown.length > cap) html += '<div class="actions tight"><button type="button" class="btn small" data-act="tl-more">Show older</button></div>';
     var dt0 = dayDate(t);
@@ -13449,6 +13465,7 @@
             if (act === 'wed-invite') {
               ww.inv = 1; var wdt = calDate(ww.on), wcal = calOf(wt), wcamp = campaignById(wc);
               wcal.notes.push({ y: wdt.y, doy: wdt.doy, text: 'Wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost) + '. The party is invited.' }); saveCalendar(wcamp, { start: wcal.start, notes: wcal.notes });
+              var wch = (wt.chronicle || []).concat([{ id: 'c' + Date.now().toString(36), abs: ww.on, key: 'invite' + ww.id, lvl: 'known', k: 'wed', text: 'You are invited to the wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost) + '. ' + (whost ? whost.name : 'The house') + ' hosts.' }]); wt.chronicle = wch; sb.from('travel_state').update({ chronicle: wch }).eq('campaign_id', wc).then(function (r2) { if (r2.error) fail(r2.error); });
             } else {
               wR2.life.wed = wR2.life.wed.filter(function (x) { return x.id !== wid; });
               var gift = 0;
@@ -13468,6 +13485,20 @@
             }
             saveRealm(wc, wR2, act === 'wed-invite' ? 'The invitation is on your calendar for the day.' : act === 'wed-off' ? 'The wedding is off.' : act === 'wed-came' || act === 'wed-gift' ? (act === 'wed-gift' ? (gift >= lifeGiftWant(wR2, ww.host) ? 'The host will not forget that gift.' : gift * 2 >= lifeGiftWant(wR2, ww.host) ? 'A modest gift, but it was noticed.' : 'The host thought the gift thin.') : 'Both houses think better of you.') : 'The host took it badly.');
           }
+        }
+        break;
+      case 'tl-share': var shc = ui.tl && ui.tl.camp, sht = travel[shc], shR = realm[shc];
+        if (isDM() && sht && shR) {
+          var shabs = parseInt(el.getAttribute('data-abs'), 10), shkey = el.getAttribute('data-key'), shl = el.getAttribute('data-lvl'), shch = (sht.chronicle || []).slice();
+          var shi = -1; shch.forEach(function (c, i) { if (c.abs === shabs && c.key === shkey) shi = i; });
+          var shsrc = (shR.hist || []).concat(shR.news || []).filter(function (n) { return (n.abs != null ? n.abs : calAbs(sht, n.day)) === shabs && (n.text || '').slice(0, 60) === shkey; })[0] || {};
+          if (shi >= 0 && shch[shi].lvl === shl) shch.splice(shi, 1);
+          else {
+            var shtext = shl === 'known' ? (shsrc.text || shkey) : (shsrc.rumour || ('They say: ' + (shsrc.text || shkey)));
+            var shent = { id: 'c' + Date.now().toString(36), abs: shabs, key: shkey, lvl: shl, text: shtext, k: histKind(shsrc) };
+            if (shi >= 0) shch[shi] = shent; else shch.push(shent);
+          }
+          sht.chronicle = shch; sb.from('travel_state').update({ chronicle: shch }).eq('campaign_id', shc).then(function (r) { if (r.error) fail(r.error); }); render();
         }
         break;
       case 'tl-kind': ui.tl = ui.tl || {}; ui.tl.kind = el.getAttribute('data-k'); ui.tl.more = 0; render(); break;
