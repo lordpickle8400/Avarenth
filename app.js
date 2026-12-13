@@ -8699,6 +8699,7 @@
     });
     return hits.sort(function (a, b) { return a.d - b.d; });
   }
+  var SNAP_MILES = 6;
   function nearTown(mapId, x, y) {
     var m = mapById(mapId); if (!m || x == null || !Number(m.miles_across)) return null;
     var best = null, bd = Infinity;
@@ -8780,7 +8781,15 @@
           var towns = dayTowns(t, j, mv).concat(dayTolls(t, j, mv), dayRuins(t, j, mv)).sort(function (a, b) { return a.d - b.d; });
           if (towns.length) { ui.stopAsk = { campId: campId, list: towns, i: 0, passed: [], tolls: [] }; drawStopAsk(); render(); return; }
         }
-        var pos = opt.stop ? { x: opt.stop.x, y: opt.stop.y } : mv.pos, arrived = !opt.stop && mv.arrived;
+        var pos = opt.stop ? { x: opt.stop.x, y: opt.stop.y } : mv.pos, arrived = !opt.stop && mv.arrived, pressed = null;
+        if (!opt.stop && !mv.arrived && RLon(campId, 'snap')) {
+          var sm = j.map, snapT = null, snapD = Infinity;
+          townsOn(sm.id).forEach(function (tw) {
+            var dEnd = mapMiles(sm, pos.x, pos.y, tw.x, tw.y), dStart = mapMiles(sm, j.party.x, j.party.y, tw.x, tw.y);
+            if (dStart > STOP_MILES && dEnd > STOP_MILES * 0.5 && dEnd <= SNAP_MILES && dEnd < dStart && dEnd < snapD) { snapT = tw; snapD = dEnd; }
+          });
+          if (snapT) { pressed = snapT; pos = { x: snapT.x, y: snapT.y }; mv.miles += snapD; }
+        }
         var mix = Object.keys(mv.byGround).sort(function (a, b) { return mv.byGround[b] - mv.byGround[a]; }).filter(function (k2) { return mv.byGround[k2] >= 0.5; })
           .map(function (k2) { return k2.toLowerCase() + ' (' + fmtMiles(mv.byGround[k2]) + ')'; });
         entry.miles = Math.round(mv.miles * 10) / 10;
@@ -8788,9 +8797,10 @@
         entry.text = 'Traveled ' + fmtMiles(mv.miles) + ' by ' + t.mode.toLowerCase() + (boatOf(t) || airOf(t) ? ' in ' + (t.weather || 'Fair').toLowerCase() + ' weather' : j.byMap ? ' at a ' + t.pace.toLowerCase() + ' pace' : ' through ' + t.terrain.toLowerCase() + ' at a ' + t.pace.toLowerCase() + ' pace') + (mix.length ? ': ' + mix.join(', ') : '') + '.' +
           ((opt.passed || []).length ? ' Went through ' + opt.passed.join(', ') + '.' : '') +
           tollText(opt.tolls) +
-          (opt.stop ? ' Stopped at ' + midLabel(opt.stop.label) + '.' : arrived ? ' Arrived' + (t.dest_label ? ' at ' + t.dest_label : '') + '.' : '');
+          (pressed ? ' Pressed on into ' + midLabel(pressed.label) + ' before dark.' : '') + (opt.stop ? ' Stopped at ' + midLabel(opt.stop.label) + '.' : arrived ? ' Arrived' + (t.dest_label ? ' at ' + t.dest_label : '') + '.' : '');
         moveOp = sb.from('map_markers').update({ x: pos.x, y: pos.y }).eq('id', j.party.id);
-        var town = opt.stop || (arrived ? nearTown(j.map.id, t.dest_x, t.dest_y) : null);
+        var town = opt.stop || pressed || (arrived ? nearTown(j.map.id, t.dest_x, t.dest_y) : null);
+        if (pressed) arrived = true;
         arrival = town ? { label: town.label, slug: town.slug || town.article_slug || '', day: day + 1, ruin: town.ruin ? town.id : undefined } : (arrived && t.dest_label ? { label: t.dest_label, slug: '', day: day + 1 } : null);
       } else {
         entry.text = j.remaining != null && j.remaining < 0.1 ? 'Stayed' + (t.arrival ? ' in ' + t.arrival.label : t.dest_label ? ' at ' + t.dest_label : '') + '.' : 'A day passed.';
@@ -8822,7 +8832,7 @@
         return arrival ? (arrival.ruin ? findRuin(arrival.ruin) : discover(arrival.slug)) : null;
       }).then(function () {
         return Promise.all([loadTravel(), t.map_id ? loadMarkers(t.map_id) : null]);
-      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); payAuto(campId); render(); });   // the realm turns itself when the day crosses its next turn
+      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); payAuto(campId); var vcp = campaignById(campId); if (vcp) { visitSync(vcp); chronVisitSync(vcp); } render(); });   // the realm turns itself when the day crosses its next turn
     }).catch(function (e) { fail(e, 'Could not advance the day.'); });
   }
 
@@ -9834,10 +9844,11 @@
     ['talk', 'Taproom talk', 'On arrival you get lines about who is grumbling nearby, for you to say aloud.'],
     ['What the players see'],
     ['rider', 'Last word and riders', 'The players only see a holding live while they are there. Away, they get the last word, and you send a rider for more.'],
+    ['snap', 'Press on into town', 'If a day ends within a few miles short of a town, the party presses on and sleeps inside its walls.'],
     ['visit', 'Places they have been', 'When the party reaches a town, castle, ruin or other marker, it becomes known: logged in their Chronicle, and its page opens to them.']
   ];
   var RL_KEYS = REALISM.filter(function (x) { return x.length > 1; }).map(function (x) { return x[0]; });
-  var RL_PRESETS = { casual: { n: 'Casual', d: 'Simple table. Money and holdings, no feudal bookkeeping.', on: ['steward', 'visit'] }, standard: { n: 'Standard', d: 'Dues and what happens when they go unpaid, with the talk to match.', on: ['dues', 'behind', 'steward', 'news', 'talk', 'visit'] }, hardcore: { n: 'Die-hard', d: 'All of it.', on: RL_KEYS } };
+  var RL_PRESETS = { casual: { n: 'Casual', d: 'Simple table. Money and holdings, no feudal bookkeeping.', on: ['steward', 'visit', 'snap'] }, standard: { n: 'Standard', d: 'Dues and what happens when they go unpaid, with the talk to match.', on: ['dues', 'behind', 'steward', 'news', 'talk', 'visit', 'snap'] }, hardcore: { n: 'Die-hard', d: 'All of it.', on: RL_KEYS } };
   function RLon(campId, key) { var t = travel[campId], r = t && t.realism; return !(r && r[key] === false); }
   function realismHtml(camp) {
     var on = RL_KEYS.filter(function (k) { return RLon(camp.id, k); }), cur = '';
@@ -9918,11 +9929,12 @@
     Promise.all(ops).then(function (rs) { rs.forEach(function (r) { if (r.error) console.warn('seen', r.error.message); }); seenBusy = false; }).catch(function () { seenBusy = false; });
   }
   // Where the party goes, they learn. Anything that happened near the party in the last four months becomes Known.
-  var chronBusy = false;
+  var chronQ = Promise.resolve();
+  function chronSave(campId) { chronQ = chronQ.then(function () { var t = travel[campId]; return sb.from('travel_state').update({ chronicle: t.chronicle || [] }).eq('campaign_id', campId); }).then(function (r) { if (r && r.error) console.warn('chronicle', r.error.message); }, function () {}); return chronQ; }
   // Arriving somewhere puts it on the record: logged as Known, and its page opens to the players.
   var VISIT_KINDS = { place: 1, town: 1, castle: 1, manor: 1, ruin: 1, stop: 1, vassal: 1, shop: 1, workshop: 1 };
   function visitSync(camp) {
-    if (!isDM() || chronBusy || !RLon(camp.id, 'visit')) return; var t = travel[camp.id], m = realmMapOf(camp.id);
+    if (!isDM() || !RLon(camp.id, 'visit')) return; var t = travel[camp.id], m = realmMapOf(camp.id);
     if (!t || !m || !markers[m.id]) return; var party = partyMarker(m.id); if (!party) return;
     var ch = (t.chronicle || []).slice(), have = {}, found = [];
     ch.forEach(function (c) { have[c.key] = 1; });
@@ -9931,13 +9943,13 @@
       have['visit|' + mk.id] = 1; found.push(mk);
       ch.push({ id: 'p' + Date.now().toString(36) + found.length, abs: calAbs(t, t.day), key: 'visit|' + mk.id, lvl: 'known', v: 1, k: 'visit', text: 'You came to ' + mk.label + '.' });
     });
-    if (!found.length) return; chronBusy = true; t.chronicle = ch;
-    var ops = [sb.from('travel_state').update({ chronicle: ch }).eq('campaign_id', camp.id)];
+    if (!found.length) return; t.chronicle = ch;
+    var ops = [chronSave(camp.id)];
     found.forEach(function (mk) { if (mk.article_slug) ops.push(discover(mk.article_slug)); });
-    Promise.all(ops).then(function (rs) { chronBusy = false; toast('The party has now been to ' + found.map(function (x) { return x.label; }).join(', ') + '.'); }, function () { chronBusy = false; });
+    Promise.all(ops).then(function () { toast('The party has now been to ' + found.map(function (x) { return x.label; }).join(', ') + '.'); }, function () {});
   }
   function chronVisitSync(camp) {
-    if (!isDM() || chronBusy || !loaded.realm) return; var t = travel[camp.id], R = realm[camp.id], m = realmMapOf(camp.id);
+    if (!isDM() || !loaded.realm) return; var t = travel[camp.id], R = realm[camp.id], m = realmMapOf(camp.id);
     if (!t || !R || !m || !markers[m.id]) return; var party = partyMarker(m.id); if (!party) return;
     var day = num(t.day, 0), ch = (t.chronicle || []).slice(), have = {}, add = 0;
     ch.forEach(function (c, i) { have[c.abs + '|' + c.key] = i; });
@@ -9950,8 +9962,8 @@
       if (have[id] != null) { if (ch[have[id]].lvl === 'known') return; ch[have[id]].lvl = 'known'; ch[have[id]].text = n.text; ch[have[id]].v = 1; add++; return; }
       have[id] = ch.length; ch.push({ id: 'v' + Date.now().toString(36) + add, abs: abs, key: key, lvl: 'known', v: 1, k: histKind(n), text: n.text }); add++;
     });
-    if (!add) return; chronBusy = true; t.chronicle = ch;
-    sb.from('travel_state').update({ chronicle: ch }).eq('campaign_id', camp.id).then(function (r) { chronBusy = false; if (r.error) console.warn('chronicle', r.error.message); else toast('The party learns ' + add + (add === 1 ? ' thing' : ' things') + ' from being here.'); }, function () { chronBusy = false; });
+    if (!add) return; t.chronicle = ch;
+    chronSave(camp.id).then(function () { toast('The party learns ' + add + (add === 1 ? ' thing' : ' things') + ' from being here.'); });
   }
   function holdingById(id) { return holdings.filter(function (h) { return h.id === id; })[0] || null; }
   function holdingsFor(campId) { return holdings.filter(function (h) { return h.campaign_id === campId; }); }
