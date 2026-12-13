@@ -13396,7 +13396,7 @@
                 if (gift > tre) return toast('The party treasury only has ' + gp(tre) + '.');
                 wR2.econ = wR2.econ || {}; wR2.econ.gold = wR2.econ.gold || {}; wR2.econ.gold[ww.host] = num(wR2.econ.gold[ww.host], 0) + gift;
               }
-              if (act === 'wed-came' || act === 'wed-gift') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + (act === 'wed-gift' && x === whost ? (gift >= lifeGiftWant(wR2, ww.host) ? 2 : gift * 2 >= lifeGiftWant(wR2, ww.host) ? 1 : 0) : 1))); }); }
+              if (act === 'wed-came' || act === 'wed-gift') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + (act === 'wed-gift' ? (gift >= lifeGiftWant(wR2, ww.host) ? 2 : gift * 2 >= lifeGiftWant(wR2, ww.host) ? 1 : 0) : 1))); }); }
               if (gift) {
                 var wes = estateOf(wc), wled = (wes.ledger || []).concat([{ day: wt.day, text: 'Wedding gift to ' + (whost ? whost.name : 'the house'), amt: -gift }]).slice(-200);
                 sb.from('estates').upsert({ campaign_id: wc, treasury: Math.round((Number(wes.treasury || 0) - gift) * 100) / 100, payday: wes.payday, ledger: wled }).then(function (r) { if (r.error) throw r.error; return loadHoldings(); }).then(function () { render(); }).catch(function (err) { fail(err); });
