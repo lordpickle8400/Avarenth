@@ -9948,10 +9948,6 @@
     return row ? (row.L + (row.people < 120 && d.settled ? 0.03 * num(d.pop, POP_DEF[h.kind]) : 0)) * PAY_EVERY / 30 : null;
   }
   // A ruin: nobody lives there and nobody works the land, so it earns nothing and costs nothing. It starts to cost the day people move in.
-  // What a liege is owed is fixed by custom, not by how the year went: so much a head, by what kind of place it is, every payday. A ruin owes nothing.
-  // On top of that come relief (once, when a place is taken up), aids (when the liege has a ransom, a wedding or a war to pay for), and service.
-  var DUE_HEAD = { manor: 0.02, castle: 0.03, town: 0.04 };
-  var AID_WHY = ['a ransom', 'a wedding in the family', 'the knighting of an heir', 'a war', 'a failed harvest at court'];
   var STAFF_WAGE = 3, STAFF_PER = 100;   // gp a month for one servant, clerk or warden; one of them for every hundred people the holding governs
   function partyRowOf(h) {
     var R = realm[h.campaign_id]; if (!R || !R.factions) return null; var o = econCompute(h.campaign_id, R), row = null; Object.keys(o.party || {}).forEach(function (k) { if (o.party[k].hid === h.id) row = o.party[k]; }); return row;
@@ -10900,7 +10896,7 @@
     ops.forEach(function (op) {
       var f = op.f ? R.factions.filter(function (x) { return x.id === op.f; })[0] : null;
       if (op.t === 'party' && f && op.d) f.party = clamp(num(f.party, 0) + op.d, -3, 3);
-      else if (op.t === 'spread' && f) R.factions.forEach(function (x) { if (x.id !== f.id && x.kind === 'house' && !x.secret && ((x.tier !== 'minor' && relOf(x, f.id) >= 1) || x.liege === f.id)) x.party = clamp(num(x.party, 0) - 1, -3, 3); });
+      else if (op.t === 'spread' && f) R.factions.forEach(function (x) { if (x.liege === f.id) { R.econ = R.econ || {}; R.econ.loyHit = R.econ.loyHit || {}; R.econ.loyHit[x.id] = (R.econ.loyHit[x.id] || 0) - 0.4; } if (x.id !== f.id && x.kind === 'house' && !x.secret && ((x.tier !== 'minor' && relOf(x, f.id) >= 1) || x.liege === f.id)) x.party = clamp(num(x.party, 0) - 1, -3, 3); });
       else if (op.t === 'war' && f && R.econ && R.econ.gold && R.econ.gold[f.id] != null) R.econ.gold[f.id] = Math.max(0, R.econ.gold[f.id] - op.cost);
       else if (op.t === 'news') R.news.push({ day: day, fid: op.f || '', text: op.text, rumour: op.rumour || '', at: op.at || '', ox: null, oy: null, petty: true });
       else if (op.t === 'siege') {
@@ -11320,7 +11316,9 @@
           var relief = due * (6 + 3 * tierH); d.relief_to = d.liege; d.dues_owed = Number(d.dues_owed || 0) + relief;
           rep.push(d.liege + ' wants relief for the place, as is the custom: ' + gp(relief) + '.');
         }
-        var aidWhy = d.aid_call || (!ownLiege && due > 0 && Math.random() < 1 / 13 ? AID_WHY[Math.floor(Math.random() * AID_WHY.length)] : null);
+        var aidRec = !ownLiege && lf && realm[campId] && realm[campId].econ && realm[campId].econ.aid ? realm[campId].econ.aid[lf.id] : null, aidWhy = d.aid_call || null;
+        if (!aidWhy && aidRec && aidRec.day >= periodStart && aidRec.day > num(d.aid_seen, 0)) { aidWhy = aidRec.why; d.aid_seen = aidRec.day; }
+        else if (!aidWhy && !lf && !ownLiege && due > 0 && Math.random() < 1 / 36) aidWhy = AID_WHY[Math.floor(Math.random() * AID_WHY.length)];
         if (aidWhy && due > 0) { var aid = due * (2 + tierH); d.dues_owed = Number(d.dues_owed || 0) + aid; rep.push(d.liege + ' calls an aid for ' + aidWhy + ': ' + gp(aid) + ' added to what is owed.'); }
         d.aid_call = null;
         var owedD = Number(d.dues_owed || 0), reserve = upkeepOf(h) + unitsOf(h).reduce(function (a, u) { return a + unitWages(h, u); }, 0), soft = false;
@@ -11891,6 +11889,12 @@
        the elders keep the market fees (4% of output) and pay the watch and roads from them
        a bad harvest or siege (a food shortfall from events) is paid out in relief, half by the holder, half by the elders */
   var ECON = { head: 0.4, tithe: 0.33, rent: 0.06, grain: 0.25, fees: 0.04, scutage: 0.10, vassal: 0.20, upkeep: 3, house: 0.65, watch: 0.7, navy: 6000, chain: 2500, church: 0.025, dues: 0.04, skim: 0.05, famine: 0.4, liveC: 0.8, liveM: 0.7 };
+  // What a liege is owed is fixed by custom, not by how the year went: so much a head, by what kind of place it is, every payday. A ruin owes nothing.
+  // On top of that come relief (once, when a place is taken up), aids (when the liege has a ransom, a wedding or a war to pay for), and service.
+  var DUE_HEAD = { manor: 0.0055, castle: 0.0085, town: 0.011 };
+  function vsMul(st) { return st === 'refuse' ? 0 : st === 'grumble' ? 0.5 : 1; }
+  function duesRate(p) { var sz = num(p.size, 2); return sz >= 3 ? DUE_HEAD.town : sz === 2 ? DUE_HEAD.castle : DUE_HEAD.manor; }
+  var AID_WHY = ['a ransom', 'a wedding in the family', 'the knighting of an heir', 'a war', 'a failed harvest at court'];
   var ECON_GUILD = { merchants: ['trade'], shipwrights: ['shipyard', 'port'], salters: ['salt'], weavers: ['cloth', 'wool'], ferrymen: ['river'], millers: ['grain'], tinkers: ['forge', 'mining'] };
   /* Mindsets: what each great house does with the money left after its fixed costs.
      start = months of income in the coffers at the start; court, mil and inv are shares of what is free each month; the rest is saved.
@@ -11927,7 +11931,7 @@
     var castles = R.factions.filter(function (f) { return f.type === 'knight'; }).map(function (f) { var x = byTitle[f.seat]; return { f: f, xy: x ? placeXY(campId, x.slug, x.title) : null }; }).filter(function (c) { return c.xy; });
     var out = { fac: {}, purse: {}, held: {}, agg: {}, inc: {}, ent: {} };
     function T(id, label, v) { if (!(v > 0)) return; var m = out.inc[id] = out.inc[id] || {}; m[label] = (m[label] || 0) + v; }
-    function F(id) { return out.fac[id] || (out.fac[id] = { gross: 0, tribute: 0, spec: 0, specParts: [], relief: 0, garrison: 0, paidUp: 0, scutage: 0, got: 0, n: 0 }); }
+    function F(id) { return out.fac[id] || (out.fac[id] = { gross: 0, tribute: 0, spec: 0, specParts: [], relief: 0, garrison: 0, paidUp: 0, scutage: 0, got: 0, heads: 0, n: 0 }); }
     function liegeOf(f) { var s = 0; while (f && f.liege && facs[f.liege] && f.tier === 'minor' && s++ < 4) f = facs[f.liege]; return f; }
     places.forEach(function (p) {
       var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
@@ -11968,18 +11972,19 @@
         holder = best || lord;
       }
       if (!holder) return;
-      var h = F(holder.id); h.gross += L; h.relief += 0.5 * D; h.n++;
+      var h = F(holder.id); h.gross += L; h.relief += 0.5 * D; h.n++; h.heads += people * duesRate(p);
       (out.held[holder.id] = out.held[holder.id] || []).push({ n: a.title, v: L });
       var ins = ECON.fees * O * (hasTag(p, 'trade') ? 1.2 : 1);
       out.purse[a.id] = { n: a.title, size: num(p.size, 2), d: dk, inc: ins, net: ins * (1 - ECON.watch) - 0.5 * D };
     });
     Object.keys(ECON_SPECIAL).forEach(function (id) { if (!facs[id]) return; ECON_SPECIAL[id].forEach(function (s) { var h = F(id); h.spec += s[1]; h.specParts.push(s); }); });
     // Barons and knights pass a fifth up to their lord.
-    R.factions.forEach(function (f) { if (f.tier !== 'minor' || (f.type !== 'baron' && f.type !== 'knight')) return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; h.paidUp = ECON.vassal * h.gross; F(f.liege).tribute += h.paidUp; });
+    var VS = (R.econ || {}).vs || {};
+    R.factions.forEach(function (f) { if (f.tier !== 'minor' || (f.type !== 'baron' && f.type !== 'knight')) return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; h.paidBase = Math.min(h.heads, 0.25 * h.gross); h.paidUp = h.paidBase * vsMul(VS[f.id]); F(f.liege).tribute += h.paidUp; });
     // A castle that its own fief cannot pay for is kept up by its lord.
     R.factions.forEach(function (f) { if (f.type !== 'knight') return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; var short = (h.garrison + h.relief) * 1.05 - (h.gross + h.spec - h.paidUp) * (1 - ECON.house); if (short > 0) { h.stipend = short; F(f.liege).stipendOut = (F(f.liege).stipendOut || 0) + short; } });
     // Lords pass a tenth to the crown.
-    Object.keys(ECON_LORD).forEach(function (k) { var id = ECON_LORD[k]; if (id === 'dorn' || !out.fac[id]) return; var h = out.fac[id]; h.scutage = ECON.scutage * (h.gross + h.tribute + h.spec); F('dorn').got += h.scutage; });
+    Object.keys(ECON_LORD).forEach(function (k) { var id = ECON_LORD[k]; if (id === 'dorn' || !out.fac[id]) return; var h = out.fac[id]; h.scutage = ECON.scutage * (h.gross + h.tribute + h.spec) * vsMul(VS[id]); F('dorn').got += h.scutage; });
     Object.keys(out.fac).forEach(function (id) {
       var h = out.fac[id]; h.income = h.gross + h.tribute + h.spec + h.got - h.paidUp - h.scutage + (h.stipend || 0);
       var fixed = h.garrison + h.relief + (h.stipendOut || 0) + (id === 'dorn' ? ECON.navy : 0), M = ECON_MIND[id];
@@ -12101,6 +12106,71 @@
         R.news = R.news || []; R.news.push({ day: day, fid: id, text: f.name + (up ? ' drills and arms more men.' : ' lets its levies thin.'), rumour: '', petty: true });
       }
     });
+  }
+  /* Loyalty. Every baron, knight and great house feels something for its lord, and it moves with how the lord is doing: a lord in debt or weak, aids
+     called one after another, a bare coffer at home, all wear it down; a rich, strong lord who props up his castles builds it back. A vassal with little left
+     starts to drag its feet (it pays half and ignores summonses); if it sinks further, it proposes to stop paying altogether. The DM allows or waves that off. */
+  var LOY_TEMPER = { Honourable: 7, Methodical: 6.5, Cautious: 6, Scheming: 4.5, Greedy: 5 };
+  function liegeIdOf(f) { return f.liege || (ECON_MIND[f.id] && f.id !== 'dorn' ? 'dorn' : ''); }
+  function loyWord(v, st) { return st === 'refuse' ? 'Refusing' : st === 'grumble' ? 'Grumbling' : v >= 7 ? 'Devoted' : v >= 5 ? 'Loyal' : v >= 3.5 ? 'Wavering' : 'Restless'; }
+  function econLoyal(R, campId, day, c) {
+    var E = R.econ; E.loy = E.loy || {}; E.vs = E.vs || {}; E.props = E.props || []; E.aid = E.aid || {}; E.loyHit = E.loyHit || {}; E.low = E.low || {}; E.vsince = E.vsince || {}; E.vres = E.vres || {}; E.why = E.why || {};
+    R.news = R.news || [];
+    var byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
+    function news(fid, text, rumour, at) { R.news.push({ day: day, fid: fid, text: text, rumour: rumour || '', at: at || '', ox: null, oy: null, petty: true }); }
+    var vas = R.factions.filter(function (f) { var lg = liegeIdOf(f); return lg && byId[lg] && c.fac[f.id] && c.fac[lg] && ((f.tier === 'minor' && (f.type === 'baron' || f.type === 'knight')) || (ECON_MIND[f.id] && f.id !== 'dorn')); });
+    var lieges = {}; vas.forEach(function (v) { var l = liegeIdOf(v); (lieges[l] = lieges[l] || []).push(v); }); Object.keys(ECON_MIND).forEach(function (k) { lieges[k] = lieges[k] || []; });
+    // A liege now and then calls an aid. Vassals pay what they can; the party's holdings under that lord pick it up on their next payday.
+    Object.keys(lieges).forEach(function (lid) {
+      var last = (E.aid[lid] || {}).day; if (last != null && day - last < 90) return; if (Math.random() > 1 / 36 || !byId[lid]) return;
+      var why = AID_WHY[Math.floor(Math.random() * AID_WHY.length)], paid = 0, n = 0;
+      lieges[lid].forEach(function (v) { var ch = c.fac[v.id], need = 3 * Math.max(0, ch.paidBase != null ? ch.paidBase : ch.paidUp); if (!(need > 0)) return; var pay = Math.min(Math.max(0, E.gold[v.id] || 0), need); E.gold[v.id] = (E.gold[v.id] || 0) - pay; E.gold[lid] = (E.gold[lid] || 0) + pay; paid += pay; n++; E.loyHit[v.id] = (E.loyHit[v.id] || 0) - (pay < need ? 1.2 : 0.6); });
+      E.aid[lid] = { day: day, why: why };
+      news(lid, byId[lid].name + ' calls an aid for ' + why + (n ? '. ' + n + (n === 1 ? ' vassal pays ' : ' vassals pay ') + gp(paid) + ' between them.' : '.'), 'They say ' + byId[lid].name + ' is asking its vassals for coin again.');
+    });
+    vas.forEach(function (v) {
+      var lid = liegeIdOf(v), L = byId[lid], ch = c.fac[v.id], lh = c.fac[lid], base = LOY_TEMPER[v.temper] || 6;
+      if (E.loy[v.id] == null) E.loy[v.id] = base;
+      var loy = E.loy[v.id], st = E.vs[v.id] || '', why = [], dl = (base - loy) * 0.04 + (E.loyHit[v.id] || 0), lm = lh.income > 0 ? (E.gold[lid] || 0) / lh.income : 0;
+      E.loyHit[v.id] = 0;
+      if ((E.gold[lid] || 0) < 0) { dl -= 0.5; why.push(L.name + ' is in debt'); } else if (lm < 1.5) { dl -= 0.3; why.push(L.name + ' is short of coin'); } else if (lm >= 5) dl += 0.12;
+      if (num(L.strength, 3) <= 2) { dl -= 0.12; why.push(L.name + ' is weak'); } else if (num(L.strength, 3) >= 4) dl += 0.08;
+      if (ch.income > 0 && (E.gold[v.id] || 0) / ch.income < 1) { dl -= 0.15; why.push('the coffers are bare'); }
+      if (ch.stipend > 0) dl += 0.2;
+      if ((E.loyHit[v.id] || 0) === 0 && E.aid[lid] && day - E.aid[lid].day < 40) why.push('an aid was just called');
+      if (st === 'refuse') dl = Math.min(0, dl);
+      loy = Math.max(0, Math.min(10, loy + dl)); E.loy[v.id] = Math.round(loy * 100) / 100; E.why[v.id] = why.slice(0, 3);
+      if (!st) {
+        if (loy <= 3.5 && Math.random() < Math.min(0.18, (3.6 - loy) * 0.05)) {
+          E.vs[v.id] = 'grumble'; E.vsince[v.id] = day; E.low[v.id] = 0;
+          news(v.id, v.name + ' is slow to pay ' + L.name + ' and ignores a summons.', 'They say ' + v.name + ' has stopped answering ' + L.name + '’s riders.', v.seat);
+        }
+      } else if (st === 'grumble') {
+        if (loy >= 5) { delete E.vs[v.id]; E.low[v.id] = 0; }
+        else if (loy <= 2.5) {
+          E.low[v.id] = (E.low[v.id] || 0) + 1;
+          if (E.low[v.id] >= 2 && !E.props.some(function (p) { return p.v === v.id; })) E.props.push({ id: 'p' + day + v.id, v: v.id, l: lid, day: day, why: (E.why[v.id] || []).slice() });
+        } else E.low[v.id] = 0;
+      } else if (st === 'refuse') {
+        var since = E.vres[v.id] != null ? E.vres[v.id] : E.vsince[v.id] || day, mo = Math.floor((day - (E.vsince[v.id] || day)) / 28);
+        if (mo === 1 && day - (E.vsince[v.id] || day) < 56) news(lid, L.name + ' sends a stern letter to ' + v.name + ': pay what is owed, or answer for it.', 'They say ' + L.name + ' has put ' + v.name + ' on notice.', v.seat);
+        if (day - since >= 168) {
+          E.vres[v.id] = day;
+          var pL = Math.max(0.15, Math.min(0.85, 0.5 + 0.08 * (num(L.strength, 3) - num(v.strength, 1)) + 0.04 * Math.max(-4, Math.min(6, lm - 4))));
+          if (Math.random() < pL) {
+            var fine = Math.min(Math.max(0, E.gold[v.id] || 0), 3 * Math.max(0, ch.paidBase || 0)); E.gold[v.id] -= fine; E.gold[lid] += fine;
+            delete E.vs[v.id]; E.loy[v.id] = 4.5; E.low[v.id] = 0;
+            news(lid, v.name + ' submits to ' + L.name + ' and pays a fine of ' + gp(fine) + '.', 'They say ' + v.name + ' has knelt to ' + L.name + ' at last.', v.seat);
+          } else {
+            E.loy[v.id] = Math.min(10, E.loy[v.id] + 1);
+            lieges[lid].forEach(function (o) { if (o.id !== v.id) E.loyHit[o.id] = (E.loyHit[o.id] || 0) - 0.5; });
+            news(v.id, L.name + ' cannot make ' + v.name + ' pay. Others are watching.', 'They say ' + v.name + ' got away with it.', v.seat);
+          }
+        }
+      }
+    });
+    // A refusal nobody answered goes stale: the lord eases off and the vassal cools.
+    E.props = E.props.filter(function (p) { if (day - p.day <= 56) return true; E.loy[p.v] = Math.min(10, (E.loy[p.v] || 0) + 1); return false; });
   }
   /* Towns and villages that live from month to month, the way Bannerlord's do.
      Every town keeps a stock of six goods (1 is normal; short stock means dear prices). Villages grow food (their hearth) and feed the district's towns;
@@ -12253,6 +12323,7 @@
     });
     econMinds(R, campId, day, c);
     econLoans(R, campId, day, c);
+    econLoyal(R, campId, day, c);
     Object.keys(c.ent).forEach(function (id) {
       var e = c.ent[id], g = E.gold[id] + e.net, cap = e.cap * Math.max(0, e.income);
       if (g > cap) g -= 0.2 * (g - cap);
@@ -12314,6 +12385,20 @@
     var crown = byId.dorn, ch = c.fac.dorn;
     html += '<section class="block"><h2 class="sec-title">The crown</h2>' + (crown && ch ? row(crown, 'dorn') : '') +
       (E.gold.dorn < 0 ? '<p class="note warn">The crown is in debt. Expect late garrison pay, higher taxes and unhappy lords.</p>' : '') + '</section>';
+    // Loyalty: who is wavering, and anyone asking leave to stop paying
+    var loyList = R.factions.filter(function (f) { return E.loy && E.loy[f.id] != null && (E.vs[f.id] || E.loy[f.id] < 4.5); }).sort(function (x, y) { return E.loy[x.id] - E.loy[y.id]; });
+    if (loyList.length || (E.props || []).length) {
+      html += '<section class="block"><h2 class="sec-title">Loyalty<small>vassals who feel it</small></h2>';
+      (E.props || []).forEach(function (p) {
+        var v = byId[p.v], l = byId[p.l]; if (!v || !l) return;
+        html += '<div class="tbl"><div class="tbl-row"><div class="main"><b>' + esc(v.name) + ' wants to stop paying ' + esc(l.name) + '</b><span>' + esc((p.why || []).join(', ') || 'It has been building for a while') + '</span></div></div></div>' +
+          '<div class="actions tight"><button type="button" class="btn small" data-act="loy-allow" data-id="' + esc(p.id) + '" data-camp="' + esc(camp.id) + '">Let them refuse</button><button type="button" class="btn small quiet" data-act="loy-dismiss" data-id="' + esc(p.id) + '" data-camp="' + esc(camp.id) + '">Talk them round</button></div>';
+      });
+      html += '<div class="tbl">' + loyList.slice(0, 12).map(function (f) {
+        var lg = byId[liegeIdOf(f)], st = E.vs[f.id];
+        return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span>' + esc((lg ? 'Answers to ' + lg.name + '. ' : '') + ((E.why[f.id] || []).join(', '))) + '</span></div><span class="tag ' + (st === 'refuse' ? 'tier-bad' : st ? 'warn' : 'tier-neutral') + '">' + loyWord(E.loy[f.id], st) + '</span></div>';
+      }).join('') + '</div></section>';
+    }
     // 2. The great houses
     var lords = Object.keys(ECON_LORD).map(function (k) { return ECON_LORD[k]; }).filter(function (id) { return id !== 'dorn' && c.fac[id] && byId[id]; });
     html += '<section class="block"><h2 class="sec-title">The great houses<small>by gold</small></h2>' + lords.sort(function (x, y) { return num(E.gold[y], 0) - num(E.gold[x], 0); }).map(function (id) { return row(byId[id], id); }).join('') + '</section>';
@@ -12858,6 +12943,7 @@
       case 'hold-rush': case 'hold-cancel': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act.slice(5), el.getAttribute('data-arg')); break;
       case 'hold-tax': var htx = holdingById(el.getAttribute('data-id')); if (htx) holdOrder(htx, 'tax'); break;
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
+      case 'loy-allow': case 'loy-dismiss': var lcid = el.getAttribute('data-camp'), lR = realm[lcid]; if (lR && lR.econ) { var lR2 = clone(lR), lE = lR2.econ, lp = (lE.props || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lp) { var lt = travel[lcid], ld = lt ? lt.day : 0; lE.props = lE.props.filter(function (x) { return x !== lp && x.id !== lp.id; }); var lv = lR2.factions.filter(function (x) { return x.id === lp.v; })[0], ll = lR2.factions.filter(function (x) { return x.id === lp.l; })[0]; if (act === 'loy-allow') { lE.vs[lp.v] = 'refuse'; lE.vsince[lp.v] = ld; lE.vres[lp.v] = ld; lR2.news = lR2.news || []; if (lv && ll) lR2.news.push({ day: ld, fid: lp.v, text: lv.name + ' stops paying ' + ll.name + '.', rumour: 'They say ' + lv.name + ' will not send ' + ll.name + ' another coin.', at: lv.seat || '', ox: null, oy: null, petty: true }); } else { lE.loy[lp.v] = Math.min(10, (lE.loy[lp.v] || 0) + 2); lE.low[lp.v] = 0; } saveRealm(lcid, lR2); toast(act === 'loy-allow' ? (lv ? lv.name : 'They') + ' will stop paying' : 'Talked round. For now.'); render(); } } break;
       case 'hold-aid': var hai = holdingById(el.getAttribute('data-id')); if (hai) saveHolding(hai, { aid_call: AID_WHY[Math.floor(Math.random() * AID_WHY.length)] }).then(function () { toast((hai.data.liege || 'The liege') + ' will call an aid at the next payday'); render(); }).catch(function (e) { fail(e); }); break;
       case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
       case 'hold-levy': case 'hold-disband': case 'hold-answer': case 'hold-scutage': case 'hold-call':
