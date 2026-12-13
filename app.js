@@ -9044,8 +9044,26 @@
     var R = realm[camp.id], t = travel[camp.id], m = realmMapOf(camp.id); if (!R || !t || !m) return null;
     var party = (markers[m.id] || []).filter(function (x) { return x.kind === 'party'; })[0]; if (!party) return null;
     var day = num(t.day, 0), here = t.arrival && !t.arrival.ruin ? midLabel(t.arrival.label) : '';
-    var list = R.shareTalk === false ? [] : newsAt(camp.id, party.x, party.y, day).slice(0, 4).map(function (x) { return { r: x.n.rumour, f: x.n.at || '', d: day - num(x.n.day, 0), p: x.n.deed ? 1 : 0 }; });
+    var list = R.shareTalk === false ? [] : newsAt(camp.id, party.x, party.y, day).slice(0, 4).map(function (x) { return { r: blurTalk(x.n, mapMiles(m, x.n.ox, x.n.oy, party.x, party.y)), f: x.n.at || '', d: day - num(x.n.day, 0), p: x.n.deed ? 1 : 0 }; });
     return { here: here, list: list };
+  }
+  // Talk gets thinner and wilder the further it has come. Each item rolls once, by its own text and day, so it never flickers; the nearer the party gets, the clearer it runs.
+  function blurTalk(n, miles) {
+    var s = String(n.rumour || '') + '|' + num(n.day, 0), h = 5381, i;
+    for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    var r1 = (h % 1000) / 1000, r2 = ((h >>> 10) % 1000) / 1000, pick = (h >>> 20) % 3;
+    var pv = Math.min(0.7, 0.6 * (miles || 0) / (n.major ? 200 : 100)), at = n.at || '';
+    if (n.deed) pv *= 0.5;
+    if (r1 < pv) {
+      var V = at ? ['Something is stirring around ' + at + ', though nobody agrees on what.', 'Folk out of ' + at + ' talk of trouble, but the tale changes every time.', 'There is word from ' + at + '. Nobody can say what it was.'] : ['Word of something afoot, though nobody can say what.', 'Folk keep saying there is trouble somewhere. They cannot say where.', 'Something happened, they say. The story changes every telling.'];
+      return V[pick];
+    }
+    if (r2 < (n.major ? 0.08 : 0.15)) {
+      var t = String(n.rumour || ''), k = pick === 0 ? 0.5 : pick === 1 ? 2 : 3, changed = false;
+      t = t.replace(/\b\d[\d,]*\b/g, function (m) { var v = Number(m.replace(/,/g, '')); if (!v || v > 100000) return m; changed = true; return String(Math.max(1, Math.round(v * k))); });
+      return changed ? t : t + ' And it grows with every telling.';
+    }
+    return n.rumour;
   }
   function publishTalk(camp) {
     if (!isDM()) return; var t = travel[camp.id], v = talkFor(camp); if (!t || !v) return;
