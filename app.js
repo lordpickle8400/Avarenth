@@ -12445,6 +12445,8 @@
     if (Math.random() < 0.25) { var tp = Object.keys(LOY_TEMPER); f.temper = tp[Math.floor(Math.random() * tp.length)]; }
   }
   function lifeDateText(abs) { var dt = calDate(abs); return dt.m ? ordinal(dt.d) + ' of ' + CAL_MONTHS[dt.m - 1][0] + ', ' + dt.y : 'Crowning Day, ' + dt.y; }
+  // What a house of this wealth expects as a wedding gift: about 2% of its gold, never under 25 gp.
+  function lifeGiftWant(R, hid) { return Math.max(25, Math.round(Math.max(0, num(R.econ && R.econ.gold && R.econ.gold[hid], 0)) * 0.02 / 5) * 5); }
   function lifeSeat(f) { return f.seat || HOUSE_SEAT[f.id] || f.name; }
   // Heirs of about the same age and standing get betrothed. The host house pays for the feast; the DM may invite the party.
   function lifeWeddings(R, campId, day, now, dy) {
@@ -12756,7 +12758,7 @@
         var letter = 'The ' + (host ? host.name : 'house') + ' requests the pleasure of your company at the wedding of ' + w.an + ' and ' + w.bn + ', at ' + seat + ', on ' + (dt.indexOf('Crowning') === 0 ? '' : 'the ') + dt + '. Come as guests of the house. Your places will be kept at the high table.';
         return '<div class="tbl-row" style="display:block"><b>' + esc(w.an) + ' and ' + esc(w.bn) + '</b><span class="note" style="display:block;margin:2px 0 6px">' + esc((byId[w.a] || {}).name) + ' and ' + esc((byId[w.b] || {}).name) + '. ' + (w.st === 'held' ? 'Held on ' + esc(dt) + ' at ' + esc(seat) + ', and ' + esc(host ? host.name : '') + ' spent ' + gp(w.cost || 0) + ', with a dowry of ' + gp(w.dowry || 0) + '.' : 'Set for ' + esc(dt) + ' at ' + esc(seat) + '. The feast will cost ' + esc(host ? host.name : '') + ' about ' + gp(cost) + ', and the other house sends a dowry.') + '</span>' +
           (w.inv ? '<details style="margin:0 0 6px"><summary class="note">The invitation</summary><p class="rumour">\u201c' + esc(letter) + '\u201d</p></details>' : '') +
-          '<div class="actions tight">' + (w.st === 'held' ? '<button type="button" class="btn small" data-act="wed-came" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">The party came</button><button type="button" class="btn small" data-act="wed-gift" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Came with a gift of</button><input type="number" min="0" step="10" inputmode="numeric" placeholder="gp" id="wg-' + esc(w.id) + '" style="width:80px"><button type="button" class="btn small quiet" data-act="wed-missed" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">They did not</button>'
+          '<div class="actions tight">' + (w.st === 'held' ? '<button type="button" class="btn small" data-act="wed-came" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">The party came</button><button type="button" class="btn small" data-act="wed-gift" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Came with a gift of</button><input type="number" min="0" step="10" inputmode="numeric" placeholder="about ' + lifeGiftWant(R, w.host) + '" id="wg-' + esc(w.id) + '" style="width:96px"><button type="button" class="btn small quiet" data-act="wed-missed" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">They did not</button>'
             : (w.inv ? '<span class="tag">The party is invited</span>' : '<button type="button" class="btn small" data-act="wed-invite" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Invite the party</button>') + '<button type="button" class="btn small quiet" data-act="wed-off" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Call it off</button>') + '</div></div>';
       }).join('') + '</div>';
     }
@@ -13394,14 +13396,14 @@
                 if (gift > tre) return toast('The party treasury only has ' + gp(tre) + '.');
                 wR2.econ = wR2.econ || {}; wR2.econ.gold = wR2.econ.gold || {}; wR2.econ.gold[ww.host] = num(wR2.econ.gold[ww.host], 0) + gift;
               }
-              if (act === 'wed-came' || act === 'wed-gift') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + (act === 'wed-gift' && x === whost ? (gift >= 100 ? 2 : 1) : 1))); }); }
+              if (act === 'wed-came' || act === 'wed-gift') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + (act === 'wed-gift' && x === whost ? (gift >= lifeGiftWant(wR2, ww.host) ? 2 : gift * 2 >= lifeGiftWant(wR2, ww.host) ? 1 : 0) : 1))); }); }
               if (gift) {
                 var wes = estateOf(wc), wled = (wes.ledger || []).concat([{ day: wt.day, text: 'Wedding gift to ' + (whost ? whost.name : 'the house'), amt: -gift }]).slice(-200);
                 sb.from('estates').upsert({ campaign_id: wc, treasury: Math.round((Number(wes.treasury || 0) - gift) * 100) / 100, payday: wes.payday, ledger: wled }).then(function (r) { if (r.error) throw r.error; return loadHoldings(); }).then(function () { render(); }).catch(function (err) { fail(err); });
               }
               if (act === 'wed-missed' && whost) whost.party = Math.max(-3, Math.min(3, num(whost.party, 0) - 1));
             }
-            saveRealm(wc, wR2, act === 'wed-invite' ? 'The invitation is on your calendar for the day.' : act === 'wed-off' ? 'The wedding is off.' : act === 'wed-came' || act === 'wed-gift' ? (act === 'wed-gift' ? (gift >= 100 ? 'The host will not forget that gift.' : 'A small gift, but it was noticed.') : 'Both houses think better of you.') : 'The host took it badly.');
+            saveRealm(wc, wR2, act === 'wed-invite' ? 'The invitation is on your calendar for the day.' : act === 'wed-off' ? 'The wedding is off.' : act === 'wed-came' || act === 'wed-gift' ? (act === 'wed-gift' ? (gift >= lifeGiftWant(wR2, ww.host) ? 'The host will not forget that gift.' : gift * 2 >= lifeGiftWant(wR2, ww.host) ? 'A modest gift, but it was noticed.' : 'The host thought the gift thin.') : 'Both houses think better of you.') : 'The host took it badly.');
           }
         }
         break;
