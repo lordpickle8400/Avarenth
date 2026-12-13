@@ -9061,7 +9061,7 @@
   function brewingBlock(camp) {
     var R = realm[camp.id]; if (!R || !R.econ) return '';
     var E = R.econ, byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; }); var t = travel[camp.id], day = t ? num(t.day, 0) : 0, lines = [];
-    (E.props || []).forEach(function (p) { var v = byId[p.v], l = byId[p.l]; if (v && l) lines.push('<b>' + esc(v.name) + '</b> wants to stop paying ' + esc(l.name) + '. Your call on the Wealth page.'); });
+    (E.props || []).forEach(function (p) { var v = p.party ? { name: p.name } : byId[p.v], l = p.party ? { name: 'you' } : byId[p.l]; if (v && l) lines.push('<b>' + esc(v.name) + '</b> wants to stop paying ' + esc(l.name) + '. Your call on the Wealth page.'); });
     Object.keys(E.vs || {}).forEach(function (id) {
       var f = byId[id], l = f && byId[liegeIdOf(f)]; if (!f || !l) return;
       if (E.vs[id] === 'refuse') { var left = Math.max(0, Math.ceil((168 - (day - num(E.vres[id], day))) / 28)); lines.push('<b>' + esc(f.name) + '</b> is refusing ' + esc(l.name) + '. ' + (left ? 'Settled one way or the other in about ' + left + (left === 1 ? ' month.' : ' months.') : 'Settles this month.')); }
@@ -9075,6 +9075,11 @@
       else if (d.forfeit) lines.push('<b>' + esc(h.name) + '</b>: ' + esc(d.liege) + ' has declared it forfeit. Banners next.');
       else if (d.refuse) lines.push('<b>' + esc(h.name) + '</b>: refusing ' + esc(d.liege) + ', month ' + m + '. ' + esc(d.liege) + ' answers a little harder each month.');
       else if (owed > 0) lines.push('<b>' + esc(h.name) + '</b> owes ' + esc(d.liege) + ' ' + gp(owed) + (bh >= 3 ? ' and the lord is losing patience.' : '.'));
+    });
+    holdingsFor(camp.id).filter(function (x) { return x.kind === 'vassal'; }).forEach(function (x) {
+      var d = x.data || {};
+      if (d.refuse) lines.push('<b>' + esc(x.name) + '</b> has stopped paying you. Bring him to heel from his card, or let it lie.');
+      else if (d.vstage === 'grumble') lines.push('<b>' + esc(x.name) + '</b> is dragging his feet and pays you half' + ((d.vwhy || []).length ? ' (' + esc(d.vwhy.join(', ')) + ')' : '') + '.');
     });
     Object.keys(E.aid || {}).forEach(function (lid) { var a = E.aid[lid]; if (a && byId[lid] && day - a.day < 60) lines.push(esc(byId[lid].name) + ' called an aid for ' + esc(a.why) + ' ' + (day - a.day) + ' days ago.'); });
     if (!lines.length) return '';
@@ -10006,6 +10011,13 @@
     var people = govPeople(h);
     return Math.max({ manor: 3, castle: 8, town: 20 }[h.kind] || 3, Math.ceil(people / STAFF_PER * (1 + 0.2 * (placeLevel(h) - 1))));
   }
+  // A sworn lord's dues: the sum typed in if there is one, else by custom from the folk at his seat (the same head rate the realm's vassals pay).
+  function vassalDues(h) {
+    var d = h.data || {}; if (Number(d.dues_gp) > 0) return Math.round(d.dues_gp); if (Number(d.income) > 0) return Math.round(d.income);
+    var R = realm[h.campaign_id], a = d.at ? articles.filter(function (x) { return x.campaign_id === h.campaign_id && x.title === d.at; })[0] : null, p = a ? places.filter(function (x) { return x.article_id === a.id; })[0] : null;
+    if (!p || p.pop == null) return 0; var mult = ((((R || {}).econ || {}).pop || {})[a.id]) || 1;
+    return Math.round((num(p.pop, 0) + num(p.rural, 0)) * mult * duesRate(p));
+  }
   function duesOf(h, inc) {
     var d = h.data || {}; if (!d.liege || !hasPeople(h) || ruinOf(h)) return 0;
     if (d.dues_gp != null && d.dues_gp !== '') return Math.max(0, Math.round(Number(d.dues_gp)));
@@ -10034,6 +10046,7 @@
     var d = h.data || {};
     if (h.kind === 'caravan') { var trn = trainOf(h); return trn.rolling >= WAGON.min ? Math.round(trn.profit) : 0; }
     if (h.kind === 'siege') return 0;
+    if (h.kind === 'vassal') return vassalDues(h);
     if (h.kind === 'ship' || h.kind === 'airship') return Number(d.income || 0) * (1 + shipStats(h).profit);
     if (!HOLD_LAND[h.kind]) return Number(d.income || 0);
     var ri = hasPeople(h) && (d.realmInc === true || (d.realmInc == null && !Number(d.income))) ? realmIncome(h) : null;
@@ -10944,6 +10957,7 @@
       if (op.t === 'party' && f && op.d) f.party = clamp(num(f.party, 0) + op.d, -3, 3);
       else if (op.t === 'spread' && f) R.factions.forEach(function (x) { if (x.liege === f.id) { R.econ = R.econ || {}; R.econ.loyHit = R.econ.loyHit || {}; R.econ.loyHit[x.id] = (R.econ.loyHit[x.id] || 0) - 0.4; } if (x.id !== f.id && x.kind === 'house' && !x.secret && ((x.tier !== 'minor' && relOf(x, f.id) >= 1) || x.liege === f.id)) x.party = clamp(num(x.party, 0) - 1, -3, 3); });
       else if (op.t === 'war' && f && R.econ && R.econ.gold && R.econ.gold[f.id] != null) R.econ.gold[f.id] = Math.max(0, R.econ.gold[f.id] - op.cost);
+      else if (op.t === 'vprop') { R.econ = R.econ || {}; R.econ.props = R.econ.props || []; if (!R.econ.props.some(function (p) { return p.hid === op.hid; })) R.econ.props.push({ id: 'v' + day + op.hid, hid: op.hid, party: 1, name: op.name, day: day, why: op.why || [] }); }
       else if (op.t === 'news') { var nxy = newsSpot(campId, op.at || ''); R.news.push({ day: day, fid: op.f || '', text: op.text, rumour: op.rumour || '', at: op.at || '', ox: nxy ? nxy.x : null, oy: nxy ? nxy.y : null, petty: false }); }
       else if (op.t === 'siege') {
         var pa = articles.filter(function (a) { return a.campaign_id === campId && a.title === op.place; })[0]; if (!pa) return;
@@ -10989,7 +11003,8 @@
     var d = h.data || {}, html = '', dm = dmView(), touch = canTouch(h);
     if (h.kind === 'vassal') {
       var lh = d.liege_hid ? holdingById(d.liege_hid) : null;
-      return '<p class="note" style="margin:6px 0">Sworn to ' + esc(lh ? lh.name : 'you') + (d.at ? ' · seat at ' + esc(d.at) : '') + ' · can bring ' + num(d.soldiers, 0) + ' soldiers.</p>';
+      return '<p class="note" style="margin:6px 0">Sworn to ' + esc(lh ? lh.name : 'you') + (d.at ? ' · seat at ' + esc(d.at) : '') + ' · can bring ' + num(d.soldiers, 0) + ' soldiers · dues ' + gp(vassalDues(h)) + ' a payday.</p>' +
+        (dm ? '<p class="note" style="margin:0 0 6px">Mood: ' + loyWord(loyOf(h, 'crew'), d.refuse ? 'refuse' : d.vstage) + ((d.vwhy || []).length ? ' (' + esc(d.vwhy.join(', ')) + ')' : '') + '</p><div class="actions tight">' + (d.refuse ? '<button type="button" class="btn small" data-act="vas-heel" data-id="' + esc(h.id) + '">Bring him to heel</button>' : '') + (!d.aid_call ? '<button type="button" class="btn small quiet" data-act="hold-aid" data-id="' + esc(h.id) + '">Call an aid</button>' : '') + '</div>' : '');
     }
     if (d.liege) {
       html += '<div class="tbl"><div class="tbl-row"><div class="main"><b>Holds it from ' + esc(d.liege) + '</b><span>' + esc((ruinOf(h) ? 'Nothing owed while it lies in ruin' : gp(duesOf(h, baseIncome(h))) + ' in dues every payday, fixed by custom') + (Number(d.dues_owed || 0) ? ' · owes ' + gp(d.dues_owed) : '')) + '</span></div>' + favorTag(d.favor) + '</div></div>';
@@ -11071,7 +11086,7 @@
       numF('hd-crew', 'Crew', d.crew != null ? d.crew : (SIEGE[d.vessel || ui.holdVessel || 'Battering ram'] || {}).crew, 1, SIEGE_WAGE + ' gp a month each, and a quarter as many again keep the engine sound.');
     if (kind === 'airship' && r) html += '<div class="field"><label for="hd-vessel">Airship</label><select id="hd-vessel">' + r.airships.filter(function (a) { return !a.own; }).map(function (a) { return '<option' + (a.name === vname ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join('') + '</select></div>';
     var others = holdingsFor(camp.id).filter(function (x) { return (!h || x.id !== h.id) && hasPeople(x); });
-    if (kind === 'vassal') html += numF('hd-income', 'Dues he pays a month, gp', v('income'), 1, 'He holds back some if he’s restless.') + numF('hd-vsold', 'Soldiers he can bring', num(d.soldiers, 0)) +
+    if (kind === 'vassal') html += numF('hd-income', 'Dues he pays a month, gp (0 = by custom, from the folk at his seat)', v('income'), 1, 'He slows down, then refuses, if he stops being loyal.') + numF('hd-vsold', 'Soldiers he can bring', num(d.soldiers, 0)) +
       '<div class="field"><label for="hd-at">His seat</label><input type="text" id="hd-at" maxlength="60" value="' + esc(d.at || '') + '" placeholder="e.g. Dyer’s Ford"></div>' +
       '<div class="field"><label for="hd-lh">Sworn to</label><select id="hd-lh"><option value="">(dues wait in his coffer)</option>' + others.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === d.liege_hid ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select><span class="hint">His dues go into that holding’s coffer.</span></div>';
     else if (kind === 'siege') html += '';
@@ -11284,7 +11299,7 @@
       }
       var crewBand = band(loyOf(h, 'crew'));
       // Money in first: the month's income or the trading run.
-      var inc = 0, ev = null, unrest = num(d.unrest, 2), evUnrest = 0, crewMod = 0;
+      var inc = 0, ev = null, unrest = num(d.unrest, 2), evUnrest = 0, crewMod = 0, vassalL = null;
       if (hasPeople(h)) {
         // Finished buildings first, so they count this month.
         var still = [];
@@ -11315,7 +11330,22 @@
         inc = Math.round(inc); cof = Math.round(cof);
         if (inc) rep.push('Brought in ' + gp(inc) + '.');
       }
-      else if (h.kind === 'vassal') { inc = Number(d.income || 0); }
+      else if (h.kind === 'vassal') {
+        // The same loyalty the realm's vassals feel. A weak or empty lord (you), aids called and a bare coffer wear it down; it slips from slow to refusing.
+        var vdues = vassalDues(h), vl = loyOf(h, 'crew'), vE = (realm[campId] || {}).econ || {}, vdial = { quiet: 0.5, normal: 1, restless: 2 }[vE.loyDial || 'normal'] || 1, vlh = d.liege_hid ? holdingById(d.liege_hid) : null, vdl = (6 - vl) * 0.04, vwhy = [];
+        if (d.aid_call) { vdues = vdues * 4; rep.push('You called an aid for ' + d.aid_call + '. He sends ' + gp(Math.round(vdues)) + ' this month.'); vdl -= 0.6; vwhy.push('an aid was just called'); d.aid_call = null; }
+        if (vlh && cofferOf(vlh) < 0) { vdl -= 0.5; vwhy.push('your coffer is empty'); }
+        if (vdl < 0) vdl *= vdial; if (d.refuse) vdl = Math.min(0, vdl);
+        vl = Math.max(1, Math.min(10, vl + vdl)); vassalL = Math.round(vl * 100) / 100; d.vwhy = vwhy;
+        if (!d.refuse) {
+          if (!d.vstage) { if (vl <= 3.5 && Math.random() < Math.min(0.4, (3.6 - vl) * 0.05 * vdial)) { d.vstage = 'grumble'; d.vlow = 0; rep.push(h.name + ' is slow with his dues and has stopped answering summonses.'); } }
+          else if (vl >= 5) { d.vstage = ''; d.vlow = 0; }
+          else if (vl <= 2.5) { d.vlow = num(d.vlow, 0) + 1; if (d.vlow >= 2 && !d.vprop) { d.vprop = 1; realmOps.push({ t: 'vprop', hid: h.id, name: h.name, why: vwhy.slice() }); } }
+          else d.vlow = 0;
+        }
+        inc = d.refuse ? 0 : Math.round(vdues * (d.vstage === 'grumble' ? 0.5 : 1));
+        if (d.refuse) rep.push('He sends nothing. He has stopped paying.');
+      }
       else if (st.mode === 'crown') { inc = crownPay(h); rep.push('In the king’s service: the crown paid ' + gp(inc) + '.'); }
       else if (rolls[h.id] && st.mode === 'raiding') {
         var bfr = bossFx(h), rr0 = rolls[h.id] <= 3 ? rolls[h.id] + shipStats(h).luck : rolls[h.id];
@@ -11348,7 +11378,7 @@
       }
       if (inc > 0 && bx.skim) { inc = Math.round(inc * (1 - bx.skim)); rep.push('Some of the takings went missing. The captain says the dice were cruel.'); }
       if (boss && inc > 0 && !bx.honest && band(loyOf(h, 'boss')) === 'Restless') { inc = Math.round(inc * 0.9); rep.push('The accounts are a little light this month.'); }
-      if (inc > 0 && SKIM[crewBand] && !bx.honest) { var lost = inc * SKIM[crewBand]; inc -= lost; d.skimmed = Number(d.skimmed || 0) + lost; if (h.kind === 'vassal') rep.push('He held back some of what he owes.'); }
+      if (inc > 0 && h.kind !== 'vassal' && SKIM[crewBand] && !bx.honest) { var lost = inc * SKIM[crewBand]; inc -= lost; d.skimmed = Number(d.skimmed || 0) + lost; if (h.kind === 'vassal') rep.push('He held back some of what he owes.'); }
       // Dues to a liege come out of the month's takings. A sworn lord's whole payment is his dues.
       if (h.kind === 'vassal') {
         if (d.liege_hid) { transfers.push({ to: d.liege_hid, amt: Math.round(inc), from: h.name }); rep.push('Sent ' + gp(Math.round(inc)) + ' in dues.'); inc = 0; }
@@ -11418,6 +11448,7 @@
       unitsOf(h).forEach(function (u) {
         var sel = f.querySelector('[data-pay="' + h.id + '|' + u + '"]'), held = sel && sel.value === 'skip';
         var uu = unitOf(h, u), w = unitWages(h, u), l = loyOf(h, u), had = uu.owed, nm = unitName(h, u);
+        if (u === 'crew' && vassalL != null) l = vassalL;
         if (!w && !had) { secret[u] = l; d.units[u] = uu; return; }
         if (!held && cof >= w + had) {
           cof -= w + had;
@@ -12220,7 +12251,7 @@
       }
     });
     // A refusal nobody answered goes stale: the lord eases off and the vassal cools.
-    E.props = E.props.filter(function (p) { if (day - p.day <= 56) return true; E.loy[p.v] = Math.min(10, (E.loy[p.v] || 0) + 1); return false; });
+    E.props = E.props.filter(function (p) { if (p.party || day - p.day <= 56) return true; E.loy[p.v] = Math.min(10, (E.loy[p.v] || 0) + 1); return false; });
   }
   /* Towns and villages that live from month to month, the way Bannerlord's do.
      Every town keeps a stock of six goods (1 is normal; short stock means dear prices). Villages grow food (their hearth) and feed the district's towns;
@@ -12440,11 +12471,12 @@
     {
       html += '<section class="block"><h2 class="sec-title">Loyalty<small>vassals who feel it</small></h2><div class="actions tight"><button type="button" class="btn small quiet" data-act="loy-dial" data-camp="' + esc(camp.id) + '">How fast it moves: ' + (E.loyDial || 'normal') + '</button></div>' + (loyList.length || (E.props || []).length ? '' : '<p class="note">Everyone is content for now.</p>');
       (E.props || []).forEach(function (p) {
-        var v = byId[p.v], l = byId[p.l]; if (!v || !l) return;
+        var v = p.party ? { name: p.name } : byId[p.v], l = p.party ? { name: 'you' } : byId[p.l]; if (!v || !l) return;
         html += '<div class="tbl"><div class="tbl-row"><div class="main"><b>' + esc(v.name) + ' wants to stop paying ' + esc(l.name) + '</b><span>' + esc((p.why || []).join(', ') || 'It has been building for a while') + '</span></div></div></div>' +
           '<div class="actions tight"><button type="button" class="btn small" data-act="loy-allow" data-id="' + esc(p.id) + '" data-camp="' + esc(camp.id) + '">Let them refuse</button><button type="button" class="btn small quiet" data-act="loy-dismiss" data-id="' + esc(p.id) + '" data-camp="' + esc(camp.id) + '">Talk them round</button></div>';
       });
-      html += '<div class="tbl">' + loyList.slice(0, 12).map(function (f) {
+      var sw = holdingsFor(camp.id).filter(function (x) { return x.kind === 'vassal' && (num(loyOf(x, 'crew'), 5) < 5 || x.data.refuse || x.data.vstage); });
+      html += '<div class="tbl">' + sw.map(function (x) { return '<div class="tbl-row"><div class="main"><b>' + esc(x.name) + '</b><span>Sworn to you. ' + esc(((x.data.vwhy || []).join(', '))) + '</span></div><span class="tag ' + (x.data.refuse ? 'tier-bad' : x.data.vstage ? 'warn' : 'tier-neutral') + '">' + loyWord(loyOf(x, 'crew'), x.data.refuse ? 'refuse' : x.data.vstage) + '</span></div>'; }).join('') + loyList.slice(0, 12).map(function (f) {
         var lg = byId[liegeIdOf(f)], st = E.vs[f.id];
         return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span>' + esc((lg ? 'Answers to ' + lg.name + '. ' : '') + ((E.why[f.id] || []).join(', '))) + '</span></div><span class="tag ' + (st === 'refuse' ? 'tier-bad' : st ? 'warn' : 'tier-neutral') + '">' + loyWord(E.loy[f.id], st) + '</span></div>';
       }).join('') + '</div></section>';
@@ -12995,8 +13027,9 @@
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
       case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk === false; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
       case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
-      case 'loy-allow': case 'loy-dismiss': var lcid = el.getAttribute('data-camp'), lR = realm[lcid]; if (lR && lR.econ) { var lR2 = clone(lR), lE = lR2.econ, lp = (lE.props || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lp) { var lt = travel[lcid], ld = lt ? lt.day : 0; lE.props = lE.props.filter(function (x) { return x !== lp && x.id !== lp.id; }); var lv = lR2.factions.filter(function (x) { return x.id === lp.v; })[0], ll = lR2.factions.filter(function (x) { return x.id === lp.l; })[0]; if (act === 'loy-allow') { lE.vs[lp.v] = 'refuse'; lE.vsince[lp.v] = ld; lE.vres[lp.v] = ld; lR2.news = lR2.news || []; if (lv && ll) { var lxy = newsSpot(lcid, lv.seat || ''); lR2.news.push({ day: ld, fid: lp.v, text: lv.name + ' stops paying ' + ll.name + '.', rumour: 'They say ' + lv.name + ' will not send ' + ll.name + ' another coin.', at: lxy ? lxy.t : (lv.seat || ''), ox: lxy ? lxy.x : null, oy: lxy ? lxy.y : null, petty: false }); } } else { lE.loy[lp.v] = Math.min(10, (lE.loy[lp.v] || 0) + 2); lE.low[lp.v] = 0; } saveRealm(lcid, lR2); toast(act === 'loy-allow' ? (lv ? lv.name : 'They') + ' will stop paying' : 'Talked round. For now.'); render(); } } break;
-      case 'hold-aid': var hai = holdingById(el.getAttribute('data-id')); if (hai) saveHolding(hai, { aid_call: AID_WHY[Math.floor(Math.random() * AID_WHY.length)] }).then(function () { toast((hai.data.liege || 'The liege') + ' will call an aid at the next payday'); render(); }).catch(function (e) { fail(e); }); break;
+      case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + gp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
+      case 'loy-allow': case 'loy-dismiss': var lcid = el.getAttribute('data-camp'), lR = realm[lcid]; if (lR && lR.econ) { var lR2 = clone(lR), lE = lR2.econ, lp = (lE.props || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lp && lp.party) { lE.props = lE.props.filter(function (x) { return x.id !== lp.id; }); saveRealm(lcid, lR2); var lph = holdingById(lp.hid); if (lph) { (act === 'loy-allow' ? saveHolding(lph, { refuse: true, vprop: 0 }) : saveHolding(lph, { vlow: 0, vprop: 0 }, { crew: Math.min(10, loyOf(lph, 'crew') + 2) })).then(function () { toast(act === 'loy-allow' ? lph.name + ' has stopped paying you' : lph.name + ' is talked round. For now.'); render(); }).catch(function (e) { fail(e); }); } lp = null; } if (lp) { var lt = travel[lcid], ld = lt ? lt.day : 0; lE.props = lE.props.filter(function (x) { return x !== lp && x.id !== lp.id; }); var lv = lR2.factions.filter(function (x) { return x.id === lp.v; })[0], ll = lR2.factions.filter(function (x) { return x.id === lp.l; })[0]; if (act === 'loy-allow') { lE.vs[lp.v] = 'refuse'; lE.vsince[lp.v] = ld; lE.vres[lp.v] = ld; lR2.news = lR2.news || []; if (lv && ll) { var lxy = newsSpot(lcid, lv.seat || ''); lR2.news.push({ day: ld, fid: lp.v, text: lv.name + ' stops paying ' + ll.name + '.', rumour: 'They say ' + lv.name + ' will not send ' + ll.name + ' another coin.', at: lxy ? lxy.t : (lv.seat || ''), ox: lxy ? lxy.x : null, oy: lxy ? lxy.y : null, petty: false }); } } else { lE.loy[lp.v] = Math.min(10, (lE.loy[lp.v] || 0) + 2); lE.low[lp.v] = 0; } saveRealm(lcid, lR2); toast(act === 'loy-allow' ? (lv ? lv.name : 'They') + ' will stop paying' : 'Talked round. For now.'); render(); } } break;
+      case 'hold-aid': var hai = holdingById(el.getAttribute('data-id')); if (hai) saveHolding(hai, { aid_call: AID_WHY[Math.floor(Math.random() * AID_WHY.length)] }).then(function () { toast(hai.kind === 'vassal' ? 'You will call an aid on ' + hai.name + ' at the next payday' : (hai.data.liege || 'The liege') + ' will call an aid at the next payday'); render(); }).catch(function (e) { fail(e); }); break;
       case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
       case 'hold-levy': case 'hold-disband': case 'hold-answer': case 'hold-scutage': case 'hold-call':
         var hfe = holdingById(el.getAttribute('data-id')); if (hfe) holdOrder(hfe, act.slice(5)); break;
