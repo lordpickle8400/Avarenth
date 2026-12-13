@@ -8432,7 +8432,7 @@
       : '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>' + esc(dateShort(t)) + '</h1><p class="hero-date">' + esc(dayLine(t)) + ' <a class="btn small" href="#/calendar/' + encodeURIComponent(camp.slug) + '">Calendar</a> <a class="btn small" href="#/weather/' + encodeURIComponent(camp.slug) + '">Weather</a>' + '</p></div></section><div class="page">';
     if (dm) html += '<div class="actions"><button type="button" class="btn primary" data-act="next-day" data-camp="' + esc(camp.id) + '">Next day →</button><button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + '>Undo last entry</button></div>';
     html += arrivalBlock(camp);
-    if (isDM() && loaded.realm) { publishTalk(camp); chronVisitSync(camp); }
+    if (isDM() && loaded.realm) { publishTalk(camp); chronVisitSync(camp); visitSync(camp); }
     if (isDM()) { if (loaded.holdings) seenSync(camp); else if (!seenLoading) { seenLoading = true; loadHoldings().then(function () { seenLoading = false; seenSync(camp); }).catch(function () { seenLoading = false; }); } }
     if (!dm) html += talkPlayersBlock(camp);
     if (dm) html += noticesBlock(camp);
@@ -9833,10 +9833,11 @@
     ['news', 'Rumours and what\u2019s brewing', 'Talk here on a place page, and the list of who is about to boil over.'],
     ['talk', 'Taproom talk', 'On arrival you get lines about who is grumbling nearby, for you to say aloud.'],
     ['What the players see'],
-    ['rider', 'Last word and riders', 'The players only see a holding live while they are there. Away, they get the last word, and you send a rider for more.']
+    ['rider', 'Last word and riders', 'The players only see a holding live while they are there. Away, they get the last word, and you send a rider for more.'],
+    ['visit', 'Places they have been', 'When the party reaches a town, castle, ruin or other marker, it becomes known: logged in their Chronicle, and its page opens to them.']
   ];
   var RL_KEYS = REALISM.filter(function (x) { return x.length > 1; }).map(function (x) { return x[0]; });
-  var RL_PRESETS = { casual: { n: 'Casual', d: 'Simple table. Money and holdings, no feudal bookkeeping.', on: ['steward'] }, standard: { n: 'Standard', d: 'Dues and what happens when they go unpaid, with the talk to match.', on: ['dues', 'behind', 'steward', 'news', 'talk'] }, hardcore: { n: 'Die-hard', d: 'All of it.', on: RL_KEYS } };
+  var RL_PRESETS = { casual: { n: 'Casual', d: 'Simple table. Money and holdings, no feudal bookkeeping.', on: ['steward', 'visit'] }, standard: { n: 'Standard', d: 'Dues and what happens when they go unpaid, with the talk to match.', on: ['dues', 'behind', 'steward', 'news', 'talk', 'visit'] }, hardcore: { n: 'Die-hard', d: 'All of it.', on: RL_KEYS } };
   function RLon(campId, key) { var t = travel[campId], r = t && t.realism; return !(r && r[key] === false); }
   function realismHtml(camp) {
     var on = RL_KEYS.filter(function (k) { return RLon(camp.id, k); }), cur = '';
@@ -9918,6 +9919,23 @@
   }
   // Where the party goes, they learn. Anything that happened near the party in the last four months becomes Known.
   var chronBusy = false;
+  // Arriving somewhere puts it on the record: logged as Known, and its page opens to the players.
+  var VISIT_KINDS = { place: 1, town: 1, castle: 1, manor: 1, ruin: 1, stop: 1, vassal: 1, shop: 1, workshop: 1 };
+  function visitSync(camp) {
+    if (!isDM() || chronBusy || !RLon(camp.id, 'visit')) return; var t = travel[camp.id], m = realmMapOf(camp.id);
+    if (!t || !m || !markers[m.id]) return; var party = partyMarker(m.id); if (!party) return;
+    var ch = (t.chronicle || []).slice(), have = {}, found = [];
+    ch.forEach(function (c) { have[c.key] = 1; });
+    markers[m.id].forEach(function (mk) {
+      if (!VISIT_KINDS[mk.kind] || !mk.label || have['visit|' + mk.id] || mapMiles(m, mk.x, mk.y, party.x, party.y) > 3) return;
+      have['visit|' + mk.id] = 1; found.push(mk);
+      ch.push({ id: 'p' + Date.now().toString(36) + found.length, abs: calAbs(t, t.day), key: 'visit|' + mk.id, lvl: 'known', v: 1, k: 'visit', text: 'You came to ' + mk.label + '.' });
+    });
+    if (!found.length) return; chronBusy = true; t.chronicle = ch;
+    var ops = [sb.from('travel_state').update({ chronicle: ch }).eq('campaign_id', camp.id)];
+    found.forEach(function (mk) { if (mk.article_slug) ops.push(discover(mk.article_slug)); });
+    Promise.all(ops).then(function (rs) { chronBusy = false; toast('The party has now been to ' + found.map(function (x) { return x.label; }).join(', ') + '.'); }, function () { chronBusy = false; });
+  }
   function chronVisitSync(camp) {
     if (!isDM() || chronBusy || !loaded.realm) return; var t = travel[camp.id], R = realm[camp.id], m = realmMapOf(camp.id);
     if (!t || !R || !m || !markers[m.id]) return; var party = partyMarker(m.id); if (!party) return;
@@ -12830,7 +12848,7 @@
     if (!camp || !isDM()) { location.replace('#/wiki'); return; }
     var t = travel[camp.id];
     if (!loaded.realm) { loadRealm().then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Opening the chronicle…</div></div>'; return; }
-    var R = realm[camp.id], q = encodeURIComponent(camp.slug); chronVisitSync(camp);
+    var R = realm[camp.id], q = encodeURIComponent(camp.slug); chronVisitSync(camp); visitSync(camp);
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + q + '">The realm</a></p><h1>The chronicle</h1></div></section><div class="page">';
     if (!R || !R.factions || !t) { $view.innerHTML = head + '<div class="empty">Nothing is written yet.</div></div>'; return; }
     var T = ui.tl && ui.tl.camp === camp.id ? ui.tl : (ui.tl = { camp: camp.id, kind: 'all', fid: '', more: 0 });
