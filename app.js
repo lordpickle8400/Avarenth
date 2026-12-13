@@ -327,7 +327,7 @@
   }
   function loadTravel() {
     return Promise.all([
-      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session'),
+      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk'),
       sb.from('travel_log').select('id, campaign_id, day, text, miles, map_id, from_x, from_y, to_x, to_y, food_used, paid, created_at').order('created_at', { ascending: false }).limit(500)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
@@ -8429,6 +8429,8 @@
       : '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>' + esc(dateShort(t)) + '</h1><p class="hero-date">' + esc(dayLine(t)) + ' <a class="btn small" href="#/calendar/' + encodeURIComponent(camp.slug) + '">Calendar</a> <a class="btn small" href="#/weather/' + encodeURIComponent(camp.slug) + '">Weather</a>' + '</p></div></section><div class="page">';
     if (dm) html += '<div class="actions"><button type="button" class="btn primary" data-act="next-day" data-camp="' + esc(camp.id) + '">Next day →</button><button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + '>Undo last entry</button></div>';
     html += arrivalBlock(camp);
+    if (isDM() && loaded.realm) publishTalk(camp);
+    if (!dm) html += talkPlayersBlock(camp);
     if (dm) html += noticesBlock(camp);
     if (dm) html += '<div class="actions">' + meetButton(camp.id, false) + '</div>';
     var gridOn = j.map && grids[j.map.id];
@@ -8875,7 +8877,8 @@
   function noticesBlock(camp) {
     var t = travel[camp.id], list = ((t && t.notices) || []).slice().reverse();
     var ar = t && t.arrival, gateBtn = ar && !ar.ruin ? '<button type="button" class="btn small" data-act="gate-now" data-camp="' + esc(camp.id) + '">Check the gate at ' + esc(midLabel(ar.label)) + '</button>' : '';
-    var rn = festivalBlock(camp) + realmNewsBlock(camp) + deedForm(camp);
+    var Rn = realm[camp.id], rn = festivalBlock(camp) + brewingBlock(camp) + realmNewsBlock(camp) + deedForm(camp);
+    if (Rn && Rn.factions) rn += '<div class="actions tight"><button type="button" class="btn small quiet" data-act="talk-share" data-camp="' + esc(camp.id) + '">The table hears the talk: ' + (Rn.shareTalk === false ? 'off' : 'on') + '</button></div>';
     if (!list.length && !gateBtn && !rn) return '';
     var html = '<section class="block"><h2 class="sec-title">Behind the screen<small>only you see this</small></h2>' + rn;
     list.forEach(function (n) {
@@ -9035,6 +9038,47 @@
     return '<div class="rumours"><p class="rumours-h">Talk here <span class="tag secret">DM only</span></p>' + news.map(function (x) {
       return '<p class="rumour">“' + esc(x.n.rumour) + '” <small>from ' + esc(x.n.at || 'afar') + ', ' + (day - num(x.n.day, 0)) + ' days old' + (x.n.deed ? ', about the party' : '') + '</small></p>';
     }).join('') + '</div>';
+  }
+  // The table hears the talk too. Players cannot read the realm, so the DM's app copies what has reached the party's spot into the travel row.
+  function talkFor(camp) {
+    var R = realm[camp.id], t = travel[camp.id], m = realmMapOf(camp.id); if (!R || !t || !m) return null;
+    var party = (markers[m.id] || []).filter(function (x) { return x.kind === 'party'; })[0]; if (!party) return null;
+    var day = num(t.day, 0), here = t.arrival && !t.arrival.ruin ? midLabel(t.arrival.label) : '';
+    var list = R.shareTalk === false ? [] : newsAt(camp.id, party.x, party.y, day).slice(0, 4).map(function (x) { return { r: x.n.rumour, f: x.n.at || '', d: day - num(x.n.day, 0), p: x.n.deed ? 1 : 0 }; });
+    return { here: here, list: list };
+  }
+  function publishTalk(camp) {
+    if (!isDM()) return; var t = travel[camp.id], v = talkFor(camp); if (!t || !v) return;
+    if (JSON.stringify(t.talk || null) === JSON.stringify(v)) return;
+    t.talk = v; sb.from('travel_state').update({ talk: v }).eq('campaign_id', camp.id).then(function (r) { if (r.error) console.warn('talk', r.error.message); });
+  }
+  function talkPlayersBlock(camp) {
+    var t = travel[camp.id], v = t && t.talk; if (!v || !v.list || !v.list.length) return '';
+    return '<section class="block"><h2 class="sec-title">Talk ' + (v.here ? 'in ' + esc(v.here) : 'on the road') + '<small>what folk are saying</small></h2><div class="group-box">' +
+      v.list.map(function (x) { return '<p class="rumour" style="margin:4px 0">“' + esc(x.r) + '” <small class="note">from ' + esc(x.f || 'afar') + ', ' + x.d + (x.d === 1 ? ' day' : ' days') + ' old' + (x.p ? ', about you' : '') + '</small></p>'; }).join('') + '</div></section>';
+  }
+  // DM: what is coming to a boil, so a session can be built around it.
+  function brewingBlock(camp) {
+    var R = realm[camp.id]; if (!R || !R.econ) return '';
+    var E = R.econ, byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; }); var t = travel[camp.id], day = t ? num(t.day, 0) : 0, lines = [];
+    (E.props || []).forEach(function (p) { var v = byId[p.v], l = byId[p.l]; if (v && l) lines.push('<b>' + esc(v.name) + '</b> wants to stop paying ' + esc(l.name) + '. Your call on the Wealth page.'); });
+    Object.keys(E.vs || {}).forEach(function (id) {
+      var f = byId[id], l = f && byId[liegeIdOf(f)]; if (!f || !l) return;
+      if (E.vs[id] === 'refuse') { var left = Math.max(0, Math.ceil((168 - (day - num(E.vres[id], day))) / 28)); lines.push('<b>' + esc(f.name) + '</b> is refusing ' + esc(l.name) + '. ' + (left ? 'Settled one way or the other in about ' + left + (left === 1 ? ' month.' : ' months.') : 'Settles this month.')); }
+      else if (E.vs[id] === 'grumble') lines.push('<b>' + esc(f.name) + '</b> is dragging its feet with ' + esc(l.name) + (E.why && E.why[id] && E.why[id].length ? ' (' + esc(E.why[id].join(', ')) + ')' : '') + '.');
+    });
+    R.factions.filter(function (f) { return E.loy && E.loy[f.id] != null && !E.vs[f.id] && E.loy[f.id] < 3.8; }).sort(function (x, y) { return E.loy[x.id] - E.loy[y.id]; }).slice(0, 3).forEach(function (f) { var l = byId[liegeIdOf(f)]; lines.push('<b>' + esc(f.name) + '</b> is restless under ' + esc(l ? l.name : 'its lord') + (E.why && E.why[f.id] && E.why[f.id].length ? ': ' + esc(E.why[f.id].join(', ')) : '') + '.'); });
+    holdingsFor(camp.id).forEach(function (h) {
+      var d = h.data || {}; if (!hasPeople(h) || !d.liege || d.liege_hid) return;
+      var owed = Number(d.dues_owed || 0), m = num(d.defy, 0), bh = num(d.behind, 0);
+      if (d.sieged) lines.push('<b>' + esc(h.name) + '</b>: ' + esc(d.liege) + ' has called the banners.');
+      else if (d.forfeit) lines.push('<b>' + esc(h.name) + '</b>: ' + esc(d.liege) + ' has declared it forfeit. Banners next.');
+      else if (d.refuse) lines.push('<b>' + esc(h.name) + '</b>: refusing ' + esc(d.liege) + ', month ' + m + '. ' + esc(d.liege) + ' answers a little harder each month.');
+      else if (owed > 0) lines.push('<b>' + esc(h.name) + '</b> owes ' + esc(d.liege) + ' ' + gp(owed) + (bh >= 3 ? ' and the lord is losing patience.' : '.'));
+    });
+    Object.keys(E.aid || {}).forEach(function (lid) { var a = E.aid[lid]; if (a && byId[lid] && day - a.day < 60) lines.push(esc(byId[lid].name) + ' called an aid for ' + esc(a.why) + ' ' + (day - a.day) + ' days ago.'); });
+    if (!lines.length) return '';
+    return '<div class="group-box notice"><p class="notice-h"><b>What’s brewing</b> <small>for planning a session</small></p>' + lines.slice(0, 8).map(function (x) { return '<p style="margin:4px 0">' + x + '</p>'; }).join('') + '</div>';
   }
   function realmNewsBlock(camp) {
     var R = realm[camp.id], t = travel[camp.id]; if (!R || !t) return '';
@@ -10866,12 +10910,12 @@
     if (m >= 3) { out.mul = 0.9; if (m === 3) out.lines.push('Merchants from ' + L + '’s lands stop dealing with you. A tenth less came in.'); }
     if (m === 3 || m === 6) { out.seize = 0.5; out.lines.push('Bailiffs from ' + L + ' ride in and take grain, stock and plate against what is owed.'); }
     if (m >= 3 && !soft && !d.spread) { d.spread = 1; out.ops.push({ t: 'spread', f: o.fid }); out.lines.push('Word is out that ' + o.name + ' will not pay ' + L + '. Other lords take note.'); }
-    var tr = o.tier || 2, rmul = (tr <= 2 ? 1.25 : tr === 3 ? 1 : 0.8) * (soft ? 0.5 : 1);
+    var tr = o.tier || 2, rmul = (tr <= 2 ? 1.25 : tr === 3 ? 1 : 0.8) * (soft ? 0.5 : 1) * (o.weak ? 0.5 : 1);
     if (m >= 4 && o.rnd() < (0.2 + 0.08 * (o.str - 1)) * rmul) {
       out.mul *= 0.85; out.unrest = 1; out.lines.push('Riders in ' + L + '’s colours burned farms on your land.');
       out.ops.push({ t: 'news', f: o.fid, text: 'Riders in ' + L + ' colours burn farms around ' + o.place + '.', rumour: 'They say ' + L + ' is punishing a vassal who stopped paying.', at: o.place });
     }
-    var sm = (tr <= 2 ? 5 : tr === 3 ? 6 : 7) + (soft ? 2 : 0);
+    var sm = (tr <= 2 ? 5 : tr === 3 ? 6 : 7) + (soft ? 2 : 0) + (o.weak ? 2 : 0);
     if (m >= 4 && tr >= 4 && !d.crowned) { d.crowned = 1; out.ops.push({ t: 'party', f: 'dorn', d: -1 }); out.lines.push('The crown hears that a great house is refusing ' + L + '. It is not pleased.'); }
     if (m >= sm - 1 && !d.forfeit) {
       d.forfeit = 1; out.lines.push(L + ' declares ' + o.name + ' forfeit for the unpaid dues. By right the place is ' + L + '’s now, if ' + L + ' can take it.');
@@ -10882,6 +10926,8 @@
     if (!soft && m <= 5 && m % 2 === 1) out.ops.push({ t: 'party', f: o.fid, d: -1 });
     return out;
   }
+  // A lord who is weak or in debt cannot press a vassal as hard: fewer raids, and the banners come later.
+  function liegeWeak(campId, f) { var R = realm[campId], E = R && R.econ; return !!f && (num(f.strength, 3) <= 2 || !!(E && E.gold && E.gold[f.id] < 0)); }
   function liegeFaction(campId, name) {
     var R = realm[campId], n = String(name || '').toLowerCase().trim(); if (!R || !R.factions || !n) return null;
     var last = n.split(/\s+/).pop(), best = null;
@@ -10898,7 +10944,7 @@
       if (op.t === 'party' && f && op.d) f.party = clamp(num(f.party, 0) + op.d, -3, 3);
       else if (op.t === 'spread' && f) R.factions.forEach(function (x) { if (x.liege === f.id) { R.econ = R.econ || {}; R.econ.loyHit = R.econ.loyHit || {}; R.econ.loyHit[x.id] = (R.econ.loyHit[x.id] || 0) - 0.4; } if (x.id !== f.id && x.kind === 'house' && !x.secret && ((x.tier !== 'minor' && relOf(x, f.id) >= 1) || x.liege === f.id)) x.party = clamp(num(x.party, 0) - 1, -3, 3); });
       else if (op.t === 'war' && f && R.econ && R.econ.gold && R.econ.gold[f.id] != null) R.econ.gold[f.id] = Math.max(0, R.econ.gold[f.id] - op.cost);
-      else if (op.t === 'news') R.news.push({ day: day, fid: op.f || '', text: op.text, rumour: op.rumour || '', at: op.at || '', ox: null, oy: null, petty: true });
+      else if (op.t === 'news') { var nxy = newsSpot(campId, op.at || ''); R.news.push({ day: day, fid: op.f || '', text: op.text, rumour: op.rumour || '', at: op.at || '', ox: nxy ? nxy.x : null, oy: nxy ? nxy.y : null, petty: false }); }
       else if (op.t === 'siege') {
         var pa = articles.filter(function (a) { return a.campaign_id === campId && a.title === op.place; })[0]; if (!pa) return;
         var reg = evRegion(pa.id), dist = ''; EV_DISTRICTS.forEach(function (x) { if (reg.indexOf(x.toLowerCase()) >= 0) dist = x; });
@@ -11323,7 +11369,7 @@
         d.aid_call = null;
         var owedD = Number(d.dues_owed || 0), reserve = upkeepOf(h) + unitsOf(h).reduce(function (a, u) { return a + unitWages(h, u); }, 0), soft = false;
         if (d.refuse) {
-          var st0 = defyStep(d, { due: due, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: tierH, rnd: Math.random });
+          var st0 = defyStep(d, { due: due, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: tierH, weak: liegeWeak(campId, lf), rnd: Math.random });
           if (st0.mul < 1) { cof -= Math.round(inc * (1 - st0.mul)); }
           evUnrest += st0.unrest; st0.lines.forEach(function (x) { rep.push(x); }); st0.ops.forEach(function (x) { realmOps.push(x); });
           rep.push('Kept ' + gp(due) + ' that would have gone to ' + d.liege + '.');
@@ -11344,7 +11390,7 @@
           else if (!ownLiege && d.dues_owed > due * 2) {
             d.behind = num(d.behind, 0) + 1;
             if (d.behind >= 3) {
-              var st1 = defyStep(d, { soft: true, due: 0, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: tierH, rnd: Math.random });
+              var st1 = defyStep(d, { soft: true, due: 0, liege: d.liege, name: h.name, place: d.at || h.name, str: lf ? num(lf.strength, 3) : 3, fid: lf ? lf.id : null, tier: tierH, weak: liegeWeak(campId, lf), rnd: Math.random });
               if (st1.mul < 1) { cof -= Math.round(inc * (1 - st1.mul)); }
               evUnrest += st1.unrest; st1.lines.forEach(function (x) { rep.push(x); }); st1.ops.forEach(function (x) { realmOps.push(x); });
               if (st1.seize && cof > 0) { var sz1 = Math.min(Math.max(0, cof), Math.round(Number(d.dues_owed || 0) * st1.seize)); cof -= sz1; d.dues_owed -= sz1; rep.push(gp(sz1) + ' was taken against the debt.'); }
@@ -12110,6 +12156,8 @@
   /* Loyalty. Every baron, knight and great house feels something for its lord, and it moves with how the lord is doing: a lord in debt or weak, aids
      called one after another, a bare coffer at home, all wear it down; a rich, strong lord who props up his castles builds it back. A vassal with little left
      starts to drag its feet (it pays half and ignores summonses); if it sinks further, it proposes to stop paying altogether. The DM allows or waves that off. */
+  var HOUSE_SEAT = { dorn: 'Loreaon', caspian: 'Crisfey', ignis: 'Dragonsneck', anvilborn: 'Stonehelm', marloo: 'Marloo', vornak: 'Straitwatch' };
+  function newsSpot(campId, title) { if (!title) return null; var a = articles.filter(function (x) { return x.campaign_id === campId && x.title === title; })[0], xy = a ? placeXY(campId, a.slug, a.title) : null; return xy ? { x: xy.x, y: xy.y, t: a.title } : null; }
   var LOY_TEMPER = { Honourable: 7, Methodical: 6.5, Cautious: 6, Scheming: 4.5, Greedy: 5 };
   function liegeIdOf(f) { return f.liege || (ECON_MIND[f.id] && f.id !== 'dorn' ? 'dorn' : ''); }
   function loyWord(v, st) { return st === 'refuse' ? 'Refusing' : st === 'grumble' ? 'Grumbling' : v >= 7 ? 'Devoted' : v >= 5 ? 'Loyal' : v >= 3.5 ? 'Wavering' : 'Restless'; }
@@ -12117,12 +12165,13 @@
     var E = R.econ; E.loy = E.loy || {}; E.vs = E.vs || {}; E.props = E.props || []; E.aid = E.aid || {}; E.loyHit = E.loyHit || {}; E.low = E.low || {}; E.vsince = E.vsince || {}; E.vres = E.vres || {}; E.why = E.why || {};
     R.news = R.news || [];
     var byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
-    function news(fid, text, rumour, at) { R.news.push({ day: day, fid: fid, text: text, rumour: rumour || '', at: at || '', ox: null, oy: null, petty: true }); }
+    var dial = { quiet: 0.5, normal: 1, restless: 2 }[E.loyDial || 'normal'] || 1;
+    function news(fid, text, rumour, at, big) { var xy = newsSpot(campId, at || HOUSE_SEAT[fid] || ''); R.news.push({ day: day, fid: fid, text: text, rumour: rumour || '', at: xy ? xy.t : (at || ''), ox: xy ? xy.x : null, oy: xy ? xy.y : null, petty: !big }); }
     var vas = R.factions.filter(function (f) { var lg = liegeIdOf(f); return lg && byId[lg] && c.fac[f.id] && c.fac[lg] && ((f.tier === 'minor' && (f.type === 'baron' || f.type === 'knight')) || (ECON_MIND[f.id] && f.id !== 'dorn')); });
     var lieges = {}; vas.forEach(function (v) { var l = liegeIdOf(v); (lieges[l] = lieges[l] || []).push(v); }); Object.keys(ECON_MIND).forEach(function (k) { lieges[k] = lieges[k] || []; });
     // A liege now and then calls an aid. Vassals pay what they can; the party's holdings under that lord pick it up on their next payday.
     Object.keys(lieges).forEach(function (lid) {
-      var last = (E.aid[lid] || {}).day; if (last != null && day - last < 90) return; if (Math.random() > 1 / 36 || !byId[lid]) return;
+      var last = (E.aid[lid] || {}).day; if (last != null && day - last < 90) return; if (Math.random() > dial / 36 || !byId[lid]) return;
       var why = AID_WHY[Math.floor(Math.random() * AID_WHY.length)], paid = 0, n = 0;
       lieges[lid].forEach(function (v) { var ch = c.fac[v.id], need = 3 * Math.max(0, ch.paidBase != null ? ch.paidBase : ch.paidUp); if (!(need > 0)) return; var pay = Math.min(Math.max(0, E.gold[v.id] || 0), need); E.gold[v.id] = (E.gold[v.id] || 0) - pay; E.gold[lid] = (E.gold[lid] || 0) + pay; paid += pay; n++; E.loyHit[v.id] = (E.loyHit[v.id] || 0) - (pay < need ? 1.2 : 0.6); });
       E.aid[lid] = { day: day, why: why };
@@ -12138,12 +12187,13 @@
       if (ch.income > 0 && (E.gold[v.id] || 0) / ch.income < 1) { dl -= 0.15; why.push('the coffers are bare'); }
       if (ch.stipend > 0) dl += 0.2;
       if ((E.loyHit[v.id] || 0) === 0 && E.aid[lid] && day - E.aid[lid].day < 40) why.push('an aid was just called');
+      if (dl < 0) dl *= dial;
       if (st === 'refuse') dl = Math.min(0, dl);
       loy = Math.max(0, Math.min(10, loy + dl)); E.loy[v.id] = Math.round(loy * 100) / 100; E.why[v.id] = why.slice(0, 3);
       if (!st) {
-        if (loy <= 3.5 && Math.random() < Math.min(0.18, (3.6 - loy) * 0.05)) {
+        if (loy <= 3.5 && Math.random() < Math.min(0.4, (3.6 - loy) * 0.05 * dial)) {
           E.vs[v.id] = 'grumble'; E.vsince[v.id] = day; E.low[v.id] = 0;
-          news(v.id, v.name + ' is slow to pay ' + L.name + ' and ignores a summons.', 'They say ' + v.name + ' has stopped answering ' + L.name + '’s riders.', v.seat);
+          news(v.id, v.name + ' is slow to pay ' + L.name + ' and ignores a summons.', 'They say ' + v.name + ' has stopped answering ' + L.name + '’s riders.', v.seat, true);
         }
       } else if (st === 'grumble') {
         if (loy >= 5) { delete E.vs[v.id]; E.low[v.id] = 0; }
@@ -12153,18 +12203,18 @@
         } else E.low[v.id] = 0;
       } else if (st === 'refuse') {
         var since = E.vres[v.id] != null ? E.vres[v.id] : E.vsince[v.id] || day, mo = Math.floor((day - (E.vsince[v.id] || day)) / 28);
-        if (mo === 1 && day - (E.vsince[v.id] || day) < 56) news(lid, L.name + ' sends a stern letter to ' + v.name + ': pay what is owed, or answer for it.', 'They say ' + L.name + ' has put ' + v.name + ' on notice.', v.seat);
+        if (mo === 1 && day - (E.vsince[v.id] || day) < 56) news(lid, L.name + ' sends a stern letter to ' + v.name + ': pay what is owed, or answer for it.', 'They say ' + L.name + ' has put ' + v.name + ' on notice.', v.seat, true);
         if (day - since >= 168) {
           E.vres[v.id] = day;
           var pL = Math.max(0.15, Math.min(0.85, 0.5 + 0.08 * (num(L.strength, 3) - num(v.strength, 1)) + 0.04 * Math.max(-4, Math.min(6, lm - 4))));
           if (Math.random() < pL) {
             var fine = Math.min(Math.max(0, E.gold[v.id] || 0), 3 * Math.max(0, ch.paidBase || 0)); E.gold[v.id] -= fine; E.gold[lid] += fine;
             delete E.vs[v.id]; E.loy[v.id] = 4.5; E.low[v.id] = 0;
-            news(lid, v.name + ' submits to ' + L.name + ' and pays a fine of ' + gp(fine) + '.', 'They say ' + v.name + ' has knelt to ' + L.name + ' at last.', v.seat);
+            news(lid, v.name + ' submits to ' + L.name + ' and pays a fine of ' + gp(fine) + '.', 'They say ' + v.name + ' has knelt to ' + L.name + ' at last.', v.seat, true);
           } else {
             E.loy[v.id] = Math.min(10, E.loy[v.id] + 1);
             lieges[lid].forEach(function (o) { if (o.id !== v.id) E.loyHit[o.id] = (E.loyHit[o.id] || 0) - 0.5; });
-            news(v.id, L.name + ' cannot make ' + v.name + ' pay. Others are watching.', 'They say ' + v.name + ' got away with it.', v.seat);
+            news(v.id, L.name + ' cannot make ' + v.name + ' pay. Others are watching.', 'They say ' + v.name + ' got away with it.', v.seat, true);
           }
         }
       }
@@ -12387,8 +12437,8 @@
       (E.gold.dorn < 0 ? '<p class="note warn">The crown is in debt. Expect late garrison pay, higher taxes and unhappy lords.</p>' : '') + '</section>';
     // Loyalty: who is wavering, and anyone asking leave to stop paying
     var loyList = R.factions.filter(function (f) { return E.loy && E.loy[f.id] != null && (E.vs[f.id] || E.loy[f.id] < 4.5); }).sort(function (x, y) { return E.loy[x.id] - E.loy[y.id]; });
-    if (loyList.length || (E.props || []).length) {
-      html += '<section class="block"><h2 class="sec-title">Loyalty<small>vassals who feel it</small></h2>';
+    {
+      html += '<section class="block"><h2 class="sec-title">Loyalty<small>vassals who feel it</small></h2><div class="actions tight"><button type="button" class="btn small quiet" data-act="loy-dial" data-camp="' + esc(camp.id) + '">How fast it moves: ' + (E.loyDial || 'normal') + '</button></div>' + (loyList.length || (E.props || []).length ? '' : '<p class="note">Everyone is content for now.</p>');
       (E.props || []).forEach(function (p) {
         var v = byId[p.v], l = byId[p.l]; if (!v || !l) return;
         html += '<div class="tbl"><div class="tbl-row"><div class="main"><b>' + esc(v.name) + ' wants to stop paying ' + esc(l.name) + '</b><span>' + esc((p.why || []).join(', ') || 'It has been building for a while') + '</span></div></div></div>' +
@@ -12943,7 +12993,9 @@
       case 'hold-rush': case 'hold-cancel': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act.slice(5), el.getAttribute('data-arg')); break;
       case 'hold-tax': var htx = holdingById(el.getAttribute('data-id')); if (htx) holdOrder(htx, 'tax'); break;
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
-      case 'loy-allow': case 'loy-dismiss': var lcid = el.getAttribute('data-camp'), lR = realm[lcid]; if (lR && lR.econ) { var lR2 = clone(lR), lE = lR2.econ, lp = (lE.props || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lp) { var lt = travel[lcid], ld = lt ? lt.day : 0; lE.props = lE.props.filter(function (x) { return x !== lp && x.id !== lp.id; }); var lv = lR2.factions.filter(function (x) { return x.id === lp.v; })[0], ll = lR2.factions.filter(function (x) { return x.id === lp.l; })[0]; if (act === 'loy-allow') { lE.vs[lp.v] = 'refuse'; lE.vsince[lp.v] = ld; lE.vres[lp.v] = ld; lR2.news = lR2.news || []; if (lv && ll) lR2.news.push({ day: ld, fid: lp.v, text: lv.name + ' stops paying ' + ll.name + '.', rumour: 'They say ' + lv.name + ' will not send ' + ll.name + ' another coin.', at: lv.seat || '', ox: null, oy: null, petty: true }); } else { lE.loy[lp.v] = Math.min(10, (lE.loy[lp.v] || 0) + 2); lE.low[lp.v] = 0; } saveRealm(lcid, lR2); toast(act === 'loy-allow' ? (lv ? lv.name : 'They') + ' will stop paying' : 'Talked round. For now.'); render(); } } break;
+      case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk === false; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
+      case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
+      case 'loy-allow': case 'loy-dismiss': var lcid = el.getAttribute('data-camp'), lR = realm[lcid]; if (lR && lR.econ) { var lR2 = clone(lR), lE = lR2.econ, lp = (lE.props || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lp) { var lt = travel[lcid], ld = lt ? lt.day : 0; lE.props = lE.props.filter(function (x) { return x !== lp && x.id !== lp.id; }); var lv = lR2.factions.filter(function (x) { return x.id === lp.v; })[0], ll = lR2.factions.filter(function (x) { return x.id === lp.l; })[0]; if (act === 'loy-allow') { lE.vs[lp.v] = 'refuse'; lE.vsince[lp.v] = ld; lE.vres[lp.v] = ld; lR2.news = lR2.news || []; if (lv && ll) { var lxy = newsSpot(lcid, lv.seat || ''); lR2.news.push({ day: ld, fid: lp.v, text: lv.name + ' stops paying ' + ll.name + '.', rumour: 'They say ' + lv.name + ' will not send ' + ll.name + ' another coin.', at: lxy ? lxy.t : (lv.seat || ''), ox: lxy ? lxy.x : null, oy: lxy ? lxy.y : null, petty: false }); } } else { lE.loy[lp.v] = Math.min(10, (lE.loy[lp.v] || 0) + 2); lE.low[lp.v] = 0; } saveRealm(lcid, lR2); toast(act === 'loy-allow' ? (lv ? lv.name : 'They') + ' will stop paying' : 'Talked round. For now.'); render(); } } break;
       case 'hold-aid': var hai = holdingById(el.getAttribute('data-id')); if (hai) saveHolding(hai, { aid_call: AID_WHY[Math.floor(Math.random() * AID_WHY.length)] }).then(function () { toast((hai.data.liege || 'The liege') + ' will call an aid at the next payday'); render(); }).catch(function (e) { fail(e); }); break;
       case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
       case 'hold-levy': case 'hold-disband': case 'hold-answer': case 'hold-scutage': case 'hold-call':
