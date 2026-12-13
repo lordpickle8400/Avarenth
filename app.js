@@ -12456,11 +12456,12 @@
       if (!pa || !pb) { L.wed = L.wed.filter(function (x) { return x !== w; }); lifeNews(R, campId, day, fa || fb, 'The wedding of ' + w.an + ' and ' + w.bn + ' will not take place.', '', false); return; }
       if (now < w.on) return;
       var cost = Math.round(Math.max(0, num(E.gold && E.gold[w.host], 0)) * 0.06); if (E.gold && cost) E.gold[w.host] -= cost;
+      var guestId = w.host === w.a ? w.b : w.a, dowry = Math.round(Math.max(0, num(E.gold && E.gold[guestId], 0)) * 0.04); if (E.gold && dowry) { E.gold[guestId] -= dowry; E.gold[w.host] = num(E.gold[w.host], 0) + dowry; }
       pa.sp = w.bn + ' of ' + fb.name; pb.sp = w.an + ' of ' + fa.name; fa.rel = fa.rel || {}; fb.rel = fb.rel || {};
       fa.rel[fb.id] = fb.rel[fa.id] = Math.min(3, num(fa.rel[fb.id], 0) + 1);
       var big = !!(LIFE_CANON[w.a] || LIFE_CANON[w.b]), hf = byId[w.host];
-      lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf) + '. ' + hf.name + ' spent ' + gp(cost) + ' on the feast.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf) + ', and the feast went on three days.', big);
-      if (w.inv) { w.st = 'held'; w.cost = cost; } else L.wed = L.wed.filter(function (x) { return x !== w; });
+      lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf) + '. ' + hf.name + ' spent ' + gp(cost) + ' on the feast, and ' + (byId[guestId] || {}).name + ' sent a dowry of ' + gp(dowry) + '.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf) + ', and the feast went on three days.', big);
+      if (w.inv) { w.st = 'held'; w.cost = cost; w.dowry = dowry; } else L.wed = L.wed.filter(function (x) { return x !== w; });
     });
     if (L.wed.length >= 4) return;
     var busy = {}; L.wed.forEach(function (w) { busy[w.an] = busy[w.bn] = 1; });
@@ -12753,9 +12754,9 @@
       html += '<p class="eyebrow" style="margin:12px 0 4px;font-size:11px">Weddings</p><div class="tbl">' + weds.map(function (w) {
         var host = byId[w.host], seat = host ? lifeSeat(host) : '', cost = Math.round(Math.max(0, num(R.econ && R.econ.gold && R.econ.gold[w.host], 0)) * 0.06), dt = lifeDateText(w.on);
         var letter = 'The ' + (host ? host.name : 'house') + ' requests the pleasure of your company at the wedding of ' + w.an + ' and ' + w.bn + ', at ' + seat + ', on ' + (dt.indexOf('Crowning') === 0 ? '' : 'the ') + dt + '. Come as guests of the house. Your places will be kept at the high table.';
-        return '<div class="tbl-row" style="display:block"><b>' + esc(w.an) + ' and ' + esc(w.bn) + '</b><span class="note" style="display:block;margin:2px 0 6px">' + esc((byId[w.a] || {}).name) + ' and ' + esc((byId[w.b] || {}).name) + '. ' + (w.st === 'held' ? 'Held on ' + esc(dt) + ' at ' + esc(seat) + ', and ' + esc(host ? host.name : '') + ' spent ' + gp(w.cost || 0) + '.' : 'Set for ' + esc(dt) + ' at ' + esc(seat) + '. The feast will cost ' + esc(host ? host.name : '') + ' about ' + gp(cost) + '.') + '</span>' +
+        return '<div class="tbl-row" style="display:block"><b>' + esc(w.an) + ' and ' + esc(w.bn) + '</b><span class="note" style="display:block;margin:2px 0 6px">' + esc((byId[w.a] || {}).name) + ' and ' + esc((byId[w.b] || {}).name) + '. ' + (w.st === 'held' ? 'Held on ' + esc(dt) + ' at ' + esc(seat) + ', and ' + esc(host ? host.name : '') + ' spent ' + gp(w.cost || 0) + ', with a dowry of ' + gp(w.dowry || 0) + '.' : 'Set for ' + esc(dt) + ' at ' + esc(seat) + '. The feast will cost ' + esc(host ? host.name : '') + ' about ' + gp(cost) + ', and the other house sends a dowry.') + '</span>' +
           (w.inv ? '<details style="margin:0 0 6px"><summary class="note">The invitation</summary><p class="rumour">\u201c' + esc(letter) + '\u201d</p></details>' : '') +
-          '<div class="actions tight">' + (w.st === 'held' ? '<button type="button" class="btn small" data-act="wed-came" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">The party came</button><button type="button" class="btn small quiet" data-act="wed-missed" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">They did not</button>'
+          '<div class="actions tight">' + (w.st === 'held' ? '<button type="button" class="btn small" data-act="wed-came" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">The party came</button><button type="button" class="btn small" data-act="wed-gift" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Came with a gift</button><button type="button" class="btn small quiet" data-act="wed-missed" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">They did not</button>'
             : (w.inv ? '<span class="tag">The party is invited</span>' : '<button type="button" class="btn small" data-act="wed-invite" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Invite the party</button>') + '<button type="button" class="btn small quiet" data-act="wed-off" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Call it off</button>') + '</div></div>';
       }).join('') + '</div>';
     }
@@ -13375,7 +13376,7 @@
       case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk !== true; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
       case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
       case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + gp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
-      case 'wed-invite': case 'wed-off': case 'wed-came': case 'wed-missed': var wc = el.getAttribute('data-camp'), wR = realm[wc], wt = travel[wc], wid = el.getAttribute('data-id');
+      case 'wed-invite': case 'wed-off': case 'wed-came': case 'wed-gift': case 'wed-missed': var wc = el.getAttribute('data-camp'), wR = realm[wc], wt = travel[wc], wid = el.getAttribute('data-id');
         if (isDM() && wR && wR.life && wt) {
           var wR2 = clone(wR), ww = (wR2.life.wed || []).filter(function (x) { return x.id === wid; })[0];
           if (ww) {
@@ -13385,10 +13386,10 @@
               wcal.notes.push({ y: wdt.y, doy: wdt.doy, text: 'Wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost) + '. The party is invited.' }); saveCalendar(wcamp, { start: wcal.start, notes: wcal.notes });
             } else {
               wR2.life.wed = wR2.life.wed.filter(function (x) { return x.id !== wid; });
-              if (act === 'wed-came') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + 1)); }); }
+              if (act === 'wed-came' || act === 'wed-gift') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + (act === 'wed-gift' && x === whost ? 2 : 1))); }); }
               if (act === 'wed-missed' && whost) whost.party = Math.max(-3, Math.min(3, num(whost.party, 0) - 1));
             }
-            saveRealm(wc, wR2, act === 'wed-invite' ? 'The invitation is on your calendar for the day.' : act === 'wed-off' ? 'The wedding is off.' : act === 'wed-came' ? 'Both houses think better of you.' : 'The host took it badly.');
+            saveRealm(wc, wR2, act === 'wed-invite' ? 'The invitation is on your calendar for the day.' : act === 'wed-off' ? 'The wedding is off.' : act === 'wed-came' || act === 'wed-gift' ? (act === 'wed-gift' ? 'The host will not forget the gift.' : 'Both houses think better of you.') : 'The host took it badly.');
           }
         }
         break;
