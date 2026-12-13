@@ -9822,7 +9822,8 @@
     ['Loyalty'],
     ['loyalty', 'Loyalty and refusals', 'Vassals, yours and the realm\u2019s, can grumble and ask to stop paying. You say yes or no.'],
     ['People'],
-    ['people', 'Living people', 'The heads of houses and holders age, have heirs and die. Great houses ask you first; sworn lords too.'],
+    ['people', 'Living people', 'The heads of houses and holders age, have heirs and die. Only the great houses ask you first.'],
+    ['wed', 'Marriages and weddings', 'Heirs of about the same age may be betrothed. The host house pays for the feast, and you can invite the party.'],
     ['Money'],
     ['loans', 'Loans between houses', 'Houses borrow from each other when they run short, and it hangs over them.'],
     ['steward', 'Stewards grow', 'Stewards and captains earn traits, good or bad, from how they do.'],
@@ -11482,15 +11483,17 @@
         if (inc) rep.push('Brought in ' + gp(inc) + '.');
       }
       else if (h.kind === 'vassal') {
-        // A sworn lord grows old, too. If he is failing, the DM gets a card.
-        if (RLon(campId, 'people') && t) { var nowA = calAbs(t, day); if (d.born == null) d.born = nowA - 38 * 365; var frV = (nowA - d.born) / 365 / lifeSpan('Human'), dyV = Math.min(0.1, Math.max(0, (day - num(d.lifeDay, day)) / 365)); d.lifeDay = day; if (nowA >= num(d.lifeSp, 0) && Math.random() < lifeYearly(frV) * dyV) realmOps.push({ t: 'vdeath', hid: h.id, name: h.name }); }
+        // A sworn lord grows old, too, and dies as lords do. His heir holds the lands and pays relief again.
+        var vdied = false;
+        if (RLon(campId, 'people') && t) { var nowA = calAbs(t, day); if (d.born == null) d.born = nowA - 38 * 365; var frV = (nowA - d.born) / 365 / lifeSpan('Human'), dyV = Math.min(0.1, Math.max(0, (day - num(d.lifeDay, day)) / 365)); d.lifeDay = day;
+          if (Math.random() < lifeYearly(frV) * dyV) { var vcs = lifeCause(null, { id: '_', rel: {} }, { n: h.name }, frV, nowA), oldN = h.name, newN = 'Sir ' + lifeFirst('Human', false); vdied = true; rep.push(oldN + ' ' + vcs.t + '. ' + newN + ' holds the lands now, and will pay relief for them.'); h.name = newN; d.born = nowA - 24 * 365; d.vrelief = 0; d.refuse = false; d.vstage = ''; d.vlow = 0; d.vprop = 0; d.dues_owed = 0; d.lifeSp = 0; } }
         // The same loyalty the realm's vassals feel. A weak or empty lord (you), aids called and a bare coffer wear it down; it slips from slow to refusing.
         var vdues = vassalDues(h), vl = loyOf(h, 'crew'), vE = (realm[campId] || {}).econ || {}, vdial = { quiet: 0.5, normal: 1, restless: 2 }[vE.loyDial || 'normal'] || 1, vlh = d.liege_hid ? holdingById(d.liege_hid) : null, vdl = (6 - vl) * 0.04, vwhy = [];
         if (!RLon(campId, 'aids')) d.aid_call = null;
         if (d.aid_call) { vdues = vdues * 4; rep.push('You called an aid for ' + d.aid_call + '. He sends ' + gp(Math.round(vdues)) + ' this month.'); vdl -= 0.6; vwhy.push('an aid was just called'); d.aid_call = null; }
         if (vlh && cofferOf(vlh) < 0) { vdl -= 0.5; vwhy.push('your coffer is empty'); }
         if (vdl < 0) vdl *= vdial; if (d.refuse) vdl = Math.min(0, vdl);
-        vl = Math.max(1, Math.min(10, vl + vdl)); vassalL = Math.round(vl * 100) / 100; d.vwhy = vwhy;
+        vl = Math.max(1, Math.min(10, vl + vdl)); if (vdied) { vl = 4.5; vwhy = []; } vassalL = Math.round(vl * 100) / 100; d.vwhy = vwhy;
         if (!d.refuse && RLon(campId, 'loyalty')) {
           if (!d.vstage) { if (vl <= 3.5 && Math.random() < Math.min(0.4, (3.6 - vl) * 0.05 * vdial)) { d.vstage = 'grumble'; d.vlow = 0; rep.push(h.name + ' is slow with his dues and has stopped answering summonses.'); } }
           else if (vl >= 5) { d.vstage = ''; d.vlow = 0; }
@@ -12394,26 +12397,86 @@
     var xy = newsSpot(campId, f.seat || HOUSE_SEAT[f.id] || ''); R.news = R.news || [];
     R.news.push({ day: day, fid: f.id, text: text, rumour: rumour || '', at: xy ? xy.t : '', ox: xy ? xy.x : null, oy: xy ? xy.y : null, petty: !big, major: !!big });
   }
+  // How lords die. Old age only comes late; the rest can take anyone.
+  function lifeCause(R, f, h, fr, now) {
+    var mo = calDate(now).m, winter = mo >= 10 || mo <= 2, pool = [];
+    ((R && R.factions) || []).forEach(function (x) { if (x.id !== f.id && R.life && R.life.p[x.id] && R.life.p[x.id].h) pool.push(x); });
+    pool.sort(function (a, b) { return num((f.rel || {})[a.id], 0) - num((f.rel || {})[b.id], 0) + (Math.random() - 0.5) * 3; });
+    var rv = pool[0] || null, rvN = rv ? R.life.p[rv.id].h.n : '';
+    var prime = fr > 0.2 && fr < 0.65, C = [
+      ['age', fr > 0.75 ? 9 * (fr - 0.7) : 0, 'died in his bed, old and tired', 'died in his sleep, they say, an old man'],
+      ['fever', 3, winter ? 'died of a winter fever' : 'died of a summer sickness', 'was taken by a fever'],
+      ['hunt', fr < 0.9 ? 1.5 : 0.3, 'was gored by a boar on a hunt', 'was gored by a boar on a hunt'],
+      ['horse', fr < 0.95 ? 1 : 0.2, 'was thrown from his horse and broke his neck', 'was thrown from his horse'],
+      ['duel', prime && rv ? 1.4 : 0, 'was killed in a duel with ' + rvN, 'fell in a duel with ' + rvN],
+      ['lists', prime ? 0.9 : 0, 'was killed in the lists when a lance splintered', 'was killed at the tourney'],
+      ['poison', 1, 'died at his own table. It was poison' + (rv ? ', and the trail leads to ' + rv.name : ''), 'died at his own table, and the physicians will not say why'],
+      ['road', 0.7, 'was ambushed on the road by bandits', 'was cut down by bandits on the road'],
+      ['drown', 0.4, 'drowned when a ferry went over in the flood', 'drowned at a ford'],
+      ['fire', 0.3, 'died in a fire in the hall', 'burned in his own hall'],
+      ['fall', 0.3, 'fell from the battlements in the dark', 'fell from his own walls']
+    ], tot = C.reduce(function (a, c) { return a + c[1]; }, 0), r = Math.random() * tot, pick_ = C[0];
+    for (var i = 0; i < C.length; i++) { r -= C[i][1]; if (r <= 0) { pick_ = C[i]; break; } }
+    var pois = pick_[0] === 'poison' && rv && Math.random() < 0.4;
+    return { k: pick_[0], t: pick_[0] === 'poison' && !pois ? 'died at his own table, of something he ate. It may have been only a bad oyster' : pick_[2], r: pick_[3] + (pois ? '. Some whisper the name of ' + rv.name : ''), foe: (pick_[0] === 'duel' || pois) && rv ? rv.id : '' };
+  }
   // A head of a house dies. The heir steps up; a child heir means a regency; no heir means a dispute.
   function lifeDie(R, campId, day, f) {
     var P = R.life && R.life.p[f.id], t = travel[campId]; if (!P || !P.h || !t) return;
     var now = calAbs(t, day), h = P.h, e = P.e, E = R.econ || (R.econ = {}); E.loyHit = E.loyHit || {}; E.gold = E.gold || {};
-    P.dead = P.dead || []; P.dead.push({ n: h.n, d: now });
+    var cs = lifeCause(R, f, h, lifeAge(h, now) / lifeSpan(h.r), now);
+    if (cs.foe) { f.rel = f.rel || {}; var fo = R.factions.filter(function (x) { return x.id === cs.foe; })[0]; f.rel[cs.foe] = Math.max(-3, num(f.rel[cs.foe], 0) - 1); if (fo) { fo.rel = fo.rel || {}; fo.rel[f.id] = f.rel[cs.foe]; } }
+    P.dead = P.dead || []; P.dead.push({ n: h.n, d: now, c: cs.k });
+    if (P.w) { R.life.wed = (R.life.wed || []).filter(function (w) { return !((w.a === f.id && w.an === h.n) || (w.b === f.id && w.bn === h.n)); }); }
     var kids = R.factions.filter(function (x) { return liegeIdOf(x) === f.id; }), hit = function (v) { kids.forEach(function (x) { E.loyHit[x.id] = (E.loyHit[x.id] || 0) - v; }); };
     if (e) {
       P.h = e; P.e = null; P.reg = lifeGrown(e, now) ? 0 : 1;
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.92);
       hit(P.reg ? 0.6 : 0.3);
-      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' has died. ' + e.n + ' takes the seat' + (P.reg ? ', still a child, with a regent to rule for ' + (e.n.split(' ')[0]) + '.' : '.'), 'They say ' + h.n + ' is dead, and ' + e.n + ' holds ' + f.name + ' now.', true);
+      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + '. ' + e.n + ' takes the seat' + (P.reg ? ', still a child, with a regent to rule for ' + (e.n.split(' ')[0]) + '.' : '.'), 'They say ' + h.n + ' ' + cs.r + ', and ' + e.n + ' holds ' + f.name + ' now.', true);
     } else {
       P.h = { n: lifeChild(h), r: h.r, b: now - Math.round(lifeSpan(h.r) * (0.3 + Math.random() * 0.2) * 365), g: 1, kin: 1 }; P.reg = 0;
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.85);
       hit(1);
-      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' has died with no heir. ' + P.h.n + ', a cousin, claims the seat, and not everyone agrees.', 'They say ' + h.n + ' died with no child, and the cousins are squabbling over ' + f.name + '.', true);
+      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + ', with no heir. ' + P.h.n + ', a cousin, claims the seat, and not everyone agrees.', 'They say ' + h.n + ' ' + cs.r + ' and left no child, and the cousins are squabbling over ' + f.name + '.', true);
     }
     if (!P.e && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.55) P.e = { n: lifeChild(P.h), r: P.h.r, b: now - Math.round(lifeSpan(P.h.r) * (0.03 + Math.random() * 0.2) * 365), g: 0 };
     if (f.leader) { f.prev = (f.prev || []).concat(f.leader).slice(-4); f.leader = P.h.n; }
     if (Math.random() < 0.25) { var tp = Object.keys(LOY_TEMPER); f.temper = tp[Math.floor(Math.random() * tp.length)]; }
+  }
+  function lifeDateText(abs) { var dt = calDate(abs); return dt.m ? ordinal(dt.d) + ' of ' + CAL_MONTHS[dt.m - 1][0] + ', ' + dt.y : 'Crowning Day, ' + dt.y; }
+  function lifeSeat(f) { return f.seat || HOUSE_SEAT[f.id] || f.name; }
+  // Heirs of about the same age and standing get betrothed. The host house pays for the feast; the DM may invite the party.
+  function lifeWeddings(R, campId, day, now, dy) {
+    var L = R.life, E = R.econ || {}, byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; }); L.wed = L.wed || [];
+    var find = function (P, n) { return P && P.h && P.h.n === n ? P.h : P && P.e && P.e.n === n ? P.e : null; };
+    L.wed.slice().forEach(function (w) {
+      if (w.st === 'held') return;
+      var fa = byId[w.a], fb = byId[w.b], pa = find(L.p[w.a], w.an), pb = find(L.p[w.b], w.bn);
+      if (!pa || !pb) { L.wed = L.wed.filter(function (x) { return x !== w; }); lifeNews(R, campId, day, fa || fb, 'The wedding of ' + w.an + ' and ' + w.bn + ' will not take place.', '', false); return; }
+      if (now < w.on) return;
+      var cost = Math.round(Math.max(0, num(E.gold && E.gold[w.host], 0)) * 0.06); if (E.gold && cost) E.gold[w.host] -= cost;
+      pa.sp = w.bn + ' of ' + fb.name; pb.sp = w.an + ' of ' + fa.name; fa.rel = fa.rel || {}; fb.rel = fb.rel || {};
+      fa.rel[fb.id] = fb.rel[fa.id] = Math.min(3, num(fa.rel[fb.id], 0) + 1);
+      var big = !!(LIFE_CANON[w.a] || LIFE_CANON[w.b]), hf = byId[w.host];
+      lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf) + '. ' + hf.name + ' spent ' + gp(cost) + ' on the feast.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf) + ', and the feast went on three days.', big);
+      if (w.inv) { w.st = 'held'; w.cost = cost; } else L.wed = L.wed.filter(function (x) { return x !== w; });
+    });
+    if (L.wed.length >= 4) return;
+    var busy = {}; L.wed.forEach(function (w) { busy[w.an] = busy[w.bn] = 1; });
+    var cands = []; R.factions.forEach(function (f) { var P = L.p[f.id], e = P && P.e; if (e && !e.sp && !busy[e.n] && lifeGrown(e, now) && lifeAge(e, now) / lifeSpan(e.r) <= 0.5) cands.push({ f: f, e: e }); });
+    for (var i = 0; i < cands.length; i++) for (var j = i + 1; j < cands.length; j++) {
+      var a = cands[i], b = cands[j]; if (a.f.id === b.f.id || a.e.r !== b.e.r) continue;
+      var sp = lifeSpan(a.e.r); if (Math.abs(lifeAge(a.e, now) - lifeAge(b.e, now)) > 0.07 * sp) continue;
+      var rl = num((a.f.rel || {})[b.f.id], 0); if (rl <= -2) continue;
+      var p = 0.1 * dy * (1 + 0.15 * rl) * ((LIFE_CANON[a.f.id] ? 1 : 0) === (LIFE_CANON[b.f.id] ? 1 : 0) ? 1 : 0.4);
+      if (Math.random() >= p) continue;
+      var ga = num(E.gold && E.gold[a.f.id], 0), gb = num(E.gold && E.gold[b.f.id], 0), host = Math.random() < (ga >= gb ? 0.6 : 0.4) ? a.f : b.f;
+      var w = { id: 'w' + day + a.f.id + b.f.id, a: a.f.id, b: b.f.id, an: a.e.n, bn: b.e.n, host: host.id, on: now + 60 + Math.floor(Math.random() * 140), inv: 0, st: 'betrothed' };
+      L.wed.push(w); busy[a.e.n] = busy[b.e.n] = 1;
+      lifeNews(R, campId, day, host, a.e.n + ' of ' + a.f.name + ' and ' + b.e.n + ' of ' + b.f.name + ' are betrothed. The wedding is set for ' + lifeDateText(w.on) + ' at ' + lifeSeat(host) + '.', 'They say ' + a.e.n + ' and ' + b.e.n + ' are to be wed, and ' + host.name + ' is already ordering the wine.', !!(LIFE_CANON[a.f.id] || LIFE_CANON[b.f.id]));
+      return;
+    }
   }
   function econLife(R, campId, day) {
     var t = travel[campId]; if (!t) return;
@@ -12430,6 +12493,7 @@
         else lifeDie(R, campId, day, f);
       }
     });
+    if (RLon(campId, 'wed')) lifeWeddings(R, campId, day, now, dy);
   }
   function econLoyal(R, campId, day, c) {
     var E = R.econ; E.loy = E.loy || {}; E.vs = E.vs || {}; E.props = E.props || []; E.aid = E.aid || {}; E.loyHit = E.loyHit || {}; E.low = E.low || {}; E.vsince = E.vsince || {}; E.vres = E.vres || {}; E.why = E.why || {};
@@ -12684,6 +12748,17 @@
         '<div class="actions tight"><button type="button" class="btn small" data-act="life-let" data-id="' + esc(p.id) + '" data-camp="' + esc(camp.id) + '">Let it happen</button><button type="button" class="btn small quiet" data-act="life-spare" data-id="' + esc(p.id) + '" data-camp="' + esc(camp.id) + '">One more year</button></div></div></div>';
     });
     html += '<div class="tbl">' + grand.map(row).join('') + '</div>';
+    var weds = (L.wed || []);
+    if (weds.length) {
+      html += '<p class="eyebrow" style="margin:12px 0 4px;font-size:11px">Weddings</p><div class="tbl">' + weds.map(function (w) {
+        var host = byId[w.host], seat = host ? lifeSeat(host) : '', cost = Math.round(Math.max(0, num(R.econ && R.econ.gold && R.econ.gold[w.host], 0)) * 0.06), dt = lifeDateText(w.on);
+        var letter = 'The ' + (host ? host.name : 'house') + ' requests the pleasure of your company at the wedding of ' + w.an + ' and ' + w.bn + ', at ' + seat + ', on ' + (dt.indexOf('Crowning') === 0 ? '' : 'the ') + dt + '. Come as guests of the house. Your places will be kept at the high table.';
+        return '<div class="tbl-row" style="display:block"><b>' + esc(w.an) + ' and ' + esc(w.bn) + '</b><span class="note" style="display:block;margin:2px 0 6px">' + esc((byId[w.a] || {}).name) + ' and ' + esc((byId[w.b] || {}).name) + '. ' + (w.st === 'held' ? 'Held on ' + esc(dt) + ' at ' + esc(seat) + ', and ' + esc(host ? host.name : '') + ' spent ' + gp(w.cost || 0) + '.' : 'Set for ' + esc(dt) + ' at ' + esc(seat) + '. The feast will cost ' + esc(host ? host.name : '') + ' about ' + gp(cost) + '.') + '</span>' +
+          (w.inv ? '<details style="margin:0 0 6px"><summary class="note">The invitation</summary><p class="rumour">\u201c' + esc(letter) + '\u201d</p></details>' : '') +
+          '<div class="actions tight">' + (w.st === 'held' ? '<button type="button" class="btn small" data-act="wed-came" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">The party came</button><button type="button" class="btn small quiet" data-act="wed-missed" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">They did not</button>'
+            : (w.inv ? '<span class="tag">The party is invited</span>' : '<button type="button" class="btn small" data-act="wed-invite" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Invite the party</button>') + '<button type="button" class="btn small quiet" data-act="wed-off" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Call it off</button>') + '</div></div>';
+      }).join('') + '</div>';
+    }
     if (minors.length) html += '<details style="margin-top:8px"><summary class="note">Barons and knights (' + minors.length + ')</summary><div class="tbl">' + minors.map(row).join('') + '</div></details>';
     return html + '<p class="note" style="margin:8px 0 0">Great houses ask before anyone dies. Barons and knights simply do, and the news travels.</p></div></section>';
   }
@@ -13300,6 +13375,23 @@
       case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk !== true; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
       case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
       case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + gp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
+      case 'wed-invite': case 'wed-off': case 'wed-came': case 'wed-missed': var wc = el.getAttribute('data-camp'), wR = realm[wc], wt = travel[wc], wid = el.getAttribute('data-id');
+        if (isDM() && wR && wR.life && wt) {
+          var wR2 = clone(wR), ww = (wR2.life.wed || []).filter(function (x) { return x.id === wid; })[0];
+          if (ww) {
+            var wfa = wR2.factions.filter(function (x) { return x.id === ww.a; })[0], wfb = wR2.factions.filter(function (x) { return x.id === ww.b; })[0], whost = ww.host === ww.a ? wfa : wfb;
+            if (act === 'wed-invite') {
+              ww.inv = 1; var wdt = calDate(ww.on), wcal = calOf(wt), wcamp = campaignById(wc);
+              wcal.notes.push({ y: wdt.y, doy: wdt.doy, text: 'Wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost) + '. The party is invited.' }); saveCalendar(wcamp, { start: wcal.start, notes: wcal.notes });
+            } else {
+              wR2.life.wed = wR2.life.wed.filter(function (x) { return x.id !== wid; });
+              if (act === 'wed-came') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + 1)); }); }
+              if (act === 'wed-missed' && whost) whost.party = Math.max(-3, Math.min(3, num(whost.party, 0) - 1));
+            }
+            saveRealm(wc, wR2, act === 'wed-invite' ? 'The invitation is on your calendar for the day.' : act === 'wed-off' ? 'The wedding is off.' : act === 'wed-came' ? 'Both houses think better of you.' : 'The host took it badly.');
+          }
+        }
+        break;
       case 'life-init': var lic = el.getAttribute('data-camp'), liR = realm[lic]; if (isDM() && liR) { var liR2 = clone(liR), lit = travel[lic]; lifeEnsure(liR2, lic, lit ? num(lit.day, 0) : 0); saveRealm(lic, liR2); } break;
       case 'life-edit': ui.lifeEdit = el.getAttribute('data-fid') || null; render(); break;
       case 'life-save': var lsc = el.getAttribute('data-camp'), lsf = el.getAttribute('data-fid'), lsR = realm[lsc], lst = travel[lsc];
