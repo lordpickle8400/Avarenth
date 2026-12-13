@@ -9844,7 +9844,7 @@
     var line = ago == null ? 'The players have never seen ' + esc(a.place) + '.' : 'The players last saw ' + esc(a.place) + ' ' + (ago <= 0 ? 'today' : ago === 1 ? 'a day ago' : ago + ' days ago') + '.';
     var btns = pend ? '<span class="tag">Rider out, back day ' + esc(campDate(camp.id, pend.back_day)) + '</span>'
       : '<button type="button" class="btn small quiet" data-act="hold-rider" data-id="' + esc(h.id) + '" data-camp="' + esc(camp.id) + '">Send a rider (' + riderDays(a.miles) + ' days there and back)</button>';
-    return '<div class="actions tight" style="margin:0 0 4px;align-items:center"><span class="note" style="margin:0">' + line + '</span>' + btns + '<button type="button" class="btn small quiet" data-act="hold-show" data-id="' + esc(h.id) + '" data-camp="' + esc(camp.id) + '">Show them now</button></div>';
+    return '<div class="actions tight" style="margin:0 0 4px;align-items:center"><span class="note" style="margin:0">' + line + '</span>' + btns + '</div>';
   }
   // DM's phone keeps the table's picture of each holding: refreshed while the party is there, or when a rider comes home.
   var seenBusy = false, seenLoading = false;
@@ -13131,9 +13131,6 @@
       case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk !== true; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
       case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
       case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + gp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
-      case 'hold-show': var sid = el.getAttribute('data-id'), scid = el.getAttribute('data-camp'), sh = holdingById(sid), st2 = travel[scid];
-        if (isDM() && sh && st2) { var sn2 = clone(st2.seen || {}); sn2[sid] = { day: num(st2.day, 0), name: sh.name, kind: sh.kind, data: clone(sh.data || {}) }; st2.seen = sn2; sb.from('travel_state').update({ seen: sn2 }).eq('campaign_id', scid).then(function (r) { if (r.error) fail(r.error); else toast('The players see ' + sh.name + ' as it is now.'); render(); }); }
-        break;
       case 'hold-rider': var rid = el.getAttribute('data-id'), rcid = el.getAttribute('data-camp'), rh = holdingById(rid), rcamp = campaigns.filter(function (c) { return c.id === rcid; })[0], rav = rh && rcamp ? holdSeenState(rcamp, rh) : null, rt = travel[rcid];
         if (isDM() && rh && rav && rt) { var rrow = { campaign_id: rcid, holding_id: rid, day: num(rt.day, 0), back_day: num(rt.day, 0) + riderDays(rav.miles) }; sb.from('holding_requests').insert(rrow).select('id, campaign_id, holding_id, day, back_day, done').then(function (r) { if (r.error) { fail(r.error); return; } (r.data || []).forEach(function (x) { holdReqs.push(x); }); toast('A rider sets out for ' + rav.place + '.'); render(); }); }
         break;
