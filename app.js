@@ -327,7 +327,7 @@
   }
   function loadTravel() {
     return Promise.all([
-      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk'),
+      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen'),
       sb.from('travel_log').select('id, campaign_id, day, text, miles, map_id, from_x, from_y, to_x, to_y, food_used, paid, created_at').order('created_at', { ascending: false }).limit(500)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
@@ -359,7 +359,7 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['holdings', 'Holdings'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
   var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'supplies'], player: ['wiki', 'map', 'party', 'spells', 'quests'] };
@@ -483,7 +483,7 @@
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
       var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', party: 'party', supplies: 'party', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       var pcamp = activeCamp();
-      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k; });
+      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + (k === 'holdings' && pcamp ? '/' + encodeURIComponent(pcamp.slug) : ''); });
       $tabs.hidden = false;
       return;
     }
@@ -589,6 +589,7 @@
       case 'join': return renderJoin();
       case 'rules': return renderRules(r.arg);
       case 'spells': return renderSpells();
+      case 'holdings': return renderHoldings(r.arg);
       case 'spell-new': return renderSpellForm('');
       case 'homebrew': return renderHomebrew(r.arg);
       case 'account': return renderAccount();
@@ -8430,6 +8431,7 @@
     if (dm) html += '<div class="actions"><button type="button" class="btn primary" data-act="next-day" data-camp="' + esc(camp.id) + '">Next day →</button><button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + '>Undo last entry</button></div>';
     html += arrivalBlock(camp);
     if (isDM() && loaded.realm) publishTalk(camp);
+    if (isDM()) { if (loaded.holdings) seenSync(camp); else if (!seenLoading) { seenLoading = true; loadHoldings().then(function () { seenLoading = false; seenSync(camp); }).catch(function () { seenLoading = false; }); } }
     if (!dm) html += talkPlayersBlock(camp);
     if (dm) html += noticesBlock(camp);
     if (dm) html += '<div class="actions">' + meetButton(camp.id, false) + '</div>';
@@ -9384,6 +9386,7 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'party_resources' }, function () { if (supplies !== null) liveRefresh(loadSupplies); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reputation' }, function () { liveRefresh(loadReputation); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'holdings' }, function () { if (loaded.holdings) liveRefresh(loadHoldings); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'holding_requests' }, function () { if (loaded.holdings) liveRefresh(loadHoldings); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'estates' }, function () { if (loaded.holdings) liveRefresh(loadHoldings); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'custom_subclasses' }, function () { liveRefresh(loadCustomSubs); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'homebrew' }, function () { liveRefresh(loadHomebrew); })
@@ -9400,7 +9403,7 @@
   /* ================= Holdings: ships, caravans, manors, castles, lordships ================= */
   // One loyalty score per crew (and per garrison), 1–10, kept DM-only in holding_secrets. Players see a mood word.
   // Payday comes every 28 days on the travel day counter. The table rolls a d20 for anything out trading.
-  var holdings = [], holdSecrets = {}, estates = {};
+  var holdings = [], holdSecrets = {}, estates = {}, holdReqs = [];
   var PAY_EVERY = 28;
   var HOLD_KINDS = [['ship', 'Ship'], ['airship', 'Airship'], ['caravan', 'Wagons'], ['manor', 'Manor'], ['castle', 'Castle'], ['town', 'Town lordship'], ['workshop', 'Workshop'], ['vassal', 'Sworn lord (vassal)'], ['siege', 'Siege engine']];
   var HOLD_LABEL = {}; HOLD_KINDS.forEach(function (k) { HOLD_LABEL[k[0]] = k[1]; });
@@ -9796,14 +9799,65 @@
     return Promise.all([
       sb.from('holdings').select('id, campaign_id, name, kind, data, owner_char, created_at').order('created_at'),
       sb.from('estates').select('campaign_id, treasury, payday, ledger, shipments, battles, autoroll'),
-      isDM() ? sb.from('holding_secrets').select('holding_id, dm') : Promise.resolve({ data: [] })
+      isDM() ? sb.from('holding_secrets').select('holding_id, dm') : Promise.resolve({ data: [] }),
+      sb.from('holding_requests').select('id, campaign_id, holding_id, day, back_day, done').eq('done', false)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
       holdings = res[0].data || [];
       estates = {}; (res[1].data || []).forEach(function (e) { estates[e.campaign_id] = e; });
       holdSecrets = {}; (res[2].data || []).forEach(function (s) { holdSecrets[s.holding_id] = s.dm || {}; });
+      holdReqs = res[3].data || [];
       loaded.holdings = true;
     });
+  }
+  // What the players see of a holding depends on where they are. In the town, it is live. Away, it is the last word they had, until a rider brings fresh word.
+  function holdPlaceName(h) {
+    var d = h.data || {}, st = holdMode(h);
+    if (h.kind === 'ship' || h.kind === 'caravan') return st && st.at ? st.at : '';
+    return d.at || '';
+  }
+  function holdSeenState(camp, h) {
+    if (h.owner_char) return null;
+    var t = travel[camp.id], m = realmMapOf(camp.id), pl = holdPlaceName(h); if (!t || !m || !pl) return null;
+    var party = partyMarker(m.id), sp = newsSpot(camp.id, pl); if (!party || !sp) return null;
+    var mi = mapMiles(m, sp.x, sp.y, party.x, party.y);
+    return { state: mi <= 5 ? 'live' : 'away', miles: mi, place: sp.t };
+  }
+  function riderDays(mi) { return Math.max(2, Math.min(7, Math.ceil(2 * mi / 30))); }
+  function holdView(camp, h) {
+    var a = holdSeenState(camp, h); if (!a || a.state === 'live') return h;
+    var t = travel[camp.id], sn = t && t.seen && t.seen[h.id], v = Object.assign({}, h);
+    if (sn) { v.name = sn.name || h.name; v.data = sn.data || {}; }
+    v._away = { place: a.place, miles: a.miles, seen: sn || null };
+    return v;
+  }
+  function riderBanner(camp, h) {
+    var a = h._away, t = travel[camp.id], day = num(t && t.day, 0), pend = holdReqs.filter(function (r) { return r.holding_id === h.id && !r.done; })[0], ago = a.seen ? day - num(a.seen.day, day) : 0;
+    var word = a.seen ? 'Last word from ' + esc(a.place) + ': ' + (ago <= 0 ? 'today' : ago === 1 ? 'a day ago' : ago + ' days ago') + ' (' + esc(campDate(camp.id, a.seen.day)) + '). It may have changed since.' : 'You have not seen ' + esc(a.place) + ' yet. Nothing is known about it from here.';
+    var back = pend ? Math.max(0, num(pend.back_day, day) - day) : 0;
+    return '<p class="note" style="margin:0 0 6px"><b>' + word + '</b></p><div class="actions tight" style="margin:0 0 8px">' + (pend
+      ? '<span class="tag">A rider is out. ' + (back ? 'Back in about ' + back + (back === 1 ? ' day' : ' days') + '.' : 'Due back today.') + '</span>'
+      : '<button type="button" class="btn small" data-act="hold-rider" data-id="' + esc(h.id) + '" data-camp="' + esc(camp.id) + '">Send a rider (' + riderDays(a.miles) + ' days there and back)</button>') + '</div>';
+  }
+  // DM's phone keeps the table's picture of each holding: refreshed while the party is there, or when a rider comes home.
+  var seenBusy = false, seenLoading = false;
+  function seenSync(camp) {
+    if (!isDM() || !loaded.holdings || seenBusy) return; var t = travel[camp.id]; if (!t || !markers || !realmMapOf(camp.id) || !markers[t.map_id]) return;
+    var day = num(t.day, 0), seen = clone(t.seen || {}), changed = false, back = [];
+    holdingsFor(camp.id).forEach(function (h) {
+      var a = holdSeenState(camp, h); if (!a) return;
+      var due = holdReqs.filter(function (r) { return r.holding_id === h.id && !r.done && num(r.back_day, 0) <= day; }), prev = seen[h.id];
+      if (a.state === 'live' || due.length) {
+        if (!prev || prev.day !== day || prev.name !== h.name || JSON.stringify(prev.data) !== JSON.stringify(h.data)) { seen[h.id] = { day: day, name: h.name, kind: h.kind, data: clone(h.data || {}) }; changed = true; }
+      }
+      due.forEach(function (r) { r.done = true; back.push(r.id); });
+      if (due.length && a.state === 'away') toast('A rider is back from ' + a.place + '.');
+    });
+    if (!changed && !back.length) return;
+    seenBusy = true; t.seen = seen;
+    var ops = []; if (changed) ops.push(sb.from('travel_state').update({ seen: seen }).eq('campaign_id', camp.id));
+    back.forEach(function (id) { ops.push(sb.from('holding_requests').update({ done: true }).eq('id', id)); });
+    Promise.all(ops).then(function (rs) { rs.forEach(function (r) { if (r.error) console.warn('seen', r.error.message); }); seenBusy = false; }).catch(function () { seenBusy = false; });
   }
   function holdingById(id) { return holdings.filter(function (h) { return h.id === id; })[0] || null; }
   function holdingsFor(campId) { return holdings.filter(function (h) { return h.campaign_id === campId; }); }
@@ -10547,6 +10601,8 @@
     var t = travel[camp.id];
     if (t && t.map_id && (!markers[t.map_id] || grids[t.map_id] === undefined)) { ensureTravelMarkers(t).then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Loading holdings…</div></div>'; return; }
     var dm = dmView(), e = estateOf(camp.id), list = holdingsFor(camp.id), day = t ? t.day : 0;
+    if (dm) seenSync(camp);
+    var viewList = dm ? list : list.map(function (h) { return holdView(camp, h); });
     var html = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>Holdings</h1></div></section><div class="page">';
     var due = paydayDue(camp.id), left = e.payday != null ? e.payday - day : null;
     if (dm) html += '<div class="actions tight" style="margin:0 0 8px"><button type="button" class="btn small quiet" data-act="autoroll" data-camp="' + esc(camp.id) + '">The app rolls behind the curtain: ' + (e.autoroll === false ? 'off' : 'on') + '</button><button type="button" class="btn small quiet" data-act="payauto" data-camp="' + esc(camp.id) + '">Payday runs itself: ' + (realm[camp.id] && realm[camp.id].autoPay === false ? 'off' : 'on') + '</button></div>';
@@ -10562,12 +10618,16 @@
     if (dm && due) html += paydayHtml(camp, list);
 
     var gar = 0, lev = 0, vas = 0;
-    list.forEach(function (h) { var d = h.data || {}; if (hasPeople(h)) { gar += num(d.soldiers, 0); lev += d.levy ? num(d.levy.n, 0) : 0; } if (h.kind === 'vassal') vas += num(d.soldiers, 0); });
+    viewList.forEach(function (h) { var d = h.data || {}; if (hasPeople(h)) { gar += num(d.soldiers, 0); lev += d.levy ? num(d.levy.n, 0) : 0; } if (h.kind === 'vassal') vas += num(d.soldiers, 0); });
     if (gar + lev + vas) html += '<section class="block"><h2 class="sec-title">Forces<small>' + (gar + lev + vas) + ' in all</small></h2><div class="vitals sum">' + vital('Garrisons', gar) + vital('Levies', lev) + vital('Vassals can bring', vas) + '</div></section>';
-    html += housesHtml(camp, list);
+    html += housesHtml(camp, viewList);
     html += '<section class="block"><h2 class="sec-title">What they own<small>' + list.length + '</small></h2>';
     if (!list.length) html += '<div class="empty">' + (dm ? 'Nothing yet. Add a ship, caravan, manor, castle, lordship or workshop when the party gets one.' : 'Nothing you can see is owned yet.') + '</div>';
-    list.forEach(function (h) { html += ui.holdEdit === h.id && dm ? holdFormHtml(camp, h) : holdCardHtml(camp, h); });
+    viewList.forEach(function (h) {
+      if (h._away) html += h._away.seen ? '<div class="group-box" style="margin-bottom:12px">' + riderBanner(camp, h) + '</div>' + holdCardHtml(camp, h) : '<div class="group-box" style="margin-bottom:12px"><h2 style="margin-top:0">' + esc(h.name || HOLD_LABEL[h.kind]) + '</h2>' + riderBanner(camp, h) + '</div>';
+      else html += ui.holdEdit === h.id && dm ? holdFormHtml(camp, h) : holdCardHtml(camp, h);
+    });
+    if (dm) { var out = holdReqs.filter(function (r) { return !r.done && r.campaign_id === camp.id; }); if (out.length) html += '<p class="note">Riders out: ' + out.map(function (r) { var hh = holdingById(r.holding_id); return esc(hh ? hh.name : 'a holding') + ' (back day ' + esc(campDate(camp.id, r.back_day)) + ')'; }).join(', ') + '.</p>'; }
     if (dm) {
       if (ui.holdEdit === 'new') html += holdFormHtml(camp, null);
       else html += '<div class="actions"><button type="button" class="btn" data-act="hold-new">+ Add a holding</button></div>';
@@ -13064,6 +13124,9 @@
       case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk !== true; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
       case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
       case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + gp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
+      case 'hold-rider': var rid = el.getAttribute('data-id'), rcid = el.getAttribute('data-camp'), rh = holdingById(rid), rcamp = campaigns.filter(function (c) { return c.id === rcid; })[0], rav = rh && rcamp ? holdSeenState(rcamp, rh) : null, rt = travel[rcid];
+        if (rh && rav && rt) { var rrow = { campaign_id: rcid, holding_id: rid, day: num(rt.day, 0), back_day: num(rt.day, 0) + riderDays(rav.miles) }; sb.from('holding_requests').insert(rrow).select('id, campaign_id, holding_id, day, back_day, done').then(function (r) { if (r.error) { fail(r.error); return; } (r.data || []).forEach(function (x) { holdReqs.push(x); }); toast('A rider sets out for ' + rav.place + '.'); render(); }); }
+        break;
       case 'loy-allow': case 'loy-dismiss': var lcid = el.getAttribute('data-camp'), lR = realm[lcid]; if (lR && lR.econ) { var lR2 = clone(lR), lE = lR2.econ, lp = (lE.props || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lp && lp.party) { lE.props = lE.props.filter(function (x) { return x.id !== lp.id; }); saveRealm(lcid, lR2); var lph = holdingById(lp.hid); if (lph) { (act === 'loy-allow' ? saveHolding(lph, { refuse: true, vprop: 0 }) : saveHolding(lph, { vlow: 0, vprop: 0 }, { crew: Math.min(10, loyOf(lph, 'crew') + 2) })).then(function () { toast(act === 'loy-allow' ? lph.name + ' has stopped paying you' : lph.name + ' is talked round. For now.'); render(); }).catch(function (e) { fail(e); }); } lp = null; } if (lp) { var lt = travel[lcid], ld = lt ? lt.day : 0; lE.props = lE.props.filter(function (x) { return x !== lp && x.id !== lp.id; }); var lv = lR2.factions.filter(function (x) { return x.id === lp.v; })[0], ll = lR2.factions.filter(function (x) { return x.id === lp.l; })[0]; if (act === 'loy-allow') { lE.vs[lp.v] = 'refuse'; lE.vsince[lp.v] = ld; lE.vres[lp.v] = ld; lR2.news = lR2.news || []; if (lv && ll) { var lxy = newsSpot(lcid, lv.seat || ''); lR2.news.push({ day: ld, fid: lp.v, text: lv.name + ' stops paying ' + ll.name + '.', rumour: 'They say ' + lv.name + ' will not send ' + ll.name + ' another coin.', at: lxy ? lxy.t : (lv.seat || ''), ox: lxy ? lxy.x : null, oy: lxy ? lxy.y : null, petty: false }); } } else { lE.loy[lp.v] = Math.min(10, (lE.loy[lp.v] || 0) + 2); lE.low[lp.v] = 0; } saveRealm(lcid, lR2); toast(act === 'loy-allow' ? (lv ? lv.name : 'They') + ' will stop paying' : 'Talked round. For now.'); render(); } } break;
       case 'hold-aid': var hai = holdingById(el.getAttribute('data-id')); if (hai) saveHolding(hai, { aid_call: AID_WHY[Math.floor(Math.random() * AID_WHY.length)] }).then(function () { toast(hai.kind === 'vassal' ? 'You will call an aid on ' + hai.name + ' at the next payday' : (hai.data.liege || 'The liege') + ' will call an aid at the next payday'); render(); }).catch(function (e) { fail(e); }); break;
       case 'hold-defy': case 'hold-obey': var hdf = holdingById(el.getAttribute('data-id')); if (hdf) holdStance(hdf, act === 'hold-defy'); break;
