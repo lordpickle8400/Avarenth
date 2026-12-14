@@ -12424,7 +12424,26 @@
     var pool = race === 'Human' || race === 'Dwarf' ? (woman ? first.slice(cut) : first.slice(0, cut)) : first;
     return pick(pool);
   }
-  function lifeChild(head) { return lifeFirst(head.r, Math.random() < 0.5) + ' ' + String(head.n).split(' ').pop(); }
+  function lifeChild(head, fem) { return lifeFirst(head.r, fem == null ? Math.random() < 0.5 : fem) + ' ' + String(head.n).split(' ').pop(); }
+  // Sex is only stored for people the engine makes. Anyone older is read from the name.
+  function lifeSex(p) {
+    if (p.x) return p.x; var n = String(p.n || '');
+    if (/^(Lady|Queen|Princess|Dame|Tazmira)/.test(n)) return 'f'; if (/^(Lord|King|Prince|Ser|Sir)/.test(n)) return 'm';
+    var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 97; return h % 2 ? 'f' : 'm';
+  }
+  function lifeKidOf(head, now, ageFrac, fem) {
+    var f = fem == null ? Math.random() < 0.5 : fem, sp = lifeSpan(head.r);
+    return { n: lifeChild(head, f), r: head.r, b: now - Math.round(sp * ageFrac * 365), g: 0, x: f ? 'f' : 'm' };
+  }
+  // A wife for a lord: about his age, one in ten with no children in her.
+  function lifeMate(head, now) {
+    var sp = lifeSpan(head.r), fr = lifeAge(head, now) / sp, wf = Math.max(0.2, Math.min(0.7, fr - 0.1 + Math.random() * 0.12));
+    return { n: 'Lady ' + lifeFirst(head.r, true), r: head.r, b: now - Math.round(sp * wf * 365), g: 0, x: 'f', bar: Math.random() < 0.1 ? 1 : 0 };
+  }
+  function lifeSibOf(heir, now) {
+    var sp = lifeSpan(heir.r), fr = lifeAge(heir, now) / sp, f = Math.random() < 0.5, af = Math.max(0.02, Math.min(0.6, fr + (Math.random() - 0.5) * 0.12));
+    return { n: lifeFirst(heir.r, f) + ' ' + String(heir.n).split(' ').pop(), r: heir.r, b: now - Math.round(sp * af * 365), g: 1, x: f ? 'f' : 'm' };
+  }
   function lifeMk(a, now) { return { n: a[0], r: a[1], b: now - Math.round(a[2] * 365), g: 1 }; }
   function lifeEnsure(R, campId, day) {
     var t = travel[campId]; if (!t) return false;
@@ -12440,7 +12459,9 @@
         e.h = { n: f.leader, r: r, b: now - Math.round(sp * (0.35 + Math.random() * 0.4) * 365), g: 1 };
         e.e = Math.random() < 0.55 ? { n: lifeChild(e.h), r: r, b: now - Math.round(sp * (0.05 + Math.random() * 0.3) * 365), g: 1 } : null;
       }
-      R.life.p[f.id] = e;
+      e.k = []; if (e.e) { var ns = Math.random() < 0.4 ? (Math.random() < 0.3 ? 2 : 1) : 0; for (var si = 0; si < ns; si++) e.k.push(lifeSibOf(e.e, now)); }
+      if (lifeAge(e.h, now) / lifeSpan(e.h.r) >= 0.22 && Math.random() < 0.85) e.h.sw = lifeMate(e.h, now);
+      e.mig = 1; R.life.p[f.id] = e;
     });
     return now;
   }
@@ -12500,17 +12521,19 @@
     P.dead = P.dead || []; P.dead.push({ n: h.n, d: now, c: cs.k });
     if (P.w) { R.life.wed = (R.life.wed || []).filter(function (w) { return !((w.a === f.id && w.an === h.n) || (w.b === f.id && w.bn === h.n)); }); }
     var kids = R.factions.filter(function (x) { return liegeIdOf(x) === f.id; }), hit = function (v) { kids.forEach(function (x) { E.loyHit[x.id] = (E.loyHit[x.id] || 0) - v; }); };
+    if (!e && Math.random() < 0.45) { e = lifeKidOf(h, now, 0.2 + Math.random() * 0.25); e.kin = 1; e.g = 1; }   // a nephew the old lord had marked for it
     if (e) {
       P.h = e; P.e = null; P.reg = lifeGrown(e, now) ? 0 : 1;
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.92);
       hit(P.reg ? 0.6 : 0.3);
-      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + '. ' + e.n + ' takes the seat' + (P.reg ? ', still a child, with a regent to rule for ' + (e.n.split(' ')[0]) + '.' : '.'), 'They say ' + h.n + ' ' + cs.r + ', and ' + e.n + ' holds ' + f.name + ' now.', true);
+      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + '. ' + e.n + (e.kin ? ', his nephew, takes the seat' : ' takes the seat') + (P.reg ? ', still a child, with a regent to rule for ' + (e.n.split(' ')[0]) + '.' : '.'), 'They say ' + h.n + ' ' + cs.r + ', and ' + e.n + ' holds ' + f.name + ' now.', true);
     } else {
-      P.h = { n: lifeChild(h), r: h.r, b: now - Math.round(lifeSpan(h.r) * (0.3 + Math.random() * 0.2) * 365), g: 1, kin: 1 }; P.reg = 0;
+      P.h = { n: lifeChild(h), r: h.r, b: now - Math.round(lifeSpan(h.r) * (0.3 + Math.random() * 0.2) * 365), g: 1, kin: 1 }; P.reg = 0; P.k = [];
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.85);
       hit(1);
       lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + ', with no heir. ' + P.h.n + ', a cousin, claims the seat, and not everyone agrees.', 'They say ' + h.n + ' ' + cs.r + ' and left no child, and the cousins are squabbling over ' + f.name + '.', true);
     }
+    if (P.h.sw === undefined && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.8) P.h.sw = lifeMate(P.h, now);
     if (!P.e && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.55) P.e = { n: lifeChild(P.h), r: P.h.r, b: now - Math.round(lifeSpan(P.h.r) * (0.03 + Math.random() * 0.2) * 365), g: 0 };
     if (f.leader) { f.prev = (f.prev || []).concat(f.leader).slice(-4); f.leader = P.h.n; }
     if (Math.random() < 0.25) { var tp = Object.keys(LOY_TEMPER); f.temper = tp[Math.floor(Math.random() * tp.length)]; }
@@ -12522,7 +12545,7 @@
   // Heirs of about the same age and standing get betrothed. The host house pays for the feast; the DM may invite the party.
   function lifeWeddings(R, campId, day, now, dy) {
     var L = R.life, E = R.econ || {}, byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; }); L.wed = L.wed || [];
-    var find = function (P, n) { return P && P.h && P.h.n === n ? P.h : P && P.e && P.e.n === n ? P.e : null; };
+    var find = function (P, n) { var k = P && (P.k || []).filter(function (x) { return x.n === n; })[0]; return P && P.h && P.h.n === n ? P.h : P && P.e && P.e.n === n ? P.e : k || null; };
     L.wed.slice().forEach(function (w) {
       if (w.st === 'held') return;
       var fa = byId[w.a], fb = byId[w.b], pa = find(L.p[w.a], w.an), pb = find(L.p[w.b], w.bn);
@@ -12530,7 +12553,11 @@
       if (now < w.on) return;
       var cost = Math.round(Math.max(0, num(E.gold && E.gold[w.host], 0)) * 0.06); if (E.gold && cost) E.gold[w.host] -= cost;
       var guestId = w.host === w.a ? w.b : w.a, dowry = Math.round(Math.max(0, num(E.gold && E.gold[guestId], 0)) * 0.04); if (E.gold && dowry) { E.gold[guestId] -= dowry; E.gold[w.host] = num(E.gold[w.host], 0) + dowry; }
-      pa.sp = w.bn + ' of ' + fb.name; pb.sp = w.an + ' of ' + fa.name; fa.rel = fa.rel || {}; fb.rel = fb.rel || {};
+      var PA = L.p[w.a], PB = L.p[w.b], sib = (PB.k || []).indexOf(pb) >= 0;
+      pa.sp = w.bn + ' of ' + fb.name;
+      if (sib) { pa.sw = { n: w.bn, r: pb.r, b: pb.b, g: 0, x: lifeSex(pb), from: w.b, bar: Math.random() < 0.1 ? 1 : 0 }; PB.k = PB.k.filter(function (x) { return x !== pb; }); }
+      else pb.sp = w.an + ' of ' + fa.name;
+      fa.rel = fa.rel || {}; fb.rel = fb.rel || {};
       fa.rel[fb.id] = fb.rel[fa.id] = Math.min(3, num(fa.rel[fb.id], 0) + 1);
       var big = !!(LIFE_CANON[w.a] || LIFE_CANON[w.b]), hf = byId[w.host];
       lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf) + '. ' + hf.name + ' spent ' + gp(cost) + ' on the feast, and ' + (byId[guestId] || {}).name + ' sent a dowry of ' + gp(dowry) + '.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf) + ', and the feast went on three days.', big);
@@ -12538,12 +12565,15 @@
     });
     if (L.wed.length >= 4) return;
     var busy = {}; L.wed.forEach(function (w) { busy[w.an] = busy[w.bn] = 1; });
-    var cands = []; R.factions.forEach(function (f) { var P = L.p[f.id], e = P && P.e; if (e && !e.sp && !busy[e.n] && lifeGrown(e, now) && lifeAge(e, now) / lifeSpan(e.r) <= 0.5) cands.push({ f: f, e: e }); });
-    for (var i = 0; i < cands.length; i++) for (var j = i + 1; j < cands.length; j++) {
-      var a = cands[i], b = cands[j]; if (a.f.id === b.f.id || a.e.r !== b.e.r) continue;
+    var cands = [], sibs = []; R.factions.forEach(function (f) { var P = L.p[f.id], e = P && P.e; if (!P) return;
+      if (e && !e.sp && !e.sw && !busy[e.n] && lifeGrown(e, now) && lifeAge(e, now) / lifeSpan(e.r) <= 0.5) cands.push({ f: f, e: e });
+      (P.k || []).forEach(function (k) { if (!busy[k.n] && lifeGrown(k, now) && lifeAge(k, now) / lifeSpan(k.r) <= 0.5) sibs.push({ f: f, e: k }); }); });
+    // a younger son or daughter of one house marries the heir of another
+    for (var i = 0; i < cands.length; i++) for (var j = 0; j < sibs.length; j++) {
+      var a = cands[i], b = sibs[j]; if (a.f.id === b.f.id || a.e.r !== b.e.r || lifeSex(a.e) === lifeSex(b.e)) continue;
       var sp = lifeSpan(a.e.r); if (Math.abs(lifeAge(a.e, now) - lifeAge(b.e, now)) > 0.07 * sp) continue;
       var rl = num((a.f.rel || {})[b.f.id], 0); if (rl <= -2) continue;
-      var p = 0.1 * dy * (1 + 0.15 * rl) * ((LIFE_CANON[a.f.id] ? 1 : 0) === (LIFE_CANON[b.f.id] ? 1 : 0) ? 1 : 0.4);
+      var p = 0.1 * dy * (1 + 0.15 * rl) * ((LIFE_CANON[a.f.id] ? 1 : 0) === (LIFE_CANON[b.f.id] ? 1 : 0) ? 1 : 0.4) * 1.6;
       if (Math.random() >= p) continue;
       var ga = num(E.gold && E.gold[a.f.id], 0), gb = num(E.gold && E.gold[b.f.id], 0), host = Math.random() < (ga >= gb ? 0.6 : 0.4) ? a.f : b.f;
       var w = { id: 'w' + day + a.f.id + b.f.id, a: a.f.id, b: b.f.id, an: a.e.n, bn: b.e.n, host: host.id, on: now + 60 + Math.floor(Math.random() * 140), inv: 0, st: 'betrothed' };
@@ -12560,7 +12590,27 @@
       var P = L.p[f.id]; if (!P || !P.h) return;
       var h = P.h, fr = lifeAge(h, now) / lifeSpan(h.r);
       if (P.reg && P.h && lifeGrown(P.h, now)) { P.reg = 0; lifeNews(R, campId, day, f, P.h.n + ' of ' + f.name + ' comes of age and rules in their own right.', '', false); }
-      if (!P.e && fr >= 0.2 && fr <= 0.6 && Math.random() < 0.2 * dy) { P.e = { n: lifeChild(h), r: h.r, b: now, g: 0 }; lifeNews(R, campId, day, f, 'A child, ' + P.e.n + ', is born to ' + h.n + ' of ' + f.name + '.', '', false); }
+      if (!P.mig) {   // houses written before wives and siblings: add them once
+        P.mig = 1; P.k = P.k || [];
+        if (P.e && !P.k.length && Math.random() < 0.4) P.k.push(lifeSibOf(P.e, now));
+        if (h.sw === undefined && fr >= 0.22 && fr <= 0.85 && Math.random() < 0.85) h.sw = lifeMate(h, now);
+      }
+      P.k = P.k || [];
+      P.k = P.k.filter(function (s2) { return !(Math.random() < lifeYearly(lifeAge(s2, now) / lifeSpan(s2.r)) * dy); });
+      var wife = h.sw;
+      if (wife) {
+        var wfr = lifeAge(wife, now) / lifeSpan(wife.r);
+        if (Math.random() < lifeYearly(wfr) * dy * 0.7) { h.sw = null; lifeNews(R, campId, day, f, wife.n + ', wife of ' + h.n + ' of ' + f.name + ', has died.', '', false); }
+        else if (!wife.bar && wfr >= 0.2 && wfr <= 0.55 && P.k.length + (P.e ? 1 : 0) < 6 && now - num(P.lb, -9999) >= 500 && Math.random() < 0.5 * dy) {
+          var fem = Math.random() < 0.5, kid = lifeKidOf(h, now, 0, fem); P.lb = now;
+          var kind = fem ? 'daughter' : 'son';
+          if (!P.e) P.e = kid; else P.k.push(kid);
+          lifeNews(R, campId, day, f, 'A ' + kind + ', ' + kid.n + ', is born to ' + h.n + ' of ' + f.name + (P.e === kid ? ', and is the heir' : '') + '.', 'They say ' + wife.n + ' has borne ' + h.n + ' a ' + kind + '.', false);
+          if (Math.random() < 0.015) { h.sw = null; lifeNews(R, campId, day, f, wife.n + ' died in childbirth.', '', false); }
+        }
+      } else if (lifeAge(h, now) >= lifeSpan(h.r) * 0.2 && fr <= 0.65 && Math.random() < 0.3 * dy) {
+        h.sw = lifeMate(h, now); lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' takes a wife, ' + h.sw.n + '.', '', false);
+      }
       if (now < num(P.sp, 0)) return;
       if (Math.random() < lifeYearly(fr) * dy) {
         if (LIFE_CANON[f.id]) { if (!L.pend.some(function (p) { return p.fid === f.id; })) L.pend.push({ id: 'p' + day + f.id, fid: f.id, name: h.n, day: day }); }
@@ -12812,7 +12862,7 @@
         return '<div class="tbl-row" style="display:block"><b>' + esc(f.name) + '</b><div class="two">' + inp('lf-hn', 'Head', P.h.n) + inp('lf-ha', 'Age', Math.floor(lifeAge(P.h, now)), 'n') + inp('lf-en', 'Heir (blank for none)', P.e ? P.e.n : '') + inp('lf-ea', 'Heir age', P.e ? Math.floor(lifeAge(P.e, now)) : '', 'n') + '</div>' +
           '<div class="actions tight"><button type="button" class="btn small" data-act="life-save" data-fid="' + esc(fid) + '" data-camp="' + esc(camp.id) + '">Save</button><button type="button" class="btn small quiet" data-act="life-edit" data-fid="">Cancel</button></div></div>';
       }
-      return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span>' + who(P.h) + (P.reg ? ' · a child, with a regent' : '') + (P.e ? ' · heir ' + who(P.e) : ' · no heir') + '</span></div><button type="button" class="btn small quiet" data-act="life-edit" data-fid="' + esc(fid) + '">Edit</button></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span>' + who(P.h) + (P.reg ? ' · a child, with a regent' : '') + (P.e ? ' · heir ' + who(P.e) : ' · no heir') + (P.h.sw ? ' · wife ' + esc(P.h.sw.n) : ' · unmarried') + ((P.k || []).length ? ' · ' + P.k.length + ' younger ' + (P.k.length === 1 ? 'child' : 'children') : '') + '</span></div><button type="button" class="btn small quiet" data-act="life-edit" data-fid="' + esc(fid) + '">Edit</button></div>';
     }
     var grand = Object.keys(LIFE_CANON).filter(function (id) { return L.p[id]; }), minors = Object.keys(L.p).filter(function (id) { return !LIFE_CANON[id]; });
     var html = '<section class="block"><h2 class="sec-title">People<small>' + (L.pend.length ? L.pend.length + ' failing' : 'heads and heirs') + '</small></h2><div class="group-box">';
