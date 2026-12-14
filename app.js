@@ -12521,12 +12521,15 @@
     P.dead = P.dead || []; P.dead.push({ n: h.n, d: now, c: cs.k });
     if (P.w) { R.life.wed = (R.life.wed || []).filter(function (w) { return !((w.a === f.id && w.an === h.n) || (w.b === f.id && w.bn === h.n)); }); }
     var kids = R.factions.filter(function (x) { return liegeIdOf(x) === f.id; }), hit = function (v) { kids.forEach(function (x) { E.loyHit[x.id] = (E.loyHit[x.id] || 0) - v; }); };
+    var nat = !e && (P.b || []).filter(function (x) { return x.ack && lifeGrown(x, now); }).sort(function (a, b) { return (lifeSex(a) === 'm' ? 0 : 1) - (lifeSex(b) === 'm' ? 0 : 1) || a.b - b.b; })[0];
+    if (nat && Math.random() < 0.6) { e = nat; e.leg = 1; e.bst = 0; P.b = P.b.filter(function (x) { return x !== nat; }); }   // a natural child he had acknowledged
     if (!e && Math.random() < 0.45) { e = lifeKidOf(h, now, 0.2 + Math.random() * 0.25); e.kin = 1; e.g = 1; }   // a nephew the old lord had marked for it
     if (e) {
       P.h = e; P.e = null; P.reg = lifeGrown(e, now) ? 0 : 1;
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.92);
-      hit(P.reg ? 0.6 : 0.3);
-      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + '. ' + e.n + (e.kin ? ', his nephew, takes the seat' : ' takes the seat') + (P.reg ? ', still a child, with a regent to rule for ' + (e.n.split(' ')[0]) + '.' : '.'), 'They say ' + h.n + ' ' + cs.r + ', and ' + e.n + ' holds ' + f.name + ' now.', true);
+      hit((P.reg ? 0.6 : 0.3) + (e.leg ? 0.3 : 0));
+      if (e.sec && Math.random() < 0.3) { hit(0.5); lifeNews(R, campId, day, f, 'Whispers in ' + f.name + ' say ' + e.n + ' is not the old lord\u2019s true son.', 'They say ' + e.n + ' of ' + f.name + ' is no child of the old lord.', false); }
+      lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + '. ' + e.n + (e.leg ? ', his natural child, is made legitimate and takes the seat' : e.kin ? ', his nephew, takes the seat' : ' takes the seat') + (P.reg ? ', still a child, with a regent to rule for ' + (e.n.split(' ')[0]) + '.' : '.'), 'They say ' + h.n + ' ' + cs.r + ', and ' + e.n + ' holds ' + f.name + ' now.', true);
     } else {
       P.h = { n: lifeChild(h), r: h.r, b: now - Math.round(lifeSpan(h.r) * (0.3 + Math.random() * 0.2) * 365), g: 1, kin: 1 }; P.reg = 0; P.k = [];
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.85);
@@ -12597,19 +12600,33 @@
       }
       P.k = P.k || [];
       P.k = P.k.filter(function (s2) { return !(Math.random() < lifeYearly(lifeAge(s2, now) / lifeSpan(s2.r)) * dy); });
+      P.b = (P.b || []).filter(function (b2) { return !(Math.random() < lifeYearly(lifeAge(b2, now) / lifeSpan(b2.r)) * dy); });
       var wife = h.sw;
       if (wife) {
         var wfr = lifeAge(wife, now) / lifeSpan(wife.r);
         if (Math.random() < lifeYearly(wfr) * dy * 0.7) { h.sw = null; lifeNews(R, campId, day, f, wife.n + ', wife of ' + h.n + ' of ' + f.name + ', has died.', '', false); }
         else if (!wife.bar && wfr >= 0.2 && wfr <= 0.55 && P.k.length + (P.e ? 1 : 0) < 6 && now - num(P.lb, -9999) >= 500 && Math.random() < 0.5 * dy) {
-          var fem = Math.random() < 0.5, kid = lifeKidOf(h, now, 0, fem); P.lb = now;
+          var fem = Math.random() < 0.5, kid = lifeKidOf(h, now, 0, fem); P.lb = now; if (Math.random() < 0.04) kid.sec = 1;
           var kind = fem ? 'daughter' : 'son';
-          if (!P.e) P.e = kid; else P.k.push(kid);
-          lifeNews(R, campId, day, f, 'A ' + kind + ', ' + kid.n + ', is born to ' + h.n + ' of ' + f.name + (P.e === kid ? ', and is the heir' : '') + '.', 'They say ' + wife.n + ' has borne ' + h.n + ' a ' + kind + '.', false);
+          // the first son inherits; a daughter holds the place only until one is born
+          var shifted = false;
+          if (!P.e) P.e = kid; else if (lifeSex(kid) === 'm' && lifeSex(P.e) === 'f') { P.k.push(P.e); P.e = kid; shifted = true; } else P.k.push(kid);
+          lifeNews(R, campId, day, f, 'A ' + kind + ', ' + kid.n + ', is born to ' + h.n + ' of ' + f.name + (P.e === kid ? (shifted ? ', and now stands first in line' : ', and is the heir') : '') + '.', 'They say ' + wife.n + ' has borne ' + h.n + ' a ' + kind + '.', false);
           if (Math.random() < 0.015) { h.sw = null; lifeNews(R, campId, day, f, wife.n + ' died in childbirth.', '', false); }
         }
       } else if (lifeAge(h, now) >= lifeSpan(h.r) * 0.2 && fr <= 0.65 && Math.random() < 0.3 * dy) {
         h.sw = lifeMate(h, now); lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' takes a wife, ' + h.sw.n + '.', '', false);
+      }
+
+      // Affairs and natural children: now and then a lord fathers one outside his marriage
+      if (fr >= 0.22 && fr <= 0.75 && P.b.length < 4 && Math.random() < (h.sw ? 0.03 : 0.05) * dy) {
+        var bfem = Math.random() < 0.5, bs = lifeKidOf(h, now, 0, bfem), bsur = ['Marsh', 'Stone', 'Rivers', 'Fenn', 'Hill', 'Wells', 'Strand', 'Brook'];
+        bs.n = lifeFirst(h.r, bfem) + ' ' + pick(bsur); bs.bst = 1; bs.ack = Math.random() < 0.45 ? 1 : 0; P.b.push(bs);
+        if (bs.ack) lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' acknowledges a natural ' + (bfem ? 'daughter' : 'son') + ', ' + bs.n + '.', 'They say ' + h.n + ' has a child by a woman who is not his wife, and he is not hiding it.', false);
+        else if (h.sw && Math.random() < 0.25) {
+          lifeNews(R, campId, day, f, h.n + '’s affair has come out: ' + bs.n + ' is his natural child. ' + h.sw.n + ' is said to be furious.', 'They say ' + h.n + ' of ' + f.name + ' kept a woman on the side and ' + h.sw.n + ' has found out.', false);
+          if (h.sw.from) { var wh = R.factions.filter(function (x) { return x.id === h.sw.from; })[0]; if (wh) { f.rel = f.rel || {}; wh.rel = wh.rel || {}; f.rel[wh.id] = wh.rel[f.id] = Math.max(-3, num(f.rel[wh.id], 0) - 1); } }
+        }
       }
       if (now < num(P.sp, 0)) return;
       if (Math.random() < lifeYearly(fr) * dy) {
@@ -12862,7 +12879,7 @@
         return '<div class="tbl-row" style="display:block"><b>' + esc(f.name) + '</b><div class="two">' + inp('lf-hn', 'Head', P.h.n) + inp('lf-ha', 'Age', Math.floor(lifeAge(P.h, now)), 'n') + inp('lf-en', 'Heir (blank for none)', P.e ? P.e.n : '') + inp('lf-ea', 'Heir age', P.e ? Math.floor(lifeAge(P.e, now)) : '', 'n') + '</div>' +
           '<div class="actions tight"><button type="button" class="btn small" data-act="life-save" data-fid="' + esc(fid) + '" data-camp="' + esc(camp.id) + '">Save</button><button type="button" class="btn small quiet" data-act="life-edit" data-fid="">Cancel</button></div></div>';
       }
-      return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span>' + who(P.h) + (P.reg ? ' · a child, with a regent' : '') + (P.e ? ' · heir ' + who(P.e) : ' · no heir') + (P.h.sw ? ' · wife ' + esc(P.h.sw.n) : ' · unmarried') + ((P.k || []).length ? ' · ' + P.k.length + ' younger ' + (P.k.length === 1 ? 'child' : 'children') : '') + '</span></div><button type="button" class="btn small quiet" data-act="life-edit" data-fid="' + esc(fid) + '">Edit</button></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span>' + who(P.h) + (P.reg ? ' · a child, with a regent' : '') + (P.e ? ' · heir ' + who(P.e) : ' · no heir') + (P.h.sw ? ' · wife ' + esc(P.h.sw.n) : ' · unmarried') + ((P.k || []).length ? ' · ' + P.k.length + ' younger ' + (P.k.length === 1 ? 'child' : 'children') : '') + ((P.b || []).length ? ' · ' + P.b.length + ' natural (' + P.b.map(function (b2) { return esc(b2.n) + (b2.ack ? ', known' : ', secret'); }).join('; ') + ')' : '') + (P.e && P.e.sec ? ' · the heir is secretly not his' : '') + '</span></div><button type="button" class="btn small quiet" data-act="life-edit" data-fid="' + esc(fid) + '">Edit</button></div>';
     }
     var grand = Object.keys(LIFE_CANON).filter(function (id) { return L.p[id]; }), minors = Object.keys(L.p).filter(function (id) { return !LIFE_CANON[id]; });
     var html = '<section class="block"><h2 class="sec-title">People<small>' + (L.pend.length ? L.pend.length + ' failing' : 'heads and heirs') + '</small></h2><div class="group-box">';
