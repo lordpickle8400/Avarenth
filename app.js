@@ -12628,6 +12628,13 @@
           if (h.sw.from) { var wh = R.factions.filter(function (x) { return x.id === h.sw.from; })[0]; if (wh) { f.rel = f.rel || {}; wh.rel = wh.rel || {}; f.rel[wh.id] = wh.rel[f.id] = Math.max(-3, num(f.rel[wh.id], 0) - 1); } }
         }
       }
+      // Secrets get out, a rumour at a time
+      P.b.forEach(function (b2) {
+        if (b2.ack || Math.random() >= 0.18 * dy) return; b2.out = (b2.out || 0) + 1;
+        lifeNews(R, campId, day, f, 'It is getting about that ' + b2.n + ' is ' + h.n + '\u2019s natural child.', 'They say ' + h.n + ' of ' + f.name + ' has a bastard ' + (lifeSex(b2) === 'f' ? 'daughter' : 'son') + ' somewhere, and he is not telling.', false);
+        if (b2.out >= 2) b2.ack = 1;
+      });
+      if (P.e && P.e.sec && !P.e.out && Math.random() < 0.08 * dy) { P.e.out = 1; lifeNews(R, campId, day, f, 'Whispers say ' + P.e.n + ' is not ' + h.n + '\u2019s own child.', 'They say the heir of ' + f.name + ' looks nothing like the lord, and the lady is smiling too much.', false); }
       if (now < num(P.sp, 0)) return;
       if (Math.random() < lifeYearly(fr) * dy) {
         if (LIFE_CANON[f.id]) { if (!L.pend.some(function (p) { return p.fid === f.id; })) L.pend.push({ id: 'p' + day + f.id, fid: f.id, name: h.n, day: day }); }
