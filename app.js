@@ -12468,7 +12468,7 @@
   // The long memory of the realm: news is trimmed to 200, so the things worth a history are copied to R.hist first.
   // Anything the DM reads that has a rumour shows the rumour first, then the truth under it, marked as the DM's alone.
   function newsBoth(n) {
-    var tr = esc(n.text); if (!n.rumour) return tr;
+    var tr = esc(n.text); if (!n.rumour || n.rumour === n.text) return tr;
     return '<span style="display:block">\u201c' + esc(n.rumour) + '\u201d <small class="note">what people say</small></span><span class="note" style="display:block;border-left:2px solid #b8963c;padding-left:6px;margin:2px 0 4px">The truth, yours alone: ' + tr + '</span>';
   }
   function histKind(n) {
