@@ -3985,7 +3985,7 @@
       if (R.next != null && today >= R.next) world += '<div class="group-box notice"><p class="notice-h"><b>The month has turned.</b></p><a class="btn small primary" href="#/realm/' + encodeURIComponent(camp.slug) + '">Move the realm</a></div>';
       var news = (R.news || []).filter(function (n) { return since(n.day) && !n.deed; }), real = news.filter(function (n) { return !n.petty; }), petty = news.length - real.length;
       world += real.slice(-12).reverse().map(function (n) {
-        return '<div class="tbl-row"><div class="main"><b>' + esc(factionName(camp.id, n.fid)) + (n.major ? ' <span class="tag">Major</span>' : '') + '</b><span>' + esc(n.text) + (n.at ? ' · ' + esc(n.at) : '') + ' · day ' + n.day + '</span></div></div>';
+        return '<div class="tbl-row"><div class="main"><b>' + esc(factionName(camp.id, n.fid)) + (n.major ? ' <span class="tag">Major</span>' : '') + '</b><span>' + newsBoth(n) + (n.at ? ' · ' + esc(n.at) : '') + ' · day ' + n.day + '</span></div></div>';
       }).join('') + (petty ? '<p class="note">And ' + petty + ' bits of petty gossip.</p>' : '');
       if (!real.length && !petty && !(R.next != null && today >= R.next)) world += '<p class="note">Quiet. No faction has moved since.</p>';
     } else world = '<p class="note">The realm isn’t set up yet. <a href="#/realm/' + encodeURIComponent(camp.slug) + '">Set it up</a> and the factions start moving on their own.</p>';
@@ -4029,7 +4029,7 @@
     for (var d = today; d >= Math.max(1, from); d--) {
       var news = R ? (R.news || []).filter(function (n) { return num(n.day, 0) === d; }) : [], ns = (t.notices || []).filter(function (n) { return num(n.day, 0) === d; });
       var real = news.filter(function (n) { return !n.petty || n.deed; }), petty = news.length - real.length, hol = calHolidays(dayDate(t, d));
-      var lines = real.map(function (n) { return '<li>' + (n.deed ? '<b>The party:</b> “' + esc(n.text) + '”' : '<b>' + esc(factionName(camp.id, n.fid)) + ':</b> ' + esc(n.text)) + (n.at ? ' <small class="note">' + esc(n.at) + '</small>' : '') + '</li>'; })
+      var lines = real.map(function (n) { return '<li>' + (n.deed ? '<b>The party:</b> “' + esc(n.text) + '”' : '<b>' + esc(factionName(camp.id, n.fid)) + ':</b> ' + newsBoth(n)) + (n.at ? ' <small class="note">' + esc(n.at) + '</small>' : '') + '</li>'; })
         .concat(ns.map(function (n) { return '<li>' + (n.kind === 'hunters' ? '<b>Bounty hunters caught up:</b> ' + esc(hunterText(n)) : '<b>' + (n.searched ? 'Searched' : 'Waved through') + ' at ' + esc(midLabel(n.place)) + '</b>' + (n.carriers && n.carriers.length ? ': ' + esc(n.carriers.map(function (c) { return c.name; }).join(', ')) + ' carrying' : '')) + '</li>'; }));
       if (petty) lines.push('<li class="note">' + petty + ' bits of petty gossip</li>');
       if (!lines.length && !hol.length) continue;
@@ -12466,6 +12466,11 @@
     return now;
   }
   // The long memory of the realm: news is trimmed to 200, so the things worth a history are copied to R.hist first.
+  // Anything the DM reads that has a rumour shows the rumour first, then the truth under it, marked as the DM's alone.
+  function newsBoth(n) {
+    var tr = esc(n.text); if (!n.rumour) return tr;
+    return '<span style="display:block">\u201c' + esc(n.rumour) + '\u201d <small class="note">what people say</small></span><span class="note" style="display:block;border-left:2px solid #b8963c;padding-left:6px;margin:2px 0 4px">The truth, yours alone: ' + tr + '</span>';
+  }
   function histKind(n) {
     var x = n.text || '';
     if (n.manual) return n.k || 'other';
@@ -12961,7 +12966,7 @@
       var f = byId[e.fid], tag = ({ death: 'Death', wed: 'Wedding', birth: 'Birth', seat: 'Seat', party: 'The party', other: '' })[e.k] || '';
       html += '<div class="tbl-row" style="display:block;border-left:3px solid ' + (e.k === 'death' ? '#9b3b3b' : e.k === 'wed' ? '#b8963c' : e.k === 'birth' ? '#4a8a5c' : e.k === 'seat' ? '#5a6fa0' : e.k === 'party' ? '#8a5aa0' : '#777') + ';padding-left:8px;margin:4px 0">' +
         '<span class="note" style="display:block">' + esc(lifeDateText(e.abs)) + (tag ? ' · ' + tag : '') + (e.major ? ' · big news' : '') + (f ? ' · <a href="#" data-act="tl-fid" data-f="' + esc(f.id) + '">' + esc(f.name) + '</a>' : '') + '</span>' +
-        esc(e.text) + (function () { var sh = shareOf(e); return '<span style="display:block;margin-top:4px">' + [['heard', 'Heard of'], ['known', 'Known']].map(function (l) { return '<button type="button" class="btn small' + (sh === l[0] ? ' primary' : ' quiet') + '" data-act="tl-share" data-lvl="' + l[0] + '" data-abs="' + e.abs + '" data-key="' + esc(e.text.slice(0, 60)) + '">' + l[1] + (sh === l[0] ? ' ✓' : '') + '</button>'; }).join(' ') + '</span>'; })() + (e.manual ? ' <button type="button" class="btn small quiet" data-act="tl-del" data-id="' + esc(e.id) + '">Remove</button>' : '') + '</div>';
+        newsBoth(e) + (function () { var sh = shareOf(e); return '<span style="display:block;margin-top:4px">' + [['heard', 'Heard of'], ['known', 'Known']].map(function (l) { return '<button type="button" class="btn small' + (sh === l[0] ? ' primary' : ' quiet') + '" data-act="tl-share" data-lvl="' + l[0] + '" data-abs="' + e.abs + '" data-key="' + esc(e.text.slice(0, 60)) + '">' + l[1] + (sh === l[0] ? ' ✓' : '') + '</button>'; }).join(' ') + '</span>'; })() + (e.manual ? ' <button type="button" class="btn small quiet" data-act="tl-del" data-id="' + esc(e.id) + '">Remove</button>' : '') + '</div>';
     });
     if (shown.length > cap) html += '<div class="actions tight"><button type="button" class="btn small" data-act="tl-more">Show older</button></div>';
     var dt0 = dayDate(t);
@@ -13281,7 +13286,7 @@
     (R.events || []).filter(function (e) { return e.status === 'proposed' && EV_KINDS[e.kind] && num(e.end, 0) >= day; }).forEach(function (e) {
       var K = EV_KINDS[e.kind], btn = function (act, label, cls) { return '<button type="button" class="btn small' + (cls ? ' ' + cls : '') + '" data-act="ev-' + act + '" data-camp="' + esc(camp.id) + '" data-id="' + esc(e.id) + '">' + label + '</button>'; };
       html += '<div class="group-box notice"><p class="notice-h"><b>' + esc(K.label) + ' in the ' + esc(e.district) + '</b> <small>' + evStrName(e) + '</small></p>' +
-        '<p class="note" style="margin:0 0 6px">' + evEffectText(e) + ' Rumour: ' + esc(e.rumour) + '</p>' +
+        '<p class="note" style="margin:0 0 6px">' + (e.rumour ? '\u201c' + esc(e.rumour) + '\u201d (what people say)<br>The truth, yours alone: ' : '') + evEffectText(e) + '</p>' +
         '<div class="actions tight">' + btn('ok', 'Let it happen', 'primary') + (e.str > 0 ? btn('soft', 'Soften') : '') + btn('no', 'Cancel') + '</div></div>';
     });
     html += evStartForm(camp);
@@ -13480,7 +13485,7 @@
     html += '</section>';
     var news = (R.news || []).filter(function (n) { return !ui.realmQuiet || !n.petty; }).slice(-40).reverse();
     if (news.length) html += '<section class="block"><h2 class="sec-title">News<small>truth, and what folk say</small></h2><div class="tbl">' + news.map(function (n) {
-      return '<div class="tbl-row"><div class="main"><b>' + (n.party ? '⚑ ' : '') + esc(campDate(camp.id, n.day)) + ': ' + esc(n.text) + ' <span class="note">(d100 ' + esc(n.roll) + ')</span></b>' + (n.major ? ' <span class="tag tier-disaster">big news</span>' : '') + (n.rumour ? '<span>Rumour: “' + esc(n.rumour) + '”</span>' : '') + '</div></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + (n.party ? '⚑ ' : '') + esc(campDate(camp.id, n.day)) + (n.rumour ? '' : ': ' + esc(n.text)) + ' <span class="note">(d100 ' + esc(n.roll) + ')</span></b>' + (n.major ? ' <span class="tag tier-disaster">big news</span>' : '') + (n.rumour ? '<span>' + newsBoth(n) + '</span>' : '') + '</div></div>';
     }).join('') + '</div><p class="note">⚑ touches the party. Rumours are yours to drop in taverns, letters and gossip.</p><div class="actions tight"><button type="button" class="btn small quiet" data-act="realm-quiet">' + (ui.realmQuiet ? 'Show petty doings too' : 'Hide petty doings') + '</button></div></section>';
     Object.keys(FACTION_KINDS).forEach(function (k) {
       html += '<section class="block"><h2 class="sec-title">' + FACTION_KINDS[k] + '</h2>';
