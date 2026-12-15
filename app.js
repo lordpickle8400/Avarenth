@@ -3993,7 +3993,7 @@
     // The party's name
     var deeds = R ? (R.news || []).filter(function (n) { return n.deed && num(n.day, 0) >= today - 90; }) : [];
     if (deeds.length) html += sec('The party’s name', deeds.slice(-6).reverse().map(function (n) {
-      return '<div class="tbl-row"><div class="main"><b>“' + esc(n.text) + '”</b><span>' + (n.tone === 'good' ? 'Heroic' : n.tone === 'bad' ? 'Villainous' : 'Talk') + (n.major ? ', legendary' : n.petty ? ', petty' : '') + ' · ' + esc(n.at || '') + ' · ' + esc(dateShort(t, n.day)) + '</span></div></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + newsBoth(n) + '</b><span>' + (n.tone === 'good' ? 'Heroic' : n.tone === 'bad' ? 'Villainous' : 'Talk') + (n.major ? ', legendary' : n.petty ? ', petty' : '') + ' · ' + esc(n.at || '') + ' · ' + esc(dateShort(t, n.day)) + '</span></div></div>';
     }).join(''));
     // Behind the screen
     var ns = (t.notices || []).filter(function (n) { return since(n.day); });
@@ -4029,7 +4029,7 @@
     for (var d = today; d >= Math.max(1, from); d--) {
       var news = R ? (R.news || []).filter(function (n) { return num(n.day, 0) === d; }) : [], ns = (t.notices || []).filter(function (n) { return num(n.day, 0) === d; });
       var real = news.filter(function (n) { return !n.petty || n.deed; }), petty = news.length - real.length, hol = calHolidays(dayDate(t, d));
-      var lines = real.map(function (n) { return '<li>' + (n.deed ? '<b>The party:</b> “' + esc(n.text) + '”' : '<b>' + esc(factionName(camp.id, n.fid)) + ':</b> ' + newsBoth(n)) + (n.at ? ' <small class="note">' + esc(n.at) + '</small>' : '') + '</li>'; })
+      var lines = real.map(function (n) { return '<li>' + (n.deed ? '<b>The party:</b> ' + newsBoth(n) : '<b>' + esc(factionName(camp.id, n.fid)) + ':</b> ' + newsBoth(n)) + (n.at ? ' <small class="note">' + esc(n.at) + '</small>' : '') + '</li>'; })
         .concat(ns.map(function (n) { return '<li>' + (n.kind === 'hunters' ? '<b>Bounty hunters caught up:</b> ' + esc(hunterText(n)) : '<b>' + (n.searched ? 'Searched' : 'Waved through') + ' at ' + esc(midLabel(n.place)) + '</b>' + (n.carriers && n.carriers.length ? ': ' + esc(n.carriers.map(function (c) { return c.name; }).join(', ')) + ' carrying' : '')) + '</li>'; }));
       if (petty) lines.push('<li class="note">' + petty + ' bits of petty gossip</li>');
       if (!lines.length && !hol.length) continue;
@@ -9195,13 +9195,27 @@
      Something the party did, logged in one tap, spreads like any other news. Towns that have heard treat them better or worse,
      and a faction they helped or hurt remembers. */
   var DEED_SIZE = { petty: { petty: true, steps: 0 }, notable: { steps: 1 }, legendary: { major: true, steps: 2 } };
+  // Folk never tell it straight. Good deeds and bad ones both grow in the telling.
+  function deedTale(text, tone, size) {
+    var t = String(text).trim().replace(/[.!\s]+$/, ''), big = size && size.major, pick2 = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+    var words = [[/\ba few\b/i, 'a score'], [/\btwo\b/i, 'a dozen'], [/\bthree\b/i, 'a score'], [/\bfour\b/i, 'a score'], [/\bfive\b/i, 'thirty'], [/\bsix\b/i, 'forty'], [/\bsome\b/i, 'dozens of'], [/\ba handful of\b/i, 'a hundred']];
+    words.forEach(function (w) { t = t.replace(w[0], w[1]); });
+    t = t.replace(/\b(\d{1,2})\b(?!\s*(?:gp|gold|silver|copper|miles?|days?|years?|st\b|nd\b|rd\b|th\b))/g, function (m, n) { return String(Math.round(num(n, 1) * (big ? 5 : 3))); });
+    [[/\bburned out\b/i, 'put to the torch'], [/\bburned\b/i, 'razed'], [/\bkilled\b/i, 'slaughtered'], [/\bbeat\b/i, 'broke'], [/\bdefeated\b/i, 'broke'], [/\bfought\b/i, 'cut down'], [/\bstole\b/i, 'emptied'], [/\brobbed\b/i, 'looted'], [/\bsaved\b/i, 'delivered'], [/\bdrove off\b/i, 'put to flight']].forEach(function (v) { t = t.replace(v[0], v[1]); });
+    var tails = tone === 'good' ? [', single-handed, some say', ', and the bards are already at work on it', ', and not one of them so much as flinched', ', and the survivors still sing about it']
+      : tone === 'bad' ? [', and not a soul was left to tell it, if you believe the talk', ', and the stains never came out', ', and folk lock their doors at the mention of them', ', and some swear the river ran red for three days']
+      : [', and the tale grows with every telling', ', and everyone has a cousin who was there'];
+    var out = t + pick2(tails) + (big ? ', and it is said the gods themselves took notice' : '');
+    return out.charAt(0).toUpperCase() + out.slice(1) + '.';
+  }
   function deedForm(camp) {
     var R = realm[camp.id], t = travel[camp.id];
     if (!R) return '';
     if (!ui.deedOpen) return '<div class="actions"><button type="button" class="btn small" data-act="deed-open">+ Log something the party did</button></div>';
     var facs = R.factions.filter(function (f) { return !f.tier; });
     return '<form class="form group-box" id="deed-form" data-camp="' + esc(camp.id) + '" novalidate><h2>Something the party did</h2>' +
-      '<div class="field"><label for="dd-text">What folk will say</label><input class="input" type="text" id="dd-text" maxlength="200" placeholder="Strangers burned out the bandits on the Marloo road."></div>' +
+      '<div class="field"><label for="dd-text">What the party actually did</label><input class="input" type="text" id="dd-text" maxlength="200" placeholder="Strangers burned out the bandits on the Marloo road."></div>' +
+      '<div class="field"><label for="dd-tale">What folk will say instead (optional)</label><input class="input" type="text" id="dd-tale" maxlength="240" placeholder="Leave blank and the world will embellish it."></div>' +
       '<div class="two"><div class="field"><label for="dd-size">How big</label><select id="dd-size"><option value="petty">Petty: local talk</option><option value="notable" selected>Notable</option><option value="legendary">Legendary</option></select></div>' +
       '<div class="field"><label for="dd-tone">How it’s taken</label><select id="dd-tone"><option value="good">Heroic</option><option value="bad">Villainous</option><option value="">Just talk</option></select></div></div>' +
       '<div class="two"><div class="field"><label for="dd-fac">A faction it touched (optional)</label><select id="dd-fac"><option value="">None</option>' + facs.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + '</option>'; }).join('') + '</select></div>' +
@@ -9212,12 +9226,12 @@
   function logDeed(f) {
     var campId = f.getAttribute('data-camp'), R = clone(realm[campId]), t = travel[campId]; if (!R || !t) return;
     var v = function (id) { return (document.getElementById(id) || {}).value || ''; }, text = v('dd-text').trim();
-    if (!text) return toast('Say what folk will say.');
+    if (!text) return toast('Say what the party did.');
     var size = DEED_SIZE[v('dd-size')] || DEED_SIZE.notable, tone = v('dd-tone'), fid = v('dd-fac'), dir = num(v('dd-dir'), 1);
     var m = realmMapOf(campId), party = m ? (markers[m.id] || []).filter(function (x) { return x.kind === 'party'; })[0] : null;
     var near = null; if (party && m) { var bd = Infinity; townsOn(m.id).forEach(function (x) { if (!x.label) return; var d = mapMiles(m, party.x, party.y, x.x, x.y); if (d < bd) { bd = d; near = x; } }); }
     var at = t.arrival && !t.arrival.ruin ? midLabel(t.arrival.label) : near ? 'near ' + midLabel(near.label) : '';
-    R.news.push({ day: num(t.day, 1), fid: 'party', deed: true, tone: tone, text: text, rumour: text, major: !!size.major, petty: !!size.petty, ox: party ? party.x : null, oy: party ? party.y : null, at: at, touched: fid ? { fid: fid, dir: dir } : null });
+    R.news.push({ day: num(t.day, 1), fid: 'party', deed: true, tone: tone, text: text, rumour: v('dd-tale').trim() || deedTale(text, tone, size), major: !!size.major, petty: !!size.petty, ox: party ? party.x : null, oy: party ? party.y : null, at: at, touched: fid ? { fid: fid, dir: dir } : null });
     histKeep(R); R.news = R.news.slice(-200);
     var fa = fid ? R.factions.filter(function (x) { return x.id === fid; })[0] : null;
     if (fa && size.steps) fa.party = Math.max(-3, Math.min(3, num(fa.party, 0) + dir * size.steps));
