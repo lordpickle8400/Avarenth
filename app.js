@@ -9051,7 +9051,7 @@
     var day = num(t.day, 0), news = newsAt(campId, xy.x, xy.y, day).slice(0, max || 6);
     if (!news.length) return '';
     return '<div class="rumours"><p class="rumours-h">Talk here <span class="tag secret">DM only</span></p>' + news.map(function (x) {
-      return '<p class="rumour">“' + esc(x.n.rumour) + '” <small>from ' + esc(x.n.at || 'afar') + ', ' + (day - num(x.n.day, 0)) + ' days old' + (x.n.deed ? ', about the party' : '') + '</small></p>';
+      return '<p class="rumour">“' + esc(x.n.rumour) + '” <small>from ' + esc(x.n.at || 'afar') + ', ' + (day - num(x.n.day, 0)) + ' days old' + (x.n.deed ? ', about the party' : '') + '</small></p>' + (x.n.text && x.n.text !== x.n.rumour ? '<p class="note" style="border-left:2px solid #b8963c;padding-left:6px;margin:0 0 8px">The truth, yours alone: ' + esc(x.n.text) + '</p>' : '');
     }).join('') + '</div>';
   }
   // DM only, on arriving somewhere: who is grumbling, in the words a tavern would use, blurred by how far off they are.
