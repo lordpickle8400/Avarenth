@@ -4420,7 +4420,7 @@
       }).join('') + '</div></section>';
       var fresh = Rq && Rq.news ? Rq.news.map(function (n, i) { return { n: n, i: i }; }).filter(function (x) { return !x.n.petty && x.n.text && num(x.n.day, 0) >= dq - 30 && (TROUBLE[x.n.fid] || x.n.major || x.n.party || QUESTY.test(x.n.text)); }).slice(-6).reverse() : [];
       if (fresh.length) html += '<section class="group-box"><h2>From the realm</h2><p class="note" style="margin-top:0">This month’s real moves. Turn one into a job; the truth goes in your notes.</p>' + fresh.map(function (x) {
-        return '<div class="tbl-row"><div class="main"><b>' + esc(factionName(camp.id, x.n.fid)) + (x.n.major ? ' <span class="tag">Major</span>' : '') + '</b><span>' + esc(x.n.text) + '</span></div><button type="button" class="btn small" data-act="q-realm" data-i="' + x.i + '">Make it a quest</button></div>';
+        return '<div class="tbl-row"><div class="main"><b>' + esc(factionName(camp.id, x.n.fid)) + (x.n.major ? ' <span class="tag">Major</span>' : '') + '</b><span>' + newsBoth(x.n) + '</span></div><button type="button" class="btn small" data-act="q-realm" data-i="' + x.i + '">Make it a quest</button></div>';
       }).join('') + '</section>';
       if (ui.qManual) {
         var f = function (id, label, ph) { return '<div class="field"><label for="qf-' + id + '">' + label + '</label><input type="text" id="qf-' + id + '" maxlength="200"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></div>'; };
@@ -6374,7 +6374,7 @@
     var R = dm && c.campaign_id ? realm[c.campaign_id] : null, t = c.campaign_id ? travel[c.campaign_id] : null;
     var deeds = R && R.news ? R.news.filter(function (n) { return n.deed; }).slice(-6).reverse() : [];
     if (deeds.length) html += '<section class="block"><h2 class="sec-title">What folk say<small>the party’s deeds</small></h2><div class="tbl">' + deeds.map(function (n) {
-      return '<div class="tbl-row"><div class="main"><b>' + esc(n.text) + '</b><span>' + esc([t ? dateShort(t, n.day) : '', n.at || ''].filter(Boolean).join(' · ')) + '</span></div><span class="tag ' + (n.tone === 'good' ? 'ok' : n.tone === 'bad' ? '' : 'plain') + '">' + (n.tone === 'good' ? 'Praised' : n.tone === 'bad' ? 'Feared' : 'Talked of') + '</span></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + newsBoth(n) + '</b><span>' + esc([t ? dateShort(t, n.day) : '', n.at || ''].filter(Boolean).join(' · ')) + '</span></div><span class="tag ' + (n.tone === 'good' ? 'ok' : n.tone === 'bad' ? '' : 'plain') + '">' + (n.tone === 'good' ? 'Praised' : n.tone === 'bad' ? 'Feared' : 'Talked of') + '</span></div>';
     }).join('') + '</div></section>';
     var tomes = s.tomes || [];
     if (tomes.length) html += '<section class="block"><h2 class="sec-title">Tomes in your pack<small>' + tomes.length + '</small></h2><div class="tbl">' + tomes.map(function (t) {
