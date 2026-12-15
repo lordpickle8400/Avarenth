@@ -9272,6 +9272,33 @@
     var score = heard.reduce(function (s, n) { return s + (n.tone === 'good' ? 1 : -1) * (n.major ? 2 : 1); }, 0);
     return { n: Math.max(-2, Math.min(2, score)), heard: heard };
   }
+  // DM only, on the map: the town the party is in, as tabs. About, Shops, Rumours and Happenings.
+  function townTabs(camp, ar, a, known, facts) {
+    var t = travel[camp.id], tab = ui.townTab || 'about', day = num(t.day, 0), m = realmMapOf(camp.id), xy = placeXY(camp.id, ar.slug, ar.label);
+    var tabs = [['about', 'About'], ['shops', 'Shops'], ['rumours', 'Rumours'], ['happen', 'Happenings']], body = '';
+    var head = '<section class="block arrival"><h2 class="sec-title">You’ve arrived at ' + esc(ar.label) + '<small>' + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
+      '<div class="actions tight" role="tablist" style="margin:0 0 8px">' + tabs.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (tab === x[0]) + '" class="btn small' + (tab === x[0] ? ' primary' : ' quiet') + '" data-act="town-tab" data-tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (tab === 'shops') {
+      if (!a) body = '<p class="note" style="margin:0">No wiki page for ' + esc(ar.label) + ' yet, so no shops can be filed under it.</p>';
+      else if (!loaded.shops) { if (!ui.townShopsLoading) { ui.townShopsLoading = true; loadShops().then(function () { ui.townShopsLoading = false; render(); }).catch(function () { ui.townShopsLoading = false; }); } body = '<p class="note" style="margin:0">Opening the shops…</p>'; }
+      else { var here = shopsAt(a.id); body = (here.length ? shopRows(here) : '<div class="empty">No shops written for ' + esc(a.title) + ' yet.</div>') + '<div class="actions"><button type="button" class="btn small" data-act="new-shop" data-place="' + esc(a.id) + '" data-campaign="' + esc(camp.id) + '">+ Add a shop</button>' + meetButton(camp.id, false) + '</div>'; }
+    } else if (tab === 'rumours') {
+      body = rumoursHere(camp.id, ar.slug, ar.label, 6) + mutterHere(camp, ar.slug, ar.label);
+      if (!body) body = '<p class="note" style="margin:0">Nothing is being said here yet.</p>';
+    } else if (tab === 'happen') {
+      var items = [], i;
+      for (i = 0; i <= 7; i++) { var hl = calHolidays(dayDate(t, day + i)); if (hl.length) items.push('<p style="margin:0 0 6px"><b>' + esc(hl.join(', ')) + '</b> <small class="note">' + (i === 0 ? 'today' : i === 1 ? 'tomorrow' : 'in ' + i + ' days') + '</small></p>'); }
+      var R = realm[camp.id], near = R && R.news && xy && m ? R.news.filter(function (n) { return n.ox != null && !n.petty && day >= num(n.day, 0) && day - num(n.day, 0) <= 30 && mapMiles(m, n.ox, n.oy, xy.x, xy.y) <= 6; }).slice(-5).reverse() : [];
+      near.forEach(function (n) { items.push('<div style="margin:0 0 8px"><small class="note">' + esc(dateShort(t, n.day)) + (n.deed ? ' · about the party' : '') + '</small>' + newsBoth(n) + '</div>'); });
+      var mine = holdingsFor(camp.id).filter(function (h) { return holdPlaceName(h) === ar.label; });
+      mine.forEach(function (h) { items.push('<p style="margin:0 0 6px">The party holds <b>' + esc(h.name) + '</b> here.</p>'); });
+      body = items.length ? items.join('') : '<p class="note" style="margin:0">Nothing out of the ordinary. A quiet day in ' + esc(ar.label) + '.</p>';
+    } else {
+      body = known ? (a.summary ? '<p style="margin:0 0 6px">' + inline(a.summary) + '</p>' : '') + (facts.length ? '<p class="arr-facts">' + facts.join('') + '</p>' : '') + '<div class="actions" style="margin:6px 0 0"><a class="btn small" href="#/a/' + encodeURIComponent(a.slug) + '">Read about ' + esc(a.title) + '</a></div>'
+        : '<p class="note" style="margin:0">No wiki page for ' + esc(ar.label) + ' yet.</p>';
+    }
+    return head + body + '<div class="actions"><button type="button" class="btn small quiet" data-act="arr-leave" data-camp="' + esc(camp.id) + '">Done in town</button></div></div></section>';
+  }
   function arrivalBlock(camp, compact) {
     var t = travel[camp.id], ar = t && t.arrival;
     if (!ar) return '';
@@ -9283,6 +9310,7 @@
         (dm && !compact ? '<div class="actions"><button type="button" class="btn small quiet" data-act="arr-leave" data-camp="' + esc(camp.id) + '">Done here</button></div>' : '') + '</div></section>';
     }
     var facts = known ? ['Type', 'Region', 'Holder', 'Ruler'].filter(function (k) { return a.fields && a.fields[k]; }).map(function (k) { return '<span><b>' + esc(k) + ':</b> ' + inline(String(a.fields[k])) + '</span>'; }) : [];
+    if (compact && dm) return townTabs(camp, ar, a, known, facts);
     var html = '<section class="block arrival"><h2 class="sec-title">You’ve arrived at ' + esc(ar.label) + '<small>' + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
       (known ? (a.summary ? '<p style="margin:0 0 6px">' + inline(a.summary) + '</p>' : '') + (facts.length ? '<p class="arr-facts">' + facts.join('') + '</p>' : '') + '<div class="actions" style="margin:6px 0 0"><a class="btn small" href="#/a/' + encodeURIComponent(a.slug) + '">Read about ' + esc(a.title) + '</a></div>'
         : '<p class="note" style="margin:0">' + (dm ? 'No wiki page for ' + esc(ar.label) + ' yet.' : 'Nothing written about this place yet.') + '</p>');
@@ -13643,6 +13671,7 @@
           sht.chronicle = shch; sb.from('travel_state').update({ chronicle: shch }).eq('campaign_id', shc).then(function (r) { if (r.error) fail(r.error); }); render();
         }
         break;
+      case 'town-tab': ui.townTab = el.getAttribute('data-tab') || 'about'; if (typeof AT !== 'undefined' && AT && AT.sel && AT.sel.t === 'town') refreshAtlas(); else render(); break;
       case 'tl-kind': ui.tl = ui.tl || {}; ui.tl.kind = el.getAttribute('data-k'); ui.tl.more = 0; render(); break;
       case 'tl-fid': ui.tl = ui.tl || {}; ui.tl.fid = el.getAttribute('data-f') || ''; ui.tl.more = 0; e.preventDefault(); render(); break;
       case 'tl-more': ui.tl = ui.tl || {}; ui.tl.more = (ui.tl.more || 0) + 1; render(); break;
@@ -15009,6 +15038,7 @@
       (TABLE ? '' : '<div class="at-tools">' +
       (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="party" title="The party">Party</button>') +
       (cityOfKey(AT.key) ? '<button type="button" class="at-btn" data-at="cityshops" aria-pressed="' + (AT.sel && AT.sel.t === 'cityshops' ? 'true' : 'false') + '" title="Shops in this city">Shops</button>' : '') +
+      (townHere() ? '<button type="button" class="at-btn" data-at="town" aria-pressed="' + (AT.sel && AT.sel.t === 'town' ? 'true' : 'false') + '" title="The town the party is in">Town</button>' : '') +
       (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="measure" aria-pressed="' + !!AT.measure + '" title="Measure distance">Measure</button>') +
       (cityOfKey(AT.key) ? '' : '<button type="button" class="at-btn" data-at="pins" aria-pressed="' + !AT.hidePins + '" title="Show or hide the place pins (they still open when tapped)">Pins</button>') +
       '<button type="button" class="at-btn" data-at="layers" aria-expanded="false" title="Layers">Layers</button>' +
@@ -15448,9 +15478,19 @@
   function closePanel() { AT.sel = null; AT.hist = []; AT.measure = null; refreshAtlas(); sendLink(); }
   // Draw a full page renderer into the panel instead of the page.
   function intoPanel(el, fn) { var keep = $view; $view = el; try { fn(); } finally { $view = keep; } }
+  function townHere() {
+    var camp = activeCamp(), t = camp && travel[camp.id]; return camp && t && t.arrival && !t.arrival.ruin && dmView() ? { camp: camp, t: t, ar: t.arrival } : null;
+  }
+  function townPanelHtml(h) {
+    var ar = h.ar, a = ar.slug ? articleBySlug(ar.slug) : null, known = !!a;
+    var facts = known ? ['Type', 'Region', 'Holder', 'Ruler'].filter(function (k) { return a.fields && a.fields[k]; }).map(function (k) { return '<span><b>' + esc(k) + ':</b> ' + inline(String(a.fields[k])) + '</span>'; }) : [];
+    return townTabs(h.camp, ar, a, known, facts);
+  }
   function renderPanel() {
     var panel = document.getElementById('at-panel'), body = document.getElementById('at-pb'), title = document.getElementById('at-pt');
     if (!panel) return;
+    var th = !TABLE ? townHere() : null;
+    if (th && !AT.sel && AT.townSeen !== th.camp.id + '|' + th.ar.label + '|' + th.ar.day) { AT.townSeen = th.camp.id + '|' + th.ar.label + '|' + th.ar.day; AT.sel = { t: 'town' }; ui.townTab = 'about'; if (window.innerWidth < 900 && AT.sheet === 'closed') AT.sheet = 'peek'; }
     var sel = AT.sel;
     panel.hidden = !sel;
     document.getElementById('at-back').hidden = !AT.hist.length;
@@ -15488,6 +15528,10 @@
         '</div><div id="at-art"></div>';
       body.innerHTML = html;
       intoPanel(document.getElementById('at-art'), function () { renderArticle(a.slug); });
+    } else if (sel.t === 'town') {
+      var tw = townHere();
+      title.textContent = tw ? 'Town · ' + midLabel(tw.ar.label) : 'Town';
+      body.innerHTML = tw ? townPanelHtml(tw) : '<div class="empty">The party isn’t in a town.</div>';
     } else if (sel.t === 'cityshops') {
       var cs = cityOfKey(sel.key), csa = cs ? articleBySlug(cs.slug) : null;
       var csl = csa ? shops.filter(function (x) { return x.place_id === csa.id && !isWanderer(x); }) : [];
@@ -15562,6 +15606,7 @@
     switch (a) {
       case 'hit': return pickHit((AT.hits || [])[num(el.getAttribute('data-i'), 0)]);
       case 'close': return closePanel();
+      case 'town': if (AT.sel && AT.sel.t === 'town') return closePanel(); return openSel({ t: 'town' }, true);
       case 'cityshops': if (AT.sel && AT.sel.t === 'cityshops') return closePanel(); return openSel({ t: 'cityshops', key: AT.key }, true);
       case 'shop-open': return openSel({ t: 'shop', id: el.getAttribute('data-id') });
       case 'back': AT.sel = AT.hist.pop() || null; return refreshAtlas();
