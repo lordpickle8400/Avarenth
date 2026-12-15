@@ -5588,12 +5588,28 @@
     var list = markers[m.id] || [];
     var existing = p.markerId ? list.filter(function (mk) { return mk.id === p.markerId; })[0]
       : list.filter(function (mk) { return mk.kind === p.kind && (p.kind !== 'character' || mk.character_id === p.characterId); })[0];
+    var tc = null, tw = null;
+    if (p.kind === 'party') {
+      Object.keys(travel).forEach(function (cid) { if (!tc && travel[cid].map_id === m.id) tc = cid; });
+      if (!tc && m.campaign_id && travel[m.campaign_id]) tc = m.campaign_id;
+      tw = tc ? nearTown(m.id, x, y) : null;
+    }
     var op = existing
       ? sb.from('map_markers').update({ x: x, y: y }).eq('id', existing.id)
       : sb.from('map_markers').insert({ map_id: m.id, kind: p.kind, character_id: p.kind === 'character' ? p.characterId : null, x: x, y: y });
     op.then(function (r) {
       if (r.error) return fail(r.error, 'Could not place that marker.');
-      loadMarkers(m.id).then(function () { toast('Placed'); render(); });
+      loadMarkers(m.id).then(function () {
+        if (p.kind !== 'party') { toast('Placed'); render(); return; }
+        // Dropping the party on a town counts as arriving there; dragging away clears it.
+        var cur = tc ? travel[tc].arrival : null;
+        if (tc && tw && !tw.ruin && !(cur && cur.label === tw.label)) {
+          var ar = { label: tw.label, slug: tw.slug || tw.article_slug || '', day: Number(travel[tc].day || 0) };
+          return saveTravel(tc, { arrival: ar }).then(function () { toast('Arrived at ' + midLabel(tw.label)); render(); });
+        }
+        if (tc && !tw && cur && !cur.ruin) return saveTravel(tc, { arrival: null }).then(function () { toast('Placed'); render(); });
+        toast('Placed'); render();
+      });
     });
   }
 
