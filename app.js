@@ -327,7 +327,7 @@
   }
   function loadTravel() {
     return Promise.all([
-      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen, realism, chronicle'),
+      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen, realism, chronicle, webs'),
       sb.from('travel_log').select('id, campaign_id, day, text, miles, map_id, from_x, from_y, to_x, to_y, food_used, paid, created_at').order('created_at', { ascending: false }).limit(500)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
@@ -359,7 +359,7 @@
   }
 
   var NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['supplies', 'Supplies'], ['screen', 'DM screen'], ['journey-rules', 'Journey rules'], ['holdings', 'Holdings'], ['realm', 'Realm'], ['battles', 'Battles'], ['reputation', 'Reputation'], ['crimes', 'Crimes'], ['spells', 'Spells'], ['homebrew', 'Homebrew'], ['rules', 'Rules'], ['members', 'Players'], ['support', 'Support']];
-  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['holdings', 'Holdings'], ['chronicle', 'Chronicle'], ['homebrew', 'Homebrew'], ['support', 'Support']];
+  var PLAYER_NAV = [['map', 'Map'], ['wiki', 'Wiki'], ['party', 'Party'], ['rules', 'Rules'], ['spells', 'Spells'], ['quests', 'Quests'], ['supplies', 'Supplies'], ['holdings', 'Holdings'], ['chronicle', 'Chronicle'], ['webs', 'Webs'], ['homebrew', 'Homebrew'], ['support', 'Support']];
   var CAMP_ROUTES = { travel: 1, 'journey-rules': 1, shops: 1, holdings: 1, realm: 1, battles: 1, reputation: 1, crimes: 1 };
   // Top tabs: each person picks which sections sit in the bar; the rest live under More.
   var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'supplies'], player: ['wiki', 'map', 'party', 'spells', 'quests'] };
@@ -483,7 +483,7 @@
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
       var psec = ({ '': 'wiki', wiki: 'wiki', campaign: 'wiki', map: 'map', a: 'map', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters', join: 'characters', rules: 'rules', party: 'party', supplies: 'party', spells: 'spells', 'spell-new': 'spells', homebrew: 'homebrew', calendar: 'map', weather: 'map', quests: 'quests', support: 'support' })[r.name] || '';
       var pcamp = activeCamp();
-      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + ((k === 'holdings' || k === 'chronicle') && pcamp ? '/' + encodeURIComponent(pcamp.slug) : ''); });
+      $tabs.innerHTML = tabsHtml(PLAYER_NAV, psec, function (k) { return k === 'wiki' && pcamp ? '#/campaign/' + encodeURIComponent(pcamp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + ((k === 'holdings' || k === 'chronicle' || k === 'webs') && pcamp ? '/' + encodeURIComponent(pcamp.slug) : ''); });
       $tabs.hidden = false;
       return;
     }
@@ -593,6 +593,7 @@
       case 'spells': return renderSpells();
       case 'holdings': return renderHoldings(r.arg);
       case 'chronicle': return renderChronicle(r.arg);
+      case 'webs': return renderWebs(r.arg);
       case 'spell-new': return renderSpellForm('');
       case 'homebrew': return renderHomebrew(r.arg);
       case 'account': return renderAccount();
@@ -9989,6 +9990,7 @@
   }
   // Where the party goes, they learn. Anything that happened near the party in the last four months becomes Known.
   var chronQ = Promise.resolve();
+  function websSave(campId) { chronQ = chronQ.then(function () { var t = travel[campId]; return sb.from('travel_state').update({ webs: t.webs || {} }).eq('campaign_id', campId); }).then(function (r) { if (r && r.error) console.warn('webs', r.error.message); }, function () {}); return chronQ; }
   function chronSave(campId) { chronQ = chronQ.then(function () { var t = travel[campId]; return sb.from('travel_state').update({ chronicle: t.chronicle || [] }).eq('campaign_id', campId); }).then(function (r) { if (r && r.error) console.warn('chronicle', r.error.message); }, function () {}); return chronQ; }
   // Arriving somewhere puts it on the record: logged as Known, and its page opens to the players.
   var VISIT_KINDS = { place: 1, town: 1, castle: 1, manor: 1, ruin: 1, stop: 1, vassal: 1, shop: 1, workshop: 1 };
@@ -12993,7 +12995,7 @@
   }
   var TL_KINDS = [['all', 'Everything'], ['death', 'Deaths'], ['wed', 'Weddings'], ['birth', 'Births'], ['seat', 'Seats'], ['party', 'The party'], ['other', 'Other']];
   /* ---------- Webs: who is tied to whom (DM only) ---------- */
-  var WEB_TABS = [['diplo', 'Diplomacy'], ['family', 'Family'], ['feudal', 'Feudal'], ['standing', 'Standing']];
+  var WEB_TABS = [['diplo', 'Diplomacy'], ['family', 'Family'], ['feudal', 'Feudal'], ['standing', 'Standing'], ['money', 'Money']];
   var WEB_COL = { '-3': '#c4483c', '-2': '#d27a3c', '-1': '#c9a24a', '0': '#7d8590', '1': '#9bb872', '2': '#5fa67e', '3': '#4fa3c7' };
   function webShort(f) { return String(f.name || '').replace(/^House /, ''); }
   function webCircle(list, cx, cy, r) { return list.map(function (f, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / list.length; return { f: f, x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), a: a }; }); }
@@ -13007,29 +13009,30 @@
     var cur = ui.webTab || 'diplo';
     return '<div class="actions tight" style="margin:0 0 12px">' + WEB_TABS.map(function (t) { return '<button type="button" class="btn small' + (cur === t[0] ? ' primary' : ' quiet') + '" data-act="web-tab" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
   }
-  function webDiplo(R) {
-    var fs = R.factions.filter(function (f) { return f.tier !== 'minor'; }), sel = ui.webSel, pts = webCircle(fs, 180, 180, 118), by = {};
+  function diploSvg(fs, sel) {
+    var pts = webCircle(fs, 180, 180, 118), by = {};
     pts.forEach(function (p) { by[p.f.id] = p; });
-    var svg = '<svg viewBox="-70 -10 500 380" width="100%" role="img" aria-label="How the great houses stand with each other" style="max-width:520px;display:block;margin:0 auto">', done = {};
+    var svg = '<svg viewBox="-70 -10 500 380" width="100%" role="img" aria-label="How the houses stand with each other" style="max-width:520px;display:block;margin:0 auto">', done = {};
     fs.forEach(function (f) { Object.keys(f.rel || {}).forEach(function (o) {
       var v = relOf(f, o), k = [f.id, o].sort().join('|'); if (!v || done[k] || !by[o]) return; done[k] = 1;
       var hot = sel && (sel === f.id || sel === o), A = by[f.id], B = by[o];
       svg += '<line x1="' + A.x.toFixed(1) + '" y1="' + A.y.toFixed(1) + '" x2="' + B.x.toFixed(1) + '" y2="' + B.y.toFixed(1) + '" stroke="' + WEB_COL[String(v)] + '" stroke-width="' + (0.8 + Math.abs(v) * 0.9) + '" opacity="' + (sel ? (hot ? 0.95 : 0.1) : 0.6) + '"' + (v < 0 ? ' stroke-dasharray="5 3"' : '') + '></line>';
     }); });
     pts.forEach(function (p) { p.col = '#d6a84a'; svg += webNode(p, sel === p.f.id, sel && sel !== p.f.id && !(relOf(by[sel] ? by[sel].f : {}, p.f.id))); });
-    svg += '</svg>';
-    var key = '<p class="note" style="text-align:center;margin:6px 0 0">Solid line: friends and allies. Dashed: cold, enemies, feuds. Thicker means stronger. Tap a house.</p>';
-    var det = '';
-    if (sel && by[sel]) {
-      var f = by[sel].f, rows = R.factions.filter(function (o) { return o.id !== f.id && relOf(f, o.id); }).sort(function (a, b) { return relOf(f, b.id) - relOf(f, a.id); });
+    return svg + '</svg><p class="note" style="text-align:center;margin:6px 0 0">Solid line: friends and allies. Dashed: cold, enemies, feuds. Thicker means stronger. Tap a house.</p>';
+  }
+  function webDiplo(R, camp) {
+    var fs = R.factions.filter(function (f) { return f.tier !== 'minor'; }), sel = ui.webSel, sh = ((travel[camp.id] || {}).webs || {}).dip || {}, svg = diploSvg(fs, sel), det = '';
+    if (sel && fs.some(function (f) { return f.id === sel; })) {
+      var f = fs.filter(function (x) { return x.id === sel; })[0], rows = R.factions.filter(function (o) { return o.id !== f.id && relOf(f, o.id); }).sort(function (a, b) { return relOf(f, b.id) - relOf(f, a.id); });
       det = '<section class="block"><h2 class="sec-title">' + esc(f.name) + '<small>' + rows.length + ' ties</small></h2><div class="tbl">' +
         (rows.length ? rows.map(function (o) { var v = relOf(f, o.id); return '<div class="tbl-row"><div class="main"><b>' + esc(o.name) + '</b><span style="color:' + WEB_COL[String(v)] + '">' + esc(relWord(v)) + '</span></div><div class="actions tight"><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="' + esc(o.id) + '" data-d="-1" aria-label="Cooler">−</button><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="' + esc(o.id) + '" data-d="1" aria-label="Warmer">+</button></div></div>'; }).join('') : '<div class="empty">No ties yet.</div>') +
-        '</div><p class="note">Use − and + to mark a feud or an alliance by hand. Both houses move together.</p></section>';
+        '</div><p class="note">Use − and + to mark a feud or an alliance by hand. Both houses move together. Sharing shows the party this house and its ties to the other great houses as they stand now.</p><div class="actions">' + webShare('dip', f.id, !!sh[f.id], 'Show the party these ties') + '</div></section>';
     } else det = '<p class="note" style="text-align:center">Pick a house to see its ties and change them.</p>';
-    return svg + key + det;
+    return svg + det;
   }
-  function webStanding(R) {
-    var fs = R.factions.filter(function (f) { return f.tier !== 'minor'; }), sel = ui.webSel, cx = 180, cy = 180, pts = fs.map(function (f, i) {
+  function standingSvg(fs, sel) {
+    var cx = 180, cy = 180, pts = fs.map(function (f, i) {
       var v = num(f.party, 0), a = -Math.PI / 2 + i * 2 * Math.PI / fs.length, rr = 42 + (3 - v) * 21; return { f: f, a: a, x: cx + rr * Math.cos(a), y: cy + rr * Math.sin(a), col: WEB_COL[String(v)] };
     });
     var svg = '<svg viewBox="-70 -10 500 380" width="100%" role="img" aria-label="How each house sees the party" style="max-width:520px;display:block;margin:0 auto">';
@@ -13037,51 +13040,90 @@
     pts.forEach(function (p) { svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '" stroke="' + p.col + '" stroke-width="1" opacity="0.35"></line>'; });
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="14" fill="#d6a84a" stroke="#fff" stroke-width="2"></circle><text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#1b1d22">Party</text>';
     pts.forEach(function (p) { svg += webNode(p, sel === p.f.id, false); });
-    svg += '</svg><p class="note" style="text-align:center;margin:6px 0 0">The closer to the party, the warmer they feel. Tap a house.</p>';
-    var all = R.factions.filter(function (f) { return num(f.party, 0) !== 0; }).sort(function (a, b) { return num(b.party, 0) - num(a.party, 0); });
-    var list = '<section class="block"><h2 class="sec-title">Who has a view<small>' + all.length + '</small></h2><div class="tbl">' + (all.length ? all.map(function (f) { var v = num(f.party, 0); return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span style="color:' + WEB_COL[String(v)] + '">' + esc(relWord(v)) + '</span></div><div class="actions tight"><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="party" data-d="-1" aria-label="Cooler">−</button><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="party" data-d="1" aria-label="Warmer">+</button></div></div>'; }).join('') : '<div class="empty">Nobody has formed a view of the party yet.</div>') + '</div></section>';
-    return svg + list;
+    return svg + '</svg><p class="note" style="text-align:center;margin:6px 0 0">The closer to the party, the warmer they feel. Tap a house.</p>';
   }
-  function webFamily(R, camp, now) {
-    var L = R.life || { p: {} }, ids = Object.keys(L.p).filter(function (id) { return L.p[id] && L.p[id].h; }), byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
-    if (!ids.length) return '<div class="empty">No families yet. Open the realm page once so the houses can be set up.</div>';
-    var grand = Object.keys(LIFE_CANON).filter(function (id) { return L.p[id] && L.p[id].h; }), rest = ids.filter(function (id) { return !LIFE_CANON[id]; });
-    var cur = ui.webHouse && L.p[ui.webHouse] ? ui.webHouse : (grand[0] || ids[0]), P = L.p[cur], f = byId[cur] || { name: cur };
-    var chips = '<div class="actions tight" style="margin:0 0 8px">' + grand.map(function (id) { var x = byId[id]; return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(x ? webShort(x) : id) + '</button>'; }).join('') + '</div>' +
-      (rest.length ? '<div class="field" style="margin:0 0 12px"><label for="web-sel" class="sr">Lesser houses</label><select class="input" id="web-sel" data-act="web-house-sel"><option value="">Lesser houses and holders…</option>' + rest.map(function (id) { var x = byId[id]; return '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(x ? x.name : id) + '</option>'; }).join('') + '</select></div>' : '');
-    function age(p) { return Math.floor(lifeAge(p, now)) + (p.g ? '?' : ''); }
+  function webStanding(R, camp) {
+    var fs = R.factions.filter(function (f) { return f.tier !== 'minor'; }), sh = ((travel[camp.id] || {}).webs || {}).st || {};
+    var all = R.factions.filter(function (f) { return num(f.party, 0) !== 0; }).sort(function (a, b) { return num(b.party, 0) - num(a.party, 0); });
+    var list = '<section class="block"><h2 class="sec-title">Who has a view<small>' + all.length + '</small></h2><div class="tbl">' + (all.length ? all.map(function (f) { var v = num(f.party, 0); return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span style="color:' + WEB_COL[String(v)] + '">' + esc(relWord(v)) + '</span></div><div class="actions tight"><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="party" data-d="-1" aria-label="Cooler">−</button><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="party" data-d="1" aria-label="Warmer">+</button>' + webShareSm('st', f.id, !!sh[f.id]) + '</div></div>'; }).join('') : '<div class="empty">Nobody has formed a view of the party yet.</div>') + '</div><p class="note">Share puts a house on the party’s own web, at how it feels about them right now.</p></section>';
+    return standingSvg(fs, ui.webSel) + list;
+  }
+  /* Money: who lent what to whom. Gold on hand sits in the list, and the arrows follow the loans. */
+  function webMoney(R, camp) {
+    var E = R.econ || {}, loans = (E.loans || []).filter(function (l) { return l.bal > 0; }), byId = {}, sh = ((travel[camp.id] || {}).webs || {}).debt || {}; R.factions.forEach(function (f) { byId[f.id] = f; });
+    var ids = []; loans.forEach(function (l) { [l.from, l.to].forEach(function (x) { if (byId[x] && ids.indexOf(x) < 0) ids.push(x); }); });
+    if (!loans.length) return '<div class="empty">No house owes another anything right now.</div>';
+    var nodes = ids.map(function (id) { return byId[id]; }), pts = webCircle(nodes, 180, 180, 112), by = {}; pts.forEach(function (p) { by[p.f.id] = p; });
+    var sel = ui.webSel, svg = webDebtSvg(loans.map(function (l) { return { a: l.from, b: l.to, w: l.bal }; }), pts, by, sel);
+    var rows = loans.filter(function (l) { return !sel || l.from === sel || l.to === sel; }).sort(function (a, b) { return b.bal - a.bal; }).map(function (l) {
+      var k = l.from + '|' + l.to, A = byId[l.from], B = byId[l.to];
+      return '<div class="tbl-row"><div class="main"><b>' + esc(A ? A.name : l.from) + ' → ' + esc(B ? B.name : l.to) + '</b><span>' + gp(l.bal) + ' owed, ' + (Math.round(num(l.rate, 0) * 1000) / 10) + '% a month</span></div><div class="actions tight">' + webShareSm('debt', k, !!sh[k]) + '</div></div>';
+    }).join('');
+    var gold = sel && E.gold && E.gold[sel] != null ? '<p class="prose">' + esc(byId[sel].name) + ' has about ' + gp(E.gold[sel]) + ' on hand.</p>' : '';
+    return svg + gold + '<section class="block"><h2 class="sec-title">Loans<small>' + (rows.split('tbl-row').length - 1) + '</small></h2><div class="tbl">' + rows + '</div><p class="note">The arrow runs from the house that lent to the house that owes. Share shows the party the debt, never the amount.</p></section>';
+  }
+  function webDebtSvg(edges, pts, by, sel) {
+    var svg = '<svg viewBox="-70 -10 500 380" width="100%" role="img" aria-label="Who owes whom" style="max-width:520px;display:block;margin:0 auto"><defs><marker id="wdarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d6a84a"></path></marker></defs>';
+    edges.forEach(function (e) {
+      var A = by[e.a], B = by[e.b]; if (!A || !B) return;
+      var dx = B.x - A.x, dy = B.y - A.y, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L, hot = sel && (sel === e.a || sel === e.b);
+      svg += '<line x1="' + (A.x + ux * 10).toFixed(1) + '" y1="' + (A.y + uy * 10).toFixed(1) + '" x2="' + (B.x - ux * 12).toFixed(1) + '" y2="' + (B.y - uy * 12).toFixed(1) + '" stroke="#d6a84a" stroke-width="' + (e.w ? Math.min(5, 1 + Math.max(0, Math.log10(e.w / 1000))) : 2).toFixed(1) + '" opacity="' + (sel ? (hot ? 0.95 : 0.15) : 0.7) + '" marker-end="url(#wdarr)"></line>';
+    });
+    pts.forEach(function (p) { p.col = '#d6a84a'; svg += webNode(p, sel === p.f.id, false); });
+    return svg + '</svg>';
+  }
+  function webShareSm(kind, id, on) { return '<button type="button" class="btn small ' + (on ? 'primary' : 'quiet') + '" data-act="web-share" data-kind="' + kind + '" data-id="' + esc(id) + '" aria-label="' + (on ? 'Hide from the party' : 'Show the party') + '">' + (on ? 'Shown ✓' : 'Share') + '</button>'; }
+  /* One family, as plain data: {lord,wife,kids:[{n,a,tag,dash,sp}]}. The DM's view adds ages and secrets; what the party is shown leaves both out. */
+  function famData(P, byId, now, secrets) {
+    function a(p) { return secrets ? Math.floor(lifeAge(p, now)) + (p.g ? '?' : '') : ''; }
+    var d = { lord: { n: P.h.n, a: a(P.h) }, wife: P.h.sw ? { n: P.h.sw.n, a: a({ b: P.h.sw.b, g: P.h.sw.g }), from: P.h.sw.from ? (byId[P.h.sw.from] || { name: P.h.sw.from }).name : '' } : null, kids: [] };
+    if (P.e) d.kids.push({ n: P.e.n, a: a(P.e), tag: 'heir', sp: P.e.sw ? { n: P.e.sw.n, a: a({ b: P.e.sw.b, g: P.e.sw.g }) } : null });
+    (P.k || []).forEach(function (k) { d.kids.push({ n: k.n, a: a(k), tag: 'child' }); });
+    (P.b || []).forEach(function (b) { if (b.ack || secrets) d.kids.push({ n: b.n, a: a(b), tag: b.ack ? 'natural' : 'secret', dash: true }); });
+    return d;
+  }
+  function famSvg(d, title) {
     function box(x, y, p, o) {
-      o = o || {}; var w = 96, h = 40, c = o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : '#5a6270';
+      o = o || {}; var w = 96, h = 40, c = o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : '#5a6270', sub = (o.tag ? o.tag : '') + (p.a ? (o.tag ? ' · ' : '') + p.a : '');
       return '<g><rect x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="7" fill="#22252b" stroke="' + c + '" stroke-width="1.6"' + (o.dash ? ' stroke-dasharray="4 3"' : '') + '></rect>' +
-        '<text x="' + x + '" y="' + (y + 17) + '" text-anchor="middle" font-size="11" fill="#e8e4d8">' + esc(String(p.n).slice(0, 15)) + '</text>' +
-        '<text x="' + x + '" y="' + (y + 31) + '" text-anchor="middle" font-size="9.5" fill="#9aa0aa">' + esc((o.tag ? o.tag + ' · ' : '') + age(p)) + '</text></g>';
+        '<text x="' + x + '" y="' + (y + (sub ? 17 : 24)) + '" text-anchor="middle" font-size="11" fill="#e8e4d8">' + esc(String(p.n).slice(0, 15)) + '</text>' +
+        (sub ? '<text x="' + x + '" y="' + (y + 31) + '" text-anchor="middle" font-size="9.5" fill="#9aa0aa">' + esc(sub) + '</text>' : '') + '</g>';
     }
-    var kids = [], bst = (P.b || []).slice();
-    if (P.e) kids.push({ p: P.e, tag: 'heir' }); (P.k || []).forEach(function (k) { kids.push({ p: k, tag: 'child' }); });
-    bst.forEach(function (b) { kids.push({ p: b, dash: true, tag: b.ack ? 'natural' : 'secret' }); });
-    var W = Math.max(360, kids.length * 104 + 16), cx = W / 2, svg = '<svg viewBox="0 0 ' + W + ' 260" width="' + W + '" height="260" role="img" aria-label="Family of ' + esc(f.name) + '" style="display:block">';
-    var hx = P.h.sw ? cx - 56 : cx;
-    if (P.h.sw) svg += '<line x1="' + (hx + 48) + '" y1="26" x2="' + (cx + 8) + '" y2="26" stroke="#d6a84a" stroke-width="2"></line>' + box(cx + 56, 6, { n: P.h.sw.n, b: P.h.sw.b, g: P.h.sw.g }, { tag: 'wife' });
-    svg += box(hx, 6, P.h, { head: true, tag: 'lord' });
-    var midx = P.h.sw ? cx : hx;
+    var kids = d.kids, W = Math.max(360, kids.length * 104 + 16), cx = W / 2, svg = '<svg viewBox="0 0 ' + W + ' 260" width="' + W + '" height="260" role="img" aria-label="Family of ' + esc(title) + '" style="display:block">';
+    var hx = d.wife ? cx - 56 : cx;
+    if (d.wife) svg += '<line x1="' + (hx + 48) + '" y1="26" x2="' + (cx + 8) + '" y2="26" stroke="#d6a84a" stroke-width="2"></line>' + box(cx + 56, 6, d.wife, { tag: 'wife' });
+    svg += box(hx, 6, d.lord, { head: true, tag: 'lord' });
+    var midx = d.wife ? cx : hx;
     if (kids.length) {
       svg += '<line x1="' + midx + '" y1="46" x2="' + midx + '" y2="100" stroke="#5a6270" stroke-width="1.5"></line>';
       var x0 = cx - (kids.length - 1) * 52;
       kids.forEach(function (k, i) {
         var kx = x0 + i * 104;
-        svg += '<path d="M' + midx + ' 100 V114 H' + kx + ' V128" fill="none" stroke="' + (k.dash ? '#8a6bb0' : '#5a6270') + '" stroke-width="1.5"' + (k.dash ? ' stroke-dasharray="4 3"' : '') + '></path>' + box(kx, 128, k.p, k);
-        if (k.tag === 'heir' && k.p.sw) svg += '<line x1="' + kx + '" y1="168" x2="' + kx + '" y2="188" stroke="#d6a84a" stroke-width="2"></line>' + box(kx, 188, k.p.sw, { tag: 'spouse' });
+        svg += '<path d="M' + midx + ' 100 V114 H' + kx + ' V128" fill="none" stroke="' + (k.dash ? '#8a6bb0' : '#5a6270') + '" stroke-width="1.5"' + (k.dash ? ' stroke-dasharray="4 3"' : '') + '></path>' + box(kx, 128, k, k);
+        if (k.sp) svg += '<line x1="' + kx + '" y1="168" x2="' + kx + '" y2="188" stroke="#d6a84a" stroke-width="2"></line>' + box(kx, 188, k.sp, { tag: 'spouse' });
       });
     }
-    svg += '</svg>';
-    var notes = [];
-    if (P.h.sw) notes.push('Wife: ' + esc(P.h.sw.n) + (P.h.sw.from ? ' of ' + esc((byId[P.h.sw.from] || { name: P.h.sw.from }).name) : '') + '.'); else notes.push('Unmarried.');
+    return svg + '</svg>';
+  }
+  function webShare(kind, id, on, what) {
+    return '<button type="button" class="btn small ' + (on ? 'primary' : 'quiet') + '" data-act="web-share" data-kind="' + kind + '" data-id="' + esc(id) + '">' + (on ? 'Shown to the party ✓ (tap to hide)' : what) + '</button>';
+  }
+  function webFamily(R, camp, now) {
+    var L = R.life || { p: {} }, ids = Object.keys(L.p).filter(function (id) { return L.p[id] && L.p[id].h; }), byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
+    if (!ids.length) return '<div class="empty">No families yet. Open the realm page once so the houses can be set up.</div>';
+    var grand = Object.keys(LIFE_CANON).filter(function (id) { return L.p[id] && L.p[id].h; }), rest = ids.filter(function (id) { return !LIFE_CANON[id]; });
+    var cur = ui.webHouse && L.p[ui.webHouse] ? ui.webHouse : (grand[0] || ids[0]), P = L.p[cur], f = byId[cur] || { name: cur }, sh = ((travel[camp.id] || {}).webs || {}).fam || {};
+    var chips = '<div class="actions tight" style="margin:0 0 8px">' + grand.map(function (id) { var x = byId[id]; return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(x ? webShort(x) : id) + '</button>'; }).join('') + '</div>' +
+      (rest.length ? '<div class="field" style="margin:0 0 12px"><label for="web-sel" class="sr">Lesser houses</label><select class="input" id="web-sel" data-act="web-house-sel"><option value="">Lesser houses and holders…</option>' + rest.map(function (id) { var x = byId[id]; return '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(x ? x.name : id) + '</option>'; }).join('') + '</select></div>' : '');
+    var d = famData(P, byId, now, true), notes = [];
+    if (d.wife) notes.push('Wife: ' + esc(d.wife.n) + (d.wife.from ? ' of ' + esc(d.wife.from) : '') + '.'); else notes.push('Unmarried.');
     if (P.e && P.e.sec) notes.push('<b>DM only:</b> the heir is secretly not his.');
     (P.b || []).forEach(function (b) { if (!b.ack) notes.push('<b>DM only:</b> ' + esc(b.n) + ' is a secret natural child.'); });
-    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2><div style="overflow-x:auto;padding-bottom:6px">' + svg + '</div><p class="note">Gold: the lord. Purple dashes: natural children, secret ones marked.</p><p class="prose">' + notes.join(' ') + '</p>';
+    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2><div style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name) + '</div><p class="note">Gold: the lord. Purple dashes: natural children, secret ones marked.</p><p class="prose">' + notes.join(' ') + '</p>' +
+      '<p class="note">Sharing shows the party the lord, wife, heir, children and any acknowledged natural children. No ages, no secrets.</p><div class="actions">' + webShare('fam', cur, !!sh[cur], 'Show the party this family') + '</div>';
   }
-  function webFeudal(R) {
-    var kids = {}, byId = {}, E = R.econ || {}; R.factions.forEach(function (f) { byId[f.id] = f; });
+  function webFeudal(R, camp) {
+    var kids = {}, byId = {}, E = R.econ || {}, shf = ((travel[camp.id] || {}).webs || {}).feu || {}; R.factions.forEach(function (f) { byId[f.id] = f; });
     R.factions.forEach(function (f) { var l = liegeIdOf(f); if (l && byId[l] && l !== f.id) (kids[l] = kids[l] || []).push(f); });
     var roots = R.factions.filter(function (f) { var l = liegeIdOf(f); return !(l && byId[l] && l !== f.id) && (kids[f.id] || []).length; });
     function node(f, d, seen) {
@@ -13089,20 +13131,47 @@
       var lo = E.loy && E.loy[f.id] != null ? num(E.loy[f.id], 5) : null, st = E.vs && E.vs[f.id] ? (E.vs[f.id].st || E.vs[f.id]) : '', ch = (kids[f.id] || []).slice().sort(function (a, b) { return num(b.strength, 0) - num(a.strength, 0); });
       var bar = lo != null ? '<span style="display:inline-block;width:46px;height:6px;border-radius:3px;background:#2a2d34;vertical-align:middle;margin-right:6px"><i style="display:block;height:6px;border-radius:3px;width:' + Math.round(Math.min(10, lo) * 10) + '%;background:' + (lo >= 5 ? '#5fa67e' : lo >= 3.5 ? '#c9a24a' : '#c4483c') + '"></i></span>' + esc(loyWord(lo, typeof st === 'string' ? st : '')) : '';
       var open = d < 1 || (ui.webOpen || {})[f.id];
-      return '<div style="margin-left:' + (d ? 14 : 0) + 'px;' + (d ? 'border-left:2px solid #3a3e47;padding-left:10px;' : '') + 'margin-top:6px"><div class="tbl-row"' + (ch.length && d ? ' data-act="web-open" data-id="' + esc(f.id) + '" style="padding:6px 8px;cursor:pointer"' : ' style="padding:6px 8px"') + '><div class="main"><b>' + esc(f.name) + '</b><span>' + (f.type ? esc(f.type) : '') + (ch.length ? ' · ' + ch.length + ' sworn ' + (d ? (open ? '▾' : '▸') : '') : '') + '</span></div><span class="note">' + bar + '</span></div>' + (open ? ch.map(function (c) { return node(c, d + 1, seen); }).join('') : '') + '</div>';
+      return '<div style="margin-left:' + (d ? 14 : 0) + 'px;' + (d ? 'border-left:2px solid #3a3e47;padding-left:10px;' : '') + 'margin-top:6px"><div class="tbl-row"' + (ch.length && d ? ' data-act="web-open" data-id="' + esc(f.id) + '" style="padding:6px 8px;cursor:pointer"' : ' style="padding:6px 8px"') + '><div class="main"><b>' + esc(f.name) + '</b><span>' + (f.type ? esc(f.type) : '') + (ch.length ? ' · ' + ch.length + ' sworn ' + (d ? (open ? '▾' : '▸') : '') : '') + '</span></div><span class="note">' + bar + '</span>' + (ch.length ? webShareSm('feu', f.id, !!shf[f.id]) : '') + '</div>' + (open ? ch.map(function (c) { return node(c, d + 1, seen); }).join('') : '') + '</div>';
     }
-    return roots.length ? '<p class="note">Who swears to whom. The bar is loyalty to the lord above. Tap a lord to open or close the men sworn to him.</p>' + roots.map(function (r) { return node(r, 0, {}); }).join('') : '<div class="empty">No sworn lords are set up yet.</div>';
+    return roots.length ? '<p class="note">Who swears to whom. The bar is loyalty to the lord above. Tap a lord to open or close the men sworn to him. Share shows the party a lord and his sworn men, never the loyalty.</p>' + roots.map(function (r) { return node(r, 0, {}); }).join('') : '<div class="empty">No sworn lords are set up yet.</div>';
+  }
+  /* What the DM has chosen to show the party. Built only from the shared copy; the realm itself never reaches a player. */
+  function renderPlayerWebs(camp) {
+    var W = (travel[camp.id] || {}).webs || {}, tab = ui.webTab || 'diplo', sel = ui.webSel, body = '', none = '<div class="empty">Nothing here yet. You will see ties and standings once you have learned of them.</div>';
+    var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a></p><h1>The webs</h1></div></section><div class="page">';
+    if (tab === 'diplo') {
+      var ds = W.dip || {}, pf = {}, ids = Object.keys(ds);
+      ids.forEach(function (id) { pf[id] = pf[id] || { id: id, name: ds[id].n, rel: {} }; (ds[id].ties || []).forEach(function (t) { pf[t.id] = pf[t.id] || { id: t.id, name: t.n, rel: {} }; pf[id].rel[t.id] = t.v; }); });
+      var fs = Object.keys(pf).map(function (k) { return pf[k]; });
+      body = !fs.length ? none : diploSvg(fs, sel) + (sel && ds[sel] ? '<section class="block"><h2 class="sec-title">' + esc(ds[sel].n) + '</h2><div class="tbl">' + (ds[sel].ties || []).map(function (t) { return '<div class="tbl-row"><div class="main"><b>' + esc(t.n) + '</b><span style="color:' + WEB_COL[String(t.v)] + '">' + esc(relWord(t.v)) + '</span></div></div>'; }).join('') + '</div></section>' : '');
+    } else if (tab === 'family') {
+      var fm = W.fam || {}, fk = Object.keys(fm), cur = ui.webHouse && fm[ui.webHouse] ? ui.webHouse : fk[0];
+      body = !fk.length ? none : '<div class="actions tight" style="margin:0 0 12px">' + fk.map(function (id) { return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(String(fm[id].n).replace(/^House /, '')) + '</button>'; }).join('') + '</div><h2 class="sec-title" style="margin-top:0">' + esc(fm[cur].n) + '</h2><div style="overflow-x:auto;padding-bottom:6px">' + famSvg(fm[cur], fm[cur].n) + '</div>';
+    } else if (tab === 'feudal') {
+      var fe = W.feu || {}, fl = Object.keys(fe);
+      body = !fl.length ? none : fl.map(function (id) { return '<section class="block"><h2 class="sec-title">' + esc(fe[id].n) + '<small>' + (fe[id].sworn || []).length + ' sworn</small></h2><div class="tbl">' + (fe[id].sworn || []).map(function (x) { return '<div class="tbl-row"><div class="main"><b>' + esc(x.n) + '</b></div></div>'; }).join('') + '</div></section>'; }).join('');
+    } else if (tab === 'standing') {
+      var st = W.st || {}, sl = Object.keys(st).map(function (id) { return { id: id, name: st[id].n, party: st[id].v }; });
+      body = !sl.length ? none : standingSvg(sl, sel) + '<section class="block"><div class="tbl">' + sl.sort(function (a, b) { return b.party - a.party; }).map(function (x) { return '<div class="tbl-row"><div class="main"><b>' + esc(x.name) + '</b><span style="color:' + WEB_COL[String(x.party)] + '">' + esc(relWord(x.party)) + '</span></div></div>'; }).join('') + '</div></section>';
+    } else {
+      var db = W.debt || {}, dk = Object.keys(db), nodes = {}, edges = [];
+      dk.forEach(function (k) { var d = db[k]; nodes[d.a] = { id: d.a, name: d.an }; nodes[d.b] = { id: d.b, name: d.bn }; edges.push({ a: d.a, b: d.b, w: 0 }); });
+      var nl = Object.keys(nodes).map(function (k) { return nodes[k]; }), pts = webCircle(nl, 180, 180, 112), by = {}; pts.forEach(function (p) { by[p.f.id] = p; });
+      body = !dk.length ? none : webDebtSvg(edges, pts, by, sel) + '<section class="block"><div class="tbl">' + dk.map(function (k) { var d = db[k]; return '<div class="tbl-row"><div class="main"><b>' + esc(d.an) + ' lent to ' + esc(d.bn) + '</b></div></div>'; }).join('') + '</div></section>';
+    }
+    $view.innerHTML = head + webTabs(camp) + body + '</div>';
   }
   function renderWebs(slug) {
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
-    var camp = campaignBySlug(slug);
+    var camp = campaignBySlug(slug) || activeCamp();
+    if (camp && !isDM()) return renderPlayerWebs(camp);
     if (!camp || !isDM()) { location.replace('#/wiki'); return; }
     var t = travel[camp.id];
     if (!loaded.realm) { loadRealm().then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Opening the webs…</div></div>'; return; }
     var R = realm[camp.id], q = encodeURIComponent(camp.slug);
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + q + '">The realm</a></p><h1>The webs</h1></div></section><div class="page">';
     if (!R || !R.factions || !t) { $view.innerHTML = head + '<div class="empty">Open the realm page first so the houses can be set up.</div></div>'; return; }
-    var tab = ui.webTab || 'diplo', body = tab === 'family' ? webFamily(R, camp, calAbs(t, num(t.day, 0))) : tab === 'feudal' ? webFeudal(R) : tab === 'standing' ? webStanding(R) : webDiplo(R);
+    var tab = ui.webTab || 'diplo', body = tab === 'family' ? webFamily(R, camp, calAbs(t, num(t.day, 0))) : tab === 'feudal' ? webFeudal(R, camp) : tab === 'standing' ? webStanding(R, camp) : tab === 'money' ? webMoney(R, camp) : webDiplo(R, camp);
     $view.innerHTML = head + webTabs(camp) + body + '</div>';
   }
 
@@ -13805,9 +13874,25 @@
       case 'town-tab': ui.townTab = el.getAttribute('data-tab') || 'about'; if (typeof AT !== 'undefined' && AT && AT.sel && AT.sel.t === 'town') refreshAtlas(); else render(); break;
       case 'web-tab': ui.webTab = el.getAttribute('data-tab') || 'diplo'; ui.webSel = null; render(); break;
       case 'web-pick': ui.webSel = ui.webSel === el.getAttribute('data-id') ? null : el.getAttribute('data-id'); render(); break;
+      case 'web-share': (function () {
+        if (!isDM()) return;
+        var wc = activeCamp(), WR = wc && realm[wc.id], wt = wc && travel[wc.id]; if (!WR || !wt) return;
+        var kind = el.getAttribute('data-kind'), id = el.getAttribute('data-id'), W = wt.webs = wt.webs || {}; W[kind] = W[kind] || {};
+        if (W[kind][id]) { delete W[kind][id]; websSave(wc.id); toast('Hidden from the party'); return render(); }
+        var byId = {}; WR.factions.forEach(function (f) { byId[f.id] = f; });
+        function nm(x) { return byId[x] ? byId[x].name : x; }
+        var f = byId[id], snap = null;
+        if (kind === 'dip' && f) snap = { n: f.name, ties: WR.factions.filter(function (o) { return o.id !== f.id && o.tier !== 'minor' && relOf(f, o.id); }).map(function (o) { return { id: o.id, n: o.name, v: relOf(f, o.id) }; }) };
+        else if (kind === 'st' && f) snap = { n: f.name, v: num(f.party, 0) };
+        else if (kind === 'feu' && f) snap = { n: f.name, sworn: WR.factions.filter(function (o) { return o.id !== f.id && liegeIdOf(o) === f.id; }).map(function (o) { return { id: o.id, n: o.name }; }) };
+        else if (kind === 'fam' && WR.life && WR.life.p[id]) snap = famData(WR.life.p[id], byId, calAbs(wt, num(wt.day, 0)), false), snap.n = nm(id);
+        else if (kind === 'debt') { var pr = id.split('|'); snap = { a: pr[0], an: nm(pr[0]), b: pr[1], bn: nm(pr[1]) }; }
+        if (!snap) return; W[kind][id] = snap; websSave(wc.id); toast('Shown to the party'); render();
+      })(); break;
       case 'web-open': ui.webOpen = ui.webOpen || {}; ui.webOpen[el.getAttribute('data-id')] = !ui.webOpen[el.getAttribute('data-id')]; render(); break;
       case 'web-house': ui.webHouse = el.getAttribute('data-id'); render(); break;
       case 'web-rel': (function () {
+        if (!isDM()) return;
         var wc = activeCamp(), WR = wc && realm[wc.id]; if (!WR || !WR.factions) return;
         var wa = WR.factions.filter(function (x) { return x.id === el.getAttribute('data-a'); })[0]; if (!wa) return;
         wa.rel = wa.rel || {}; bump(WR, wa, el.getAttribute('data-b'), num(el.getAttribute('data-d'), 0)); saveRealm(wc.id, WR);
