@@ -12506,6 +12506,55 @@
     return { n: lifeFirst(heir.r, f) + ' ' + String(heir.n).split(' ').pop(), r: heir.r, b: now - Math.round(sp * af * 365), g: 1, x: f ? 'f' : 'm' };
   }
   function lifeMk(a, now) { return { n: a[0], r: a[1], b: now - Math.round(a[2] * 365), g: 1 }; }
+  /* The family behind a lord: parents and grandparents (dead, and made up unless the wiki names them) and his own brothers and sisters. */
+  var lifeChanged = false;
+  function lifeAnc(h, now, fa, ma, old) {
+    var sp = lifeSpan(h.r), sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop();
+    function person(n, b, lo, hi, cap, floor) { var d = b + Math.round(sp * (lo + Math.random() * (hi - lo)) * 365); d = Math.max(Math.min(d, cap), floor); return { n: n, r: h.r, b: b, d: d, g: 1, inv: 1 }; }
+    var fb = h.b - Math.round(sp * (0.28 + Math.random() * 0.1) * 365), mb = h.b - Math.round(sp * (0.24 + Math.random() * 0.1) * 365);
+    var f = fa || person(lifeFirst(h.r, false) + ' ' + sur, fb, 0.65, 0.95, now - 120, h.b + 365);
+    var m = ma || person('Lady ' + lifeFirst(h.r, true), mb, 0.6, 0.95, now - 120, h.b + 365), a = { f: f, m: m };
+    function gpar(child, nm, fem, lo, hi) { var b = child.b - Math.round(sp * (0.26 + Math.random() * 0.1) * 365); return person(nm, b, lo, hi, now - 365, child.b + 365); }
+    a.ff = old && old.f ? old.f : gpar(f, lifeFirst(h.r, false) + ' ' + sur, false, 0.6, 0.95);
+    a.fm = old && old.m ? old.m : gpar(f, 'Lady ' + lifeFirst(h.r, true), true, 0.6, 0.95);
+    a.mf = gpar(m, lifeFirst(h.r, false), false, 0.6, 0.95); a.mf.n = 'Lord ' + a.mf.n;
+    a.mm = gpar(m, 'Lady ' + lifeFirst(h.r, true), true, 0.6, 0.95);
+    return a;
+  }
+  function lifeSibs(h, now, ex) {
+    var sp = lifeSpan(h.r), fr = lifeAge(h, now) / sp, sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop(), r = Math.random(), n = r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.85 ? 2 : 3, out = [];
+    for (var i = 0; i < n; i++) {
+      var fem = Math.random() < 0.5, elder = Math.random() < 0.5, af = Math.max(0.05, Math.min(0.7, fr + (elder ? 1 : -1) * (0.03 + Math.random() * 0.1)));
+      out.push({ n: lifeFirst(h.r, fem) + ' ' + sur, r: h.r, b: now - Math.round(sp * af * 365), g: 1, x: fem ? 'f' : 'm', rel: elder ? 'elder' : 'younger', inv: 1 });
+    }
+    return out;
+  }
+  // What the wiki says of the great houses: Rook's queen is a Caspian, the twins and their elder sister, and Harold with his brother and sister.
+  function lifeCanonFix(R, now) {
+    var L = R.life; if (num(L.canon, 0) >= 2) return; L.canon = 2; lifeChanged = true;
+    function mk(n, age, x, ex) { var o = { n: n, r: 'Human', b: now - Math.round(age * 365), g: 0, x: x }; if (ex) for (var k in ex) o[k] = ex[k]; return o; }
+    var D = L.p.dorn, C = L.p.caspian, gone = {};
+    if (D) {
+      [D.h, D.e].concat(D.k || []).forEach(function (p) { if (p) gone[p.n] = 1; });
+      D.h = mk('King Rook Dorn II', 58, 'm'); D.h.sw = { n: 'Queen Isolde Dorn', r: 'Human', b: now - Math.round(35 * 365), g: 0, x: 'f', from: 'caspian', bar: 0 };
+      D.e = mk('Prince Rook Dorn III', 14, 'm'); D.k = [mk('Prince Desmond Dorn', 14, 'm'), mk('Princess Elinor Dorn', 17, 'f')];
+      D.sib = []; D.anc = null; D.fam = 0; D.reg = 0;
+    }
+    if (C) {
+      [C.h, C.e].concat(C.k || []).forEach(function (p) { if (p) gone[p.n] = 1; });
+      C.h = mk('Lord Harold Caspian', 29, 'm'); C.e = null; C.k = [];
+      C.sib = [mk('Lord Severin Caspian', 41, 'm', { rel: 'elder', fix: 1 }), mk('Queen Isolde Dorn', 35, 'f', { rel: 'elder', fix: 1, wed: 'dorn' })]; C.anc = null; C.fam = 0; C.reg = 0;
+    }
+    L.wed = (L.wed || []).filter(function (w) { return !(gone[w.an] || gone[w.bn]); });
+  }
+  function lifeFamily(R, now) {
+    var L = R.life; if (!L || !L.p) return;
+    Object.keys(LIFE_CANON).forEach(function (id) {
+      var P = L.p[id]; if (!P || !P.h || P.fam) return; P.fam = 1; lifeChanged = true;
+      if (!P.anc) P.anc = lifeAnc(P.h, now);
+      if (!P.sib) P.sib = lifeSibs(P.h, now);
+    });
+  }
   function lifeEnsure(R, campId, day) {
     var t = travel[campId]; if (!t) return false;
     var now = calAbs(t, day); R.life = R.life || { p: {}, pend: [], last: day }; R.life.p = R.life.p || {}; R.life.pend = R.life.pend || [];
@@ -12524,6 +12573,7 @@
       if (lifeAge(e.h, now) / lifeSpan(e.h.r) >= 0.22 && Math.random() < 0.85) e.h.sw = lifeMate(e.h, now);
       e.mig = 1; R.life.p[f.id] = e;
     });
+    lifeCanonFix(R, now); lifeFamily(R, now);
     return now;
   }
   // The long memory of the realm: news is trimmed to 200, so the things worth a history are copied to R.hist first.
@@ -12602,6 +12652,12 @@
       hit(1);
       lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + ', with no heir. ' + P.h.n + ', a cousin, claims the seat, and not everyone agrees.', 'They say ' + h.n + ' ' + cs.r + ' and left no child, and the cousins are squabbling over ' + f.name + '.', true);
     }
+    (function () {   // the old lord becomes the new lord's father; the old lord's other children are now the new lord's brothers and sisters
+      var own = !!(e && !e.kin && !e.leg), oldA = P.anc;
+      P.sib = (P.k || []).map(function (k) { k.rel = k.b < P.h.b ? 'elder' : 'younger'; return k; }); P.k = [];
+      P.anc = lifeAnc(P.h, now, own ? { n: h.n, r: h.r, b: h.b, d: now, g: h.g, inv: 0 } : null, own && h.sw ? { n: h.sw.n, r: h.sw.r || h.r, b: h.sw.b, g: h.sw.g || 0, inv: 0 } : null, own ? oldA : null);
+      P.fam = 1;
+    })();
     if (P.h.sw === undefined && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.8) P.h.sw = lifeMate(P.h, now);
     if (!P.e && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.55) P.e = { n: lifeChild(P.h), r: P.h.r, b: now - Math.round(lifeSpan(P.h.r) * (0.03 + Math.random() * 0.2) * 365), g: 0 };
     if (f.leader) { f.prev = (f.prev || []).concat(f.leader).slice(-4); f.leader = P.h.n; }
@@ -12614,7 +12670,7 @@
   // Heirs of about the same age and standing get betrothed. The host house pays for the feast; the DM may invite the party.
   function lifeWeddings(R, campId, day, now, dy) {
     var L = R.life, E = R.econ || {}, byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; }); L.wed = L.wed || [];
-    var find = function (P, n) { var k = P && (P.k || []).filter(function (x) { return x.n === n; })[0]; return P && P.h && P.h.n === n ? P.h : P && P.e && P.e.n === n ? P.e : k || null; };
+    var find = function (P, n) { var k = P && (P.k || []).concat(P.sib || []).filter(function (x) { return x.n === n; })[0]; return P && P.h && P.h.n === n ? P.h : P && P.e && P.e.n === n ? P.e : k || null; };
     L.wed.slice().forEach(function (w) {
       if (w.st === 'held') return;
       var fa = byId[w.a], fb = byId[w.b], pa = find(L.p[w.a], w.an), pb = find(L.p[w.b], w.bn);
@@ -12622,9 +12678,9 @@
       if (now < w.on) return;
       var cost = Math.round(Math.max(0, num(E.gold && E.gold[w.host], 0)) * 0.06); if (E.gold && cost) E.gold[w.host] -= cost;
       var guestId = w.host === w.a ? w.b : w.a, dowry = Math.round(Math.max(0, num(E.gold && E.gold[guestId], 0)) * 0.04); if (E.gold && dowry) { E.gold[guestId] -= dowry; E.gold[w.host] = num(E.gold[w.host], 0) + dowry; }
-      var PA = L.p[w.a], PB = L.p[w.b], sib = (PB.k || []).indexOf(pb) >= 0;
+      var PA = L.p[w.a], PB = L.p[w.b], sib = (PB.k || []).indexOf(pb) >= 0 || (PB.sib || []).indexOf(pb) >= 0;
       pa.sp = w.bn + ' of ' + fb.name;
-      if (sib) { pa.sw = { n: w.bn, r: pb.r, b: pb.b, g: 0, x: lifeSex(pb), from: w.b, bar: Math.random() < 0.1 ? 1 : 0 }; PB.k = PB.k.filter(function (x) { return x !== pb; }); }
+      if (sib) { pa.sw = { n: w.bn, r: pb.r, b: pb.b, g: 0, x: lifeSex(pb), from: w.b, bar: Math.random() < 0.1 ? 1 : 0 }; PB.k = (PB.k || []).filter(function (x) { return x !== pb; }); PB.sib = (PB.sib || []).filter(function (x) { return x !== pb; }); }
       else pb.sp = w.an + ' of ' + fa.name;
       fa.rel = fa.rel || {}; fb.rel = fb.rel || {};
       fa.rel[fb.id] = fb.rel[fa.id] = Math.min(3, num(fa.rel[fb.id], 0) + 1);
@@ -12636,7 +12692,7 @@
     var busy = {}; L.wed.forEach(function (w) { busy[w.an] = busy[w.bn] = 1; });
     var cands = [], sibs = []; R.factions.forEach(function (f) { var P = L.p[f.id], e = P && P.e; if (!P) return;
       if (e && !e.sp && !e.sw && !busy[e.n] && lifeGrown(e, now) && lifeAge(e, now) / lifeSpan(e.r) <= 0.5) cands.push({ f: f, e: e });
-      (P.k || []).forEach(function (k) { if (!busy[k.n] && lifeGrown(k, now) && lifeAge(k, now) / lifeSpan(k.r) <= 0.5) sibs.push({ f: f, e: k }); }); });
+      (P.k || []).concat((P.sib || []).filter(function (x) { return !x.fix && !x.d; })).forEach(function (k) { if (!busy[k.n] && lifeGrown(k, now) && lifeAge(k, now) / lifeSpan(k.r) <= 0.5) sibs.push({ f: f, e: k }); }); });
     // a younger son or daughter of one house marries the heir of another
     for (var i = 0; i < cands.length; i++) for (var j = 0; j < sibs.length; j++) {
       var a = cands[i], b = sibs[j]; if (a.f.id === b.f.id || a.e.r !== b.e.r || lifeSex(a.e) === lifeSex(b.e)) continue;
@@ -12995,7 +13051,7 @@
   }
   var TL_KINDS = [['all', 'Everything'], ['death', 'Deaths'], ['wed', 'Weddings'], ['birth', 'Births'], ['seat', 'Seats'], ['party', 'The party'], ['other', 'Other']];
   /* ---------- Webs: who is tied to whom (DM only) ---------- */
-  var WEB_TABS = [['diplo', 'Diplomacy'], ['family', 'Family'], ['feudal', 'Feudal'], ['standing', 'Standing'], ['money', 'Money'], ['trade', 'Trade']];
+  var WEB_TABS = [['diplo', 'Diplomacy'], ['family', 'Family'], ['feudal', 'Feudal'], ['standing', 'Standing'], ['trade', 'Trade']];
   var WEB_COL = { '-3': '#c4483c', '-2': '#d27a3c', '-1': '#c9a24a', '0': '#7d8590', '1': '#9bb872', '2': '#5fa67e', '3': '#4fa3c7' };
   function webShort(f) { return String(f.name || '').replace(/^House /, ''); }
   function webCircle(list, cx, cy, r) { return list.map(function (f, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / list.length; return { f: f, x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), a: a }; }); }
@@ -13048,20 +13104,6 @@
     var list = '<section class="block"><h2 class="sec-title">Who has a view<small>' + all.length + '</small></h2><div class="tbl">' + (all.length ? all.map(function (f) { var v = num(f.party, 0); return '<div class="tbl-row"><div class="main"><b>' + esc(f.name) + '</b><span style="color:' + WEB_COL[String(v)] + '">' + esc(relWord(v)) + '</span></div><div class="actions tight"><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="party" data-d="-1" aria-label="Cooler">−</button><button type="button" class="btn small quiet" data-act="web-rel" data-a="' + esc(f.id) + '" data-b="party" data-d="1" aria-label="Warmer">+</button>' + webShareSm('st', f.id, !!sh[f.id]) + '</div></div>'; }).join('') : '<div class="empty">Nobody has formed a view of the party yet.</div>') + '</div><p class="note">Share puts a house on the party’s own web, at how it feels about them right now.</p></section>';
     return standingSvg(fs, ui.webSel) + list;
   }
-  /* Money: who lent what to whom. Gold on hand sits in the list, and the arrows follow the loans. */
-  function webMoney(R, camp) {
-    var E = R.econ || {}, loans = (E.loans || []).filter(function (l) { return l.bal > 0; }), byId = {}, sh = ((travel[camp.id] || {}).webs || {}).debt || {}; R.factions.forEach(function (f) { byId[f.id] = f; });
-    var ids = []; loans.forEach(function (l) { [l.from, l.to].forEach(function (x) { if (byId[x] && ids.indexOf(x) < 0) ids.push(x); }); });
-    if (!loans.length) return '<div class="empty">No house owes another anything right now.</div>';
-    var nodes = ids.map(function (id) { return byId[id]; }), pts = webCircle(nodes, 180, 180, 112), by = {}; pts.forEach(function (p) { by[p.f.id] = p; });
-    var sel = ui.webSel, svg = webDebtSvg(loans.map(function (l) { return { a: l.from, b: l.to, w: l.bal }; }), pts, by, sel);
-    var rows = loans.filter(function (l) { return !sel || l.from === sel || l.to === sel; }).sort(function (a, b) { return b.bal - a.bal; }).map(function (l) {
-      var k = l.from + '|' + l.to, A = byId[l.from], B = byId[l.to];
-      return '<div class="tbl-row"><div class="main"><b>' + esc(A ? A.name : l.from) + ' → ' + esc(B ? B.name : l.to) + '</b><span>' + gp(l.bal) + ' owed, ' + (Math.round(num(l.rate, 0) * 1000) / 10) + '% a month</span></div><div class="actions tight">' + webShareSm('debt', k, !!sh[k]) + '</div></div>';
-    }).join('');
-    var gold = sel && E.gold && E.gold[sel] != null ? '<p class="prose">' + esc(byId[sel].name) + ' has about ' + gp(E.gold[sel]) + ' on hand.</p>' : '';
-    return svg + gold + '<section class="block"><h2 class="sec-title">Loans<small>' + (rows.split('tbl-row').length - 1) + '</small></h2><div class="tbl">' + rows + '</div><p class="note">The arrow runs from the house that lent to the house that owes. Share shows the party the debt, never the amount.</p></section>';
-  }
   /* Trade: the voyages the party's own ships and wagons have run, as a web of towns. */
   function webTrade(camp, dm) {
     if (!loaded.holdings) { loadHoldings().then(render).catch(function () {}); return '<div class="empty">Reading the ledgers…</div>'; }
@@ -13095,40 +13137,83 @@
     return svg + '</svg>';
   }
   function webShareSm(kind, id, on) { return '<button type="button" class="btn small ' + (on ? 'primary' : 'quiet') + '" data-act="web-share" data-kind="' + kind + '" data-id="' + esc(id) + '" aria-label="' + (on ? 'Hide from the party' : 'Show the party') + '">' + (on ? 'Shown ✓' : 'Share') + '</button>'; }
-  /* One family, as plain data: {lord,wife,kids:[{n,a,tag,dash,sp}]}. The DM's view adds ages and secrets; what the party is shown leaves both out. */
+  /* One family, as plain data. The DM's copy carries ages, keys for editing and anything secret; what the party is shown has none of those. */
   function famData(P, byId, now, secrets) {
-    function a(p) { return secrets ? Math.floor(lifeAge(p, now)) + (p.g ? '?' : '') : ''; }
-    var d = { lord: { n: P.h.n, a: a(P.h) }, wife: P.h.sw ? { n: P.h.sw.n, a: a({ b: P.h.sw.b, g: P.h.sw.g }), from: P.h.sw.from ? (byId[P.h.sw.from] || { name: P.h.sw.from }).name : '' } : null, kids: [] };
-    if (P.e) d.kids.push({ n: P.e.n, a: a(P.e), tag: 'heir', sp: P.e.sw ? { n: P.e.sw.n, a: a({ b: P.e.sw.b, g: P.e.sw.g }) } : null });
-    (P.k || []).forEach(function (k) { d.kids.push({ n: k.n, a: a(k), tag: 'child' }); });
-    (P.b || []).forEach(function (b) { if (b.ack || secrets) d.kids.push({ n: b.n, a: a(b), tag: b.ack ? 'natural' : 'secret', dash: true }); });
+    function box(p, tag, key, ex) {
+      var o = { n: p.n, tag: tag };
+      if (p.d != null) o.a = '†' + (secrets ? ' ' + Math.max(0, Math.floor((p.d - p.b) / 365)) : '');
+      else if (secrets) o.a = String(Math.floor(lifeAge(p, now))) + (p.g ? '?' : '');
+      if (secrets) { o.key = key; if (p.inv) o.inv = 1; }
+      if (ex) for (var k in ex) o[k] = ex[k];
+      return o;
+    }
+    var d = { lord: box(P.h, 'lord', 'h'), wife: P.h.sw ? box({ n: P.h.sw.n, b: P.h.sw.b, g: P.h.sw.g, d: P.h.sw.d }, 'wife', 'sw', { from: P.h.sw.from ? (byId[P.h.sw.from] || { name: P.h.sw.from }).name : '' }) : null, kids: [], sibs: [], par: [null, null], gp: [null, null, null, null] };
+    var an = P.anc || {};
+    d.par = [an.f ? box(an.f, 'father', 'anc:f') : null, an.m ? box(an.m, 'mother', 'anc:m') : null];
+    d.gp = [an.ff ? box(an.ff, 'grandfather', 'anc:ff') : null, an.fm ? box(an.fm, 'grandmother', 'anc:fm') : null, an.mf ? box(an.mf, 'grandfather', 'anc:mf') : null, an.mm ? box(an.mm, 'grandmother', 'anc:mm') : null];
+    (P.sib || []).forEach(function (x, i) {
+      var fem = lifeSex(x) === 'f', rel = x.rel === 'younger' ? 'younger' : 'elder';
+      d.sibs.push(box(x, rel + ' ' + (fem ? 'sister' : 'brother'), 'sib:' + i, { rel: rel, b: x.b, wed: x.wed ? (byId[x.wed] || { name: x.wed }).name : '' }));
+    });
+    d.sibs.sort(function (a, b) { return a.rel === b.rel ? a.b - b.b : a.rel === 'elder' ? -1 : 1; });
+    if (P.e) d.kids.push(box(P.e, 'heir', 'e', { sp: P.e.sw ? box({ n: P.e.sw.n, b: P.e.sw.b, g: P.e.sw.g }, 'spouse', 'esw') : null }));
+    (P.k || []).forEach(function (k, i) { d.kids.push(box(k, 'child', 'k:' + i)); });
+    (P.b || []).forEach(function (b, i) { if (b.ack || secrets) d.kids.push(box(b, b.ack ? 'natural' : 'secret', 'b:' + i, { dash: true })); });
     return d;
   }
-  function famSvg(d, title) {
-    function box(x, y, p, o) {
-      o = o || {}; var w = 96, h = 40, c = o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : '#5a6270', sub = (o.tag ? o.tag : '') + (p.a ? (o.tag ? ' · ' : '') + p.a : '');
-      return '<g><rect x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="7" fill="#22252b" stroke="' + c + '" stroke-width="1.6"' + (o.dash ? ' stroke-dasharray="4 3"' : '') + '></rect>' +
-        '<text x="' + x + '" y="' + (y + (sub ? 17 : 24)) + '" text-anchor="middle" font-size="11" fill="#e8e4d8">' + esc(String(p.n).slice(0, 15)) + '</text>' +
-        (sub ? '<text x="' + x + '" y="' + (y + 31) + '" text-anchor="middle" font-size="9.5" fill="#9aa0aa">' + esc(sub) + '</text>' : '') + '</g>';
+  function famSvg(d, title, selKey) {
+    var BW = 116, BH = 40, GX = 124, ROW = 72, y = 6, ry = {}, body = '', minX = 1e9, maxX = -1e9, edit = !!(d.lord && d.lord.key);
+    var hasGP = (d.gp || []).some(Boolean), hasPar = (d.par || []).some(Boolean), sibs = d.sibs || [], elder = sibs.filter(function (x) { return x.rel === 'elder'; }), younger = sibs.filter(function (x) { return x.rel !== 'elder'; });
+    if (hasGP) { ry.gp = y; y += ROW; } if (hasPar) { ry.par = y; y += ROW; } ry.lord = y; y += ROW; if (d.kids.length) { ry.kids = y; y += ROW; } if (d.kids.some(function (k) { return k.sp; })) { ry.sp = y; y += ROW - 10; } else y -= 12;
+    var row = elder.concat([d.lord], d.wife ? [d.wife] : [], younger), n = row.length, W = Math.max(n, 4) * GX, cx = W / 2, xs = {}, lx;
+    row.forEach(function (p, i) { xs[i] = cx - (n - 1) * GX / 2 + i * GX; });
+    lx = xs[elder.length];
+    function box(x, yy, p, o) {
+      o = o || {}; minX = Math.min(minX, x - BW / 2); maxX = Math.max(maxX, x + BW / 2);
+      var c = selKey && p.key === selKey ? '#ffffff' : o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : p.inv ? '#6f8fa8' : '#5a6270', sub = (p.tag || '') + (p.a ? (p.tag ? ' · ' : '') + p.a : '');
+      var dead = p.a && p.a.charAt(0) === '†';
+      return '<g' + (edit && p.key ? ' data-act="web-person" data-key="' + esc(p.key) + '" style="cursor:pointer"' : '') + ' opacity="' + (dead ? 0.72 : 1) + '"><rect x="' + (x - BW / 2) + '" y="' + yy + '" width="' + BW + '" height="' + BH + '" rx="7" fill="#22252b" stroke="' + c + '" stroke-width="' + (selKey && p.key === selKey ? 2.4 : 1.6) + '"' + (o.dash ? ' stroke-dasharray="4 3"' : '') + '></rect>' +
+        '<text x="' + x + '" y="' + (yy + (sub ? 16 : 24)) + '" text-anchor="middle" font-size="10.5" fill="#e8e4d8">' + esc(String(p.n).slice(0, 22)) + '</text>' +
+        (sub ? '<text x="' + x + '" y="' + (yy + 30) + '" text-anchor="middle" font-size="9" fill="#9aa0aa">' + esc(sub.slice(0, 22)) + '</text>' : '') + '</g>';
     }
-    var kids = d.kids, W = Math.max(360, kids.length * 104 + 16), cx = W / 2, svg = '<svg viewBox="0 0 ' + W + ' 260" width="' + W + '" height="260" role="img" aria-label="Family of ' + esc(title) + '" style="display:block">';
-    var hx = d.wife ? cx - 56 : cx;
-    if (d.wife) svg += '<line x1="' + (hx + 48) + '" y1="26" x2="' + (cx + 8) + '" y2="26" stroke="#d6a84a" stroke-width="2"></line>' + box(cx + 56, 6, d.wife, { tag: 'wife' });
-    svg += box(hx, 6, d.lord, { head: true, tag: 'lord' });
-    var midx = d.wife ? cx : hx;
-    if (kids.length) {
-      svg += '<line x1="' + midx + '" y1="46" x2="' + midx + '" y2="100" stroke="#5a6270" stroke-width="1.5"></line>';
-      var x0 = cx - (kids.length - 1) * 52;
-      kids.forEach(function (k, i) {
-        var kx = x0 + i * 104;
-        svg += '<path d="M' + midx + ' 100 V114 H' + kx + ' V128" fill="none" stroke="' + (k.dash ? '#8a6bb0' : '#5a6270') + '" stroke-width="1.5"' + (k.dash ? ' stroke-dasharray="4 3"' : '') + '></path>' + box(kx, 128, k, k);
-        if (k.sp) svg += '<line x1="' + kx + '" y1="168" x2="' + kx + '" y2="188" stroke="#d6a84a" stroke-width="2"></line>' + box(kx, 188, k.sp, { tag: 'spouse' });
-      });
+    function ln(x1, y1, x2, y2, c, w, dash) { return '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="' + (c || '#5a6270') + '" stroke-width="' + (w || 1.5) + '" fill="none"' + (dash ? ' stroke-dasharray="4 3"' : '') + '></path>'; }
+    function bus(px, py, xsList, cy, c) { var a = Math.min.apply(null, xsList.concat([px])), b = Math.max.apply(null, xsList.concat([px])), by = cy - 14; return ln(px, py, px, by, c) + ln(a, by, b, by, c) + xsList.map(function (x) { return ln(x, by, x, cy, c); }).join(''); }
+    var sibX = []; row.forEach(function (p, i) { if (p !== d.wife) sibX.push(xs[i]); });
+    var pcx = sibX.length ? (Math.min.apply(null, sibX) + Math.max.apply(null, sibX)) / 2 : lx, po = hasGP ? 124 : 62, fx = pcx - po, mx = pcx + po;
+    if (hasPar) {
+      body += ln(fx + BW / 2, ry.par + 20, mx - BW / 2, ry.par + 20, '#d6a84a', 2); if (d.par[0]) body += box(fx, ry.par, d.par[0]); if (d.par[1]) body += box(mx, ry.par, d.par[1]);
+      body += bus(pcx, ry.par + 20, sibX, ry.lord);
+      if (hasGP) {
+        [[fx, d.gp[0], d.gp[1]], [mx, d.gp[2], d.gp[3]]].forEach(function (g, gi) {
+          var ax = g[0] - 62, bx = g[0] + 62; body += ln(ax + BW / 2, ry.gp + 20, bx - BW / 2, ry.gp + 20, '#d6a84a', 2); if (g[1]) body += box(ax, ry.gp, g[1]); if (g[2]) body += box(bx, ry.gp, g[2]);
+          if (d.par[gi]) body += ln(g[0], ry.gp + 20, g[0], ry.par, '#5a6270');
+        });
+      }
     }
-    return svg + '</svg>';
+    var wi = d.wife ? elder.length + 1 : -1;
+    row.forEach(function (p, i) { body += box(xs[i], ry.lord, p, { head: p === d.lord }); });
+    if (d.wife) body += ln(lx + BW / 2, ry.lord + 20, xs[wi] - BW / 2, ry.lord + 20, '#d6a84a', 2);
+    if (d.kids.length) {
+      var mid = d.wife ? (lx + xs[wi]) / 2 : lx, kn = d.kids.length, kx = d.kids.map(function (k, i) { return mid - (kn - 1) * GX / 2 + i * GX; });
+      body += bus(mid, d.wife ? ry.lord + 20 : ry.lord + BH, kx, ry.kids, '#5a6270');
+      d.kids.forEach(function (k, i) { body += box(kx[i], ry.kids, k, { dash: k.dash }); if (k.sp) body += ln(kx[i], ry.kids + BH, kx[i], ry.sp, '#d6a84a', 2) + box(kx[i], ry.sp, k.sp); });
+    }
+    var H = y + 8, vw = maxX - minX + 16;
+    return '<svg viewBox="' + (minX - 8) + ' 0 ' + vw + ' ' + H + '" width="' + vw + '" height="' + H + '" role="img" aria-label="Family of ' + esc(title) + '" style="display:block">' + body + '</svg>';
   }
   function webShare(kind, id, on, what) {
     return '<button type="button" class="btn small ' + (on ? 'primary' : 'quiet') + '" data-act="web-share" data-kind="' + kind + '" data-id="' + esc(id) + '">' + (on ? 'Shown to the party ✓ (tap to hide)' : what) + '</button>';
+  }
+  // Find one person in a house's family by the key the tree gives them, so the DM can change them.
+  function famRef(P, key) {
+    var k = String(key || '').split(':'), t = k[0], i = +k[1];
+    if (t === 'h') return { p: P.h }; if (t === 'sw') return { p: P.h.sw, drop: function () { delete P.h.sw; } };
+    if (t === 'e') return { p: P.e }; if (t === 'esw') return P.e && P.e.sw ? { p: P.e.sw, drop: function () { delete P.e.sw; } } : null;
+    if (t === 'k') return P.k && P.k[i] ? { p: P.k[i], drop: function () { P.k.splice(i, 1); } } : null;
+    if (t === 'b') return P.b && P.b[i] ? { p: P.b[i], drop: function () { P.b.splice(i, 1); } } : null;
+    if (t === 'sib') return P.sib && P.sib[i] ? { p: P.sib[i], drop: function () { P.sib.splice(i, 1); } } : null;
+    if (t === 'anc') return P.anc && P.anc[k[1]] ? { p: P.anc[k[1]], drop: function () { P.anc[k[1]] = null; } } : null;
+    return null;
   }
   function webFamily(R, camp, now) {
     var L = R.life || { p: {} }, ids = Object.keys(L.p).filter(function (id) { return L.p[id] && L.p[id].h; }), byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
@@ -13137,12 +13222,22 @@
     var cur = ui.webHouse && L.p[ui.webHouse] ? ui.webHouse : (grand[0] || ids[0]), P = L.p[cur], f = byId[cur] || { name: cur }, sh = ((travel[camp.id] || {}).webs || {}).fam || {};
     var chips = '<div class="actions tight" style="margin:0 0 8px">' + grand.map(function (id) { var x = byId[id]; return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(x ? webShort(x) : id) + '</button>'; }).join('') + '</div>' +
       (rest.length ? '<div class="field" style="margin:0 0 12px"><label for="web-sel" class="sr">Lesser houses</label><select class="input" id="web-sel" data-act="web-house-sel"><option value="">Lesser houses and holders…</option>' + rest.map(function (id) { var x = byId[id]; return '<option value="' + esc(id) + '"' + (cur === id ? ' selected' : '') + '>' + esc(x ? x.name : id) + '</option>'; }).join('') + '</select></div>' : '');
-    var d = famData(P, byId, now, true), notes = [];
+    var d = famData(P, byId, now, true), notes = [], selKey = ui.webPerson && famRef(P, ui.webPerson) ? ui.webPerson : null;
     if (d.wife) notes.push('Wife: ' + esc(d.wife.n) + (d.wife.from ? ' of ' + esc(d.wife.from) : '') + '.'); else notes.push('Unmarried.');
+    d.sibs.forEach(function (x) { if (x.wed) notes.push(esc(x.n) + ' married into ' + esc(x.wed) + '.'); });
     if (P.e && P.e.sec) notes.push('<b>DM only:</b> the heir is secretly not his.');
     (P.b || []).forEach(function (b) { if (!b.ack) notes.push('<b>DM only:</b> ' + esc(b.n) + ' is a secret natural child.'); });
-    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2><div style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name) + '</div><p class="note">Gold: the lord. Purple dashes: natural children, secret ones marked.</p><p class="prose">' + notes.join(' ') + '</p>' +
-      '<p class="note">Sharing shows the party the lord, wife, heir, children and any acknowledged natural children. No ages, no secrets.</p><div class="actions">' + webShare('fam', cur, !!sh[cur], 'Show the party this family') + '</div>';
+    var ed = '';
+    if (selKey) {
+      var rf = famRef(P, selKey), p = rf.p, dead = p.d != null, ageNow = dead ? Math.max(0, Math.floor((p.d - p.b) / 365)) : Math.floor(lifeAge(p, now));
+      ed = '<section class="block"><h2 class="sec-title">' + esc(p.n) + '</h2><div class="field"><label for="web-pn">Name</label><input class="input" id="web-pn" value="' + esc(p.n) + '"></div>' +
+        '<div class="field"><label for="web-ps">Status</label><select class="input" id="web-ps"><option value="alive"' + (dead ? '' : ' selected') + '>Alive</option><option value="dead"' + (dead ? ' selected' : '') + '>Dead</option></select></div>' +
+        '<div class="field"><label for="web-pa">' + (dead ? 'Age at death' : 'Age now') + ' (years)</label><input class="input" id="web-pa" type="number" min="0" value="' + ageNow + '"></div>' +
+        '<p class="note">' + (p.inv ? 'Made up by the app. Change anything you like.' : p.g ? 'The app guessed this age.' : 'Set by you or the wiki.') + ' The status line decides whether the age is now or at death.</p>' +
+        '<div class="actions"><button type="button" class="btn small primary" data-act="web-psave">Save</button>' + (rf.drop ? '<button type="button" class="btn small quiet" data-act="web-pdel">Remove</button>' : '') + '<button type="button" class="btn small quiet" data-act="web-person" data-key="' + esc(selKey) + '">Close</button></div></section>';
+    }
+    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2><div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name, selKey) + '</div><p class="note">Tap anyone to change them. Gold: the lord. Purple dashes: natural children, secret ones marked. Blue edge: made up by the app. †: dead, with their age at death.</p><p class="prose">' + notes.join(' ') + '</p>' + ed +
+      '<p class="note">Sharing shows the party the whole tree as it stands: the lord, his wife, parents, grandparents, brothers and sisters, children and any acknowledged natural children. No ages, no secrets, nothing marked as made up.</p><div class="actions">' + webShare('fam', cur, !!sh[cur], 'Show the party this family') + '</div>';
   }
   function webFeudal(R, camp) {
     var kids = {}, byId = {}, E = R.econ || {}, shf = ((travel[camp.id] || {}).webs || {}).feu || {}; R.factions.forEach(function (f) { byId[f.id] = f; });
@@ -13175,13 +13270,8 @@
     } else if (tab === 'standing') {
       var st = W.st || {}, sl = Object.keys(st).map(function (id) { return { id: id, name: st[id].n, party: st[id].v }; });
       body = !sl.length ? none : standingSvg(sl, sel) + '<section class="block"><div class="tbl">' + sl.sort(function (a, b) { return b.party - a.party; }).map(function (x) { return '<div class="tbl-row"><div class="main"><b>' + esc(x.name) + '</b><span style="color:' + WEB_COL[String(x.party)] + '">' + esc(relWord(x.party)) + '</span></div></div>'; }).join('') + '</div></section>';
-    } else if (tab === 'trade') {
-      body = webTrade(camp, false);
     } else {
-      var db = W.debt || {}, dk = Object.keys(db), nodes = {}, edges = [];
-      dk.forEach(function (k) { var d = db[k]; nodes[d.a] = { id: d.a, name: d.an }; nodes[d.b] = { id: d.b, name: d.bn }; edges.push({ a: d.a, b: d.b, w: 0 }); });
-      var nl = Object.keys(nodes).map(function (k) { return nodes[k]; }), pts = webCircle(nl, 180, 180, 112), by = {}; pts.forEach(function (p) { by[p.f.id] = p; });
-      body = !dk.length ? none : webDebtSvg(edges, pts, by, sel) + '<section class="block"><div class="tbl">' + dk.map(function (k) { var d = db[k]; return '<div class="tbl-row"><div class="main"><b>' + esc(d.an) + ' lent to ' + esc(d.bn) + '</b></div></div>'; }).join('') + '</div></section>';
+      body = webTrade(camp, false);
     }
     $view.innerHTML = head + webTabs(camp) + body + '</div>';
   }
@@ -13193,10 +13283,12 @@
     var t = travel[camp.id];
     if (!loaded.realm) { loadRealm().then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Opening the webs…</div></div>'; return; }
     var R = realm[camp.id], q = encodeURIComponent(camp.slug);
+    if (R && R.factions && t) { lifeChanged = false; lifeEnsure(R, camp.id, num(t.day, 0)); if (lifeChanged) { lifeChanged = false; saveRealm(camp.id, R); } }
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + q + '">The realm</a></p><h1>The webs</h1></div></section><div class="page">';
     if (!R || !R.factions || !t) { $view.innerHTML = head + '<div class="empty">Open the realm page first so the houses can be set up.</div></div>'; return; }
-    var tab = ui.webTab || 'diplo', body = tab === 'family' ? webFamily(R, camp, calAbs(t, num(t.day, 0))) : tab === 'feudal' ? webFeudal(R, camp) : tab === 'standing' ? webStanding(R, camp) : tab === 'money' ? webMoney(R, camp) : tab === 'trade' ? webTrade(camp, true) : webDiplo(R, camp);
+    var tab = ui.webTab || 'diplo', body = tab === 'family' ? webFamily(R, camp, calAbs(t, num(t.day, 0))) : tab === 'feudal' ? webFeudal(R, camp) : tab === 'standing' ? webStanding(R, camp) : tab === 'trade' ? webTrade(camp, true) : webDiplo(R, camp);
     $view.innerHTML = head + webTabs(camp) + body + '</div>';
+    var fsc = document.getElementById('fam-scroll'); if (fsc) fsc.scrollLeft = Math.max(0, (fsc.scrollWidth - fsc.clientWidth) / 2);
   }
 
   function renderTimeline(slug) {
@@ -13910,8 +14002,22 @@
         else if (kind === 'st' && f) snap = { n: f.name, v: num(f.party, 0) };
         else if (kind === 'feu' && f) snap = { n: f.name, sworn: WR.factions.filter(function (o) { return o.id !== f.id && liegeIdOf(o) === f.id; }).map(function (o) { return { id: o.id, n: o.name }; }) };
         else if (kind === 'fam' && WR.life && WR.life.p[id]) snap = famData(WR.life.p[id], byId, calAbs(wt, num(wt.day, 0)), false), snap.n = nm(id);
-        else if (kind === 'debt') { var pr = id.split('|'); snap = { a: pr[0], an: nm(pr[0]), b: pr[1], bn: nm(pr[1]) }; }
         if (!snap) return; W[kind][id] = snap; websSave(wc.id); toast('Shown to the party'); render();
+      })(); break;
+      case 'web-person': if (isDM()) { var wk = el.getAttribute('data-key'); ui.webPerson = ui.webPerson === wk ? null : wk; render(); } break;
+      case 'web-psave': case 'web-pdel': (function () {
+        if (!isDM()) return;
+        var wc = activeCamp(), WR = wc && realm[wc.id], wt = wc && travel[wc.id], P = WR && WR.life && WR.life.p[ui.webHouse || 'dorn']; if (!P || !ui.webPerson) return;
+        var rf = famRef(P, ui.webPerson); if (!rf) return;
+        if (act === 'web-pdel') { if (rf.drop) rf.drop(); ui.webPerson = null; }
+        else {
+          var p = rf.p, nm = (document.getElementById('web-pn') || {}).value, ag = Math.max(0, num((document.getElementById('web-pa') || {}).value, 0)), st = (document.getElementById('web-ps') || {}).value, nowD = calAbs(wt, num(wt.day, 0));
+          if (nm && nm.trim()) p.n = nm.trim().slice(0, 60);
+          if (st === 'dead') { if (p.d == null) p.d = nowD - 365; p.b = p.d - Math.round(ag * 365); }
+          else { delete p.d; p.b = nowD - Math.round(ag * 365); }
+          p.g = 0; delete p.inv;
+        }
+        saveRealm(wc.id, WR); render();
       })(); break;
       case 'web-open': ui.webOpen = ui.webOpen || {}; ui.webOpen[el.getAttribute('data-id')] = !ui.webOpen[el.getAttribute('data-id')]; render(); break;
       case 'web-house': ui.webHouse = el.getAttribute('data-id'); render(); break;
