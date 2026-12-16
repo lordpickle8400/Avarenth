@@ -12995,7 +12995,7 @@
   }
   var TL_KINDS = [['all', 'Everything'], ['death', 'Deaths'], ['wed', 'Weddings'], ['birth', 'Births'], ['seat', 'Seats'], ['party', 'The party'], ['other', 'Other']];
   /* ---------- Webs: who is tied to whom (DM only) ---------- */
-  var WEB_TABS = [['diplo', 'Diplomacy'], ['family', 'Family'], ['feudal', 'Feudal'], ['standing', 'Standing'], ['money', 'Money']];
+  var WEB_TABS = [['diplo', 'Diplomacy'], ['family', 'Family'], ['feudal', 'Feudal'], ['standing', 'Standing'], ['money', 'Money'], ['trade', 'Trade']];
   var WEB_COL = { '-3': '#c4483c', '-2': '#d27a3c', '-1': '#c9a24a', '0': '#7d8590', '1': '#9bb872', '2': '#5fa67e', '3': '#4fa3c7' };
   function webShort(f) { return String(f.name || '').replace(/^House /, ''); }
   function webCircle(list, cx, cy, r) { return list.map(function (f, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / list.length; return { f: f, x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), a: a }; }); }
@@ -13003,7 +13003,7 @@
     var f = p.f, c = p.col || '#d6a84a', lx = p.x + (Math.cos(p.a || 0) >= 0 ? 12 : -12), anc = Math.cos(p.a || 0) >= 0 ? 'start' : 'end';
     return '<g data-act="web-pick" data-id="' + esc(f.id) + '" style="cursor:pointer" opacity="' + (dim ? 0.35 : 1) + '">' +
       '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (sel ? 9 : 7) + '" fill="' + c + '" stroke="' + (sel ? '#fff' : '#1b1d22') + '" stroke-width="' + (sel ? 2 : 1.5) + '"' + (f.secret ? ' stroke-dasharray="3 2"' : '') + '></circle>' +
-      '<text x="' + lx.toFixed(1) + '" y="' + (p.y + 4).toFixed(1) + '" text-anchor="' + anc + '" font-size="14" fill="#e8e4d8">' + esc(label || webShort(f)) + '</text></g>';
+      (p.top ? '<text x="' + p.x.toFixed(1) + '" y="' + (p.y - 13).toFixed(1) + '" text-anchor="middle" font-size="14" fill="#e8e4d8">' + esc(label || webShort(f)) + '</text></g>' : '<text x="' + lx.toFixed(1) + '" y="' + (p.y + 4).toFixed(1) + '" text-anchor="' + anc + '" font-size="14" fill="#e8e4d8">' + esc(label || webShort(f)) + '</text></g>');
   }
   function webTabs(camp) {
     var cur = ui.webTab || 'diplo';
@@ -13062,12 +13062,38 @@
     var gold = sel && E.gold && E.gold[sel] != null ? '<p class="prose">' + esc(byId[sel].name) + ' has about ' + gp(E.gold[sel]) + ' on hand.</p>' : '';
     return svg + gold + '<section class="block"><h2 class="sec-title">Loans<small>' + (rows.split('tbl-row').length - 1) + '</small></h2><div class="tbl">' + rows + '</div><p class="note">The arrow runs from the house that lent to the house that owes. Share shows the party the debt, never the amount.</p></section>';
   }
+  /* Trade: the voyages the party's own ships and wagons have run, drawn where the towns really sit on the map. */
+  function webTrade(camp, dm) {
+    if (!loaded.holdings) { loadHoldings().then(render).catch(function () {}); return '<div class="empty">Reading the ledgers…</div>'; }
+    var hs = holdingsFor(camp.id).filter(function (h) { return (h.kind === 'ship' || h.kind === 'caravan' || h.kind === 'airship') && h.data; }), edges = {}, nodes = {}, ships = 0;
+    function addNode(l) { if (l && !nodes[l]) nodes[l] = { id: l, name: l }; }
+    function edge(a, b) { var k = a + '|' + b; addNode(a); addNode(b); return edges[k] = edges[k] || { a: a, b: b, n: 0, profit: 0, goods: {}, ships: {}, way: false }; }
+    hs.forEach(function (h) {
+      var d = h.data, nm = h.name || vesselName(h), any = false;
+      (d.vlog || []).forEach(function (v) { if (!v.from || !v.to || v.good === 'nothing') return; var e = edge(v.from, v.to); e.n++; e.profit += num(v.profit, 0); e.goods[v.good] = 1; e.ships[nm] = 1; any = true; });
+      if (d.voy && d.voy.from && d.voy.to) { var e2 = edge(d.voy.from, d.voy.to); e2.way = true; if (d.voy.good) e2.goods[d.voy.good] = 1; e2.ships[nm] = 1; any = true; }
+      if (any) ships++;
+    });
+    var list = Object.keys(edges).map(function (k) { return edges[k]; });
+    if (!list.length) return '<div class="empty">No voyages yet. Once a ship or wagon train is set to trade, its routes show up here.</div>';
+    var names = Object.keys(nodes), pos = names.map(function (l) { return placeXY(camp.id, null, l); }), real = pos.every(Boolean), pts;
+    if (real && names.length > 1) {
+      var xs = pos.map(function (p) { return p.x; }), ys = pos.map(function (p) { return p.y; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), sx = x1 - x0, sy = y1 - y0;
+      pts = names.map(function (l, i) { var x = sx < 1e-6 ? 180 : 30 + (pos[i].x - x0) / sx * 300, y = sy < 1e-6 ? 180 : 30 + (pos[i].y - y0) / sy * 300; return { f: nodes[l], x: x, y: y, a: 0, top: true }; });
+    } else pts = webCircle(names.map(function (l) { return nodes[l]; }), 180, 180, 112);
+    var by = {}; pts.forEach(function (p) { by[p.f.id] = p; });
+    var sel = ui.webSel, svg = webDebtSvg(list.map(function (e) { return { a: e.a, b: e.b, sw: Math.min(5, 1.2 + e.n * 0.5), col: !dm ? '#d6a84a' : e.profit >= 0 ? '#5fa67e' : '#c4483c', dash: e.way && !e.n }; }), pts, by, sel);
+    var rows = list.filter(function (e) { return !sel || e.a === sel || e.b === sel; }).sort(function (a, b) { return b.n - a.n; }).map(function (e) {
+      return '<div class="tbl-row"><div class="main"><b>' + esc(e.a) + ' → ' + esc(e.b) + '</b><span>' + (e.n ? e.n + (e.n === 1 ? ' voyage' : ' voyages') : 'underway') + ' · ' + esc(Object.keys(e.goods).join(', ') || 'no cargo') + ' · ' + esc(Object.keys(e.ships).join(', ')) + (dm && e.n ? ' · ' + (e.profit >= 0 ? 'net ' : 'lost ') + gp(Math.abs(e.profit)) : '') + '</span></div></div>';
+    }).join('');
+    return svg + '<p class="note" style="text-align:center;margin:6px 0 0">Towns sit where they are on the map.' + (dm ? ' Green routes have turned a profit, red ones have lost money.' : '') + ' Each ship keeps its last ten voyages.</p><section class="block"><h2 class="sec-title">Routes<small>' + list.length + '</small></h2><div class="tbl">' + rows + '</div></section>';
+  }
   function webDebtSvg(edges, pts, by, sel) {
     var svg = '<svg viewBox="-70 -10 500 380" width="100%" role="img" aria-label="Who owes whom" style="max-width:520px;display:block;margin:0 auto"><defs><marker id="wdarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d6a84a"></path></marker></defs>';
     edges.forEach(function (e) {
       var A = by[e.a], B = by[e.b]; if (!A || !B) return;
-      var dx = B.x - A.x, dy = B.y - A.y, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L, hot = sel && (sel === e.a || sel === e.b);
-      svg += '<line x1="' + (A.x + ux * 10).toFixed(1) + '" y1="' + (A.y + uy * 10).toFixed(1) + '" x2="' + (B.x - ux * 12).toFixed(1) + '" y2="' + (B.y - uy * 12).toFixed(1) + '" stroke="#d6a84a" stroke-width="' + (e.w ? Math.min(5, 1 + Math.max(0, Math.log10(e.w / 1000))) : 2).toFixed(1) + '" opacity="' + (sel ? (hot ? 0.95 : 0.15) : 0.7) + '" marker-end="url(#wdarr)"></line>';
+      var dx = B.x - A.x, dy = B.y - A.y, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L, hot = sel && (sel === e.a || sel === e.b), ox = -uy * 5, oy = ux * 5;
+      svg += '<line x1="' + (A.x + ux * 10 + ox).toFixed(1) + '" y1="' + (A.y + uy * 10 + oy).toFixed(1) + '" x2="' + (B.x - ux * 12 + ox).toFixed(1) + '" y2="' + (B.y - uy * 12 + oy).toFixed(1) + '" stroke="' + (e.col || '#d6a84a') + '"' + (e.dash ? ' stroke-dasharray="5 3"' : '') + ' stroke-width="' + (e.sw || (e.w ? Math.min(5, 1 + Math.max(0, Math.log10(e.w / 1000))) : 2)).toFixed(1) + '" opacity="' + (sel ? (hot ? 0.95 : 0.15) : 0.7) + '" marker-end="url(#wdarr)"></line>';
     });
     pts.forEach(function (p) { p.col = '#d6a84a'; svg += webNode(p, sel === p.f.id, false); });
     return svg + '</svg>';
@@ -13153,6 +13179,8 @@
     } else if (tab === 'standing') {
       var st = W.st || {}, sl = Object.keys(st).map(function (id) { return { id: id, name: st[id].n, party: st[id].v }; });
       body = !sl.length ? none : standingSvg(sl, sel) + '<section class="block"><div class="tbl">' + sl.sort(function (a, b) { return b.party - a.party; }).map(function (x) { return '<div class="tbl-row"><div class="main"><b>' + esc(x.name) + '</b><span style="color:' + WEB_COL[String(x.party)] + '">' + esc(relWord(x.party)) + '</span></div></div>'; }).join('') + '</div></section>';
+    } else if (tab === 'trade') {
+      body = webTrade(camp, false);
     } else {
       var db = W.debt || {}, dk = Object.keys(db), nodes = {}, edges = [];
       dk.forEach(function (k) { var d = db[k]; nodes[d.a] = { id: d.a, name: d.an }; nodes[d.b] = { id: d.b, name: d.bn }; edges.push({ a: d.a, b: d.b, w: 0 }); });
@@ -13171,7 +13199,7 @@
     var R = realm[camp.id], q = encodeURIComponent(camp.slug);
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + q + '">The realm</a></p><h1>The webs</h1></div></section><div class="page">';
     if (!R || !R.factions || !t) { $view.innerHTML = head + '<div class="empty">Open the realm page first so the houses can be set up.</div></div>'; return; }
-    var tab = ui.webTab || 'diplo', body = tab === 'family' ? webFamily(R, camp, calAbs(t, num(t.day, 0))) : tab === 'feudal' ? webFeudal(R, camp) : tab === 'standing' ? webStanding(R, camp) : tab === 'money' ? webMoney(R, camp) : webDiplo(R, camp);
+    var tab = ui.webTab || 'diplo', body = tab === 'family' ? webFamily(R, camp, calAbs(t, num(t.day, 0))) : tab === 'feudal' ? webFeudal(R, camp) : tab === 'standing' ? webStanding(R, camp) : tab === 'money' ? webMoney(R, camp) : tab === 'trade' ? webTrade(camp, true) : webDiplo(R, camp);
     $view.innerHTML = head + webTabs(camp) + body + '</div>';
   }
 
