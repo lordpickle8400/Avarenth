@@ -13062,7 +13062,7 @@
     var gold = sel && E.gold && E.gold[sel] != null ? '<p class="prose">' + esc(byId[sel].name) + ' has about ' + gp(E.gold[sel]) + ' on hand.</p>' : '';
     return svg + gold + '<section class="block"><h2 class="sec-title">Loans<small>' + (rows.split('tbl-row').length - 1) + '</small></h2><div class="tbl">' + rows + '</div><p class="note">The arrow runs from the house that lent to the house that owes. Share shows the party the debt, never the amount.</p></section>';
   }
-  /* Trade: the voyages the party's own ships and wagons have run, drawn where the towns really sit on the map. */
+  /* Trade: the voyages the party's own ships and wagons have run, as a web of towns. */
   function webTrade(camp, dm) {
     if (!loaded.holdings) { loadHoldings().then(render).catch(function () {}); return '<div class="empty">Reading the ledgers…</div>'; }
     var hs = holdingsFor(camp.id).filter(function (h) { return (h.kind === 'ship' || h.kind === 'caravan' || h.kind === 'airship') && h.data; }), edges = {}, nodes = {}, ships = 0;
@@ -13076,17 +13076,13 @@
     });
     var list = Object.keys(edges).map(function (k) { return edges[k]; });
     if (!list.length) return '<div class="empty">No voyages yet. Once a ship or wagon train is set to trade, its routes show up here.</div>';
-    var names = Object.keys(nodes), pos = names.map(function (l) { return placeXY(camp.id, null, l); }), real = pos.every(Boolean), pts;
-    if (real && names.length > 1) {
-      var xs = pos.map(function (p) { return p.x; }), ys = pos.map(function (p) { return p.y; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), sx = x1 - x0, sy = y1 - y0;
-      pts = names.map(function (l, i) { var x = sx < 1e-6 ? 180 : 30 + (pos[i].x - x0) / sx * 300, y = sy < 1e-6 ? 180 : 30 + (pos[i].y - y0) / sy * 300; return { f: nodes[l], x: x, y: y, a: 0, top: true }; });
-    } else pts = webCircle(names.map(function (l) { return nodes[l]; }), 180, 180, 112);
+    var pts = webCircle(Object.keys(nodes).map(function (l) { return nodes[l]; }), 180, 180, 112);
     var by = {}; pts.forEach(function (p) { by[p.f.id] = p; });
     var sel = ui.webSel, svg = webDebtSvg(list.map(function (e) { return { a: e.a, b: e.b, sw: Math.min(5, 1.2 + e.n * 0.5), col: !dm ? '#d6a84a' : e.profit >= 0 ? '#5fa67e' : '#c4483c', dash: e.way && !e.n }; }), pts, by, sel);
     var rows = list.filter(function (e) { return !sel || e.a === sel || e.b === sel; }).sort(function (a, b) { return b.n - a.n; }).map(function (e) {
       return '<div class="tbl-row"><div class="main"><b>' + esc(e.a) + ' → ' + esc(e.b) + '</b><span>' + (e.n ? e.n + (e.n === 1 ? ' voyage' : ' voyages') : 'underway') + ' · ' + esc(Object.keys(e.goods).join(', ') || 'no cargo') + ' · ' + esc(Object.keys(e.ships).join(', ')) + (dm && e.n ? ' · ' + (e.profit >= 0 ? 'net ' : 'lost ') + gp(Math.abs(e.profit)) : '') + '</span></div></div>';
     }).join('');
-    return svg + '<p class="note" style="text-align:center;margin:6px 0 0">Towns sit where they are on the map.' + (dm ? ' Green routes have turned a profit, red ones have lost money.' : '') + ' Each ship keeps its last ten voyages.</p><section class="block"><h2 class="sec-title">Routes<small>' + list.length + '</small></h2><div class="tbl">' + rows + '</div></section>';
+    return svg + '<p class="note" style="text-align:center;margin:6px 0 0">The arrow runs from the town a cargo left to the town it reached; more voyages make it thicker.' + (dm ? ' Green routes have turned a profit, red ones have lost money.' : '') + ' Each ship keeps its last ten voyages.</p><section class="block"><h2 class="sec-title">Routes<small>' + list.length + '</small></h2><div class="tbl">' + rows + '</div></section>';
   }
   function webDebtSvg(edges, pts, by, sel) {
     var svg = '<svg viewBox="-70 -10 500 380" width="100%" role="img" aria-label="Who owes whom" style="max-width:520px;display:block;margin:0 auto"><defs><marker id="wdarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d6a84a"></path></marker></defs>';
