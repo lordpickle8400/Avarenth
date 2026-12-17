@@ -12532,6 +12532,54 @@
     return out;
   }
   // What the wiki says of the great houses: Rook's queen is a Caspian, the twins and their elder sister, and Harold with his brother and sister.
+  // One-time pass that spreads the guessed ages out: lords from young to old, wives not all the same age as them, and children of every size.
+  // Anything the wiki or the DM fixed (Dorn, Caspian, Marloo's lord and heir, anyone with a fix mark) is left alone.
+  function lifeSur(h) { return String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop(); }
+  function lifeReage(R, now) {
+    var L = R.life; if (!L || !L.p || num(L.age, 0) >= 1) return; L.age = 1; lifeChanged = true;
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function setB(p, sp, fr) { p.b = now - Math.round(sp * fr * 365); p.g = 1; }
+    Object.keys(L.p).forEach(function (id) {
+      var P = L.p[id]; if (!P || !P.h || id === 'dorn' || id === 'caspian') return;
+      var h = P.h, sp = lifeSpan(h.r), keepLord = id === 'marloo' || h.fix || h.g === 0, oldB = h.b;
+      var fr = keepLord ? lifeAge(h, now) / sp : rnd(0.3, 0.75);
+      if (!keepLord) setB(h, sp, fr);
+      var canonHeir = id === 'marloo' || (P.e && (P.e.fix || P.e.g === 0));
+      // children: the eldest son is the heir, the rest sit around him
+      var kids = [], top = Math.max(0.03, fr - 0.24), r = Math.random(), n = fr < 0.32 ? (r < 0.5 ? 0 : 1) : r < 0.18 ? 0 : r < 0.42 ? 1 : r < 0.72 ? 2 : r < 0.92 ? 3 : 4;
+      if (canonHeir) { kids = (P.k || []).slice(); }
+      else {
+        var old = [].concat(P.e ? [P.e] : [], P.k || []).filter(function (x) { return !x.fix; }), keepFixed = (P.k || []).filter(function (x) { return x.fix; });
+        var made = [], span = top - 0.03;
+        for (var i = 0; i < n; i++) {
+          var o = old[i] || {}, fem = o.x ? o.x === 'f' : Math.random() < 0.5, af = Math.max(0.02, top - rnd(0, span) * (i === 0 ? 0.55 : 1));
+          var kid = { n: o.n || lifeFirst(h.r, fem) + ' ' + lifeSur(h), r: h.r, b: 0, g: 1, x: fem ? 'f' : 'm' };
+          if (o.sw) kid.sw = o.sw; if (o.wed) kid.wed = o.wed; if (o.sec) kid.sec = o.sec; if (o.fix) kid.fix = o.fix;
+          setB(kid, sp, af); made.push(kid);
+        }
+        made.sort(function (a, b) { return a.b - b.b; });
+        var hi = 0; for (var j = 0; j < made.length; j++) if (made[j].x === 'm') { hi = j; break; }
+        if (made.length) { P.e = made[hi]; P.e.sw = P.e.sw && lifeAge(P.e, now) / sp >= 0.2 ? P.e.sw : (lifeAge(P.e, now) / sp >= 0.3 && Math.random() < 0.4 ? lifeMate(P.e, now) : null); if (!P.e.sw) delete P.e.sw; }
+        else if (!P.e || !P.e.fix) P.e = null;
+        kids = made.filter(function (x, i) { return i !== hi; }).map(function (x) { x.rel = x.b < P.e.b ? 'elder' : 'younger'; return x; }).concat(keepFixed);
+        P.k = kids;
+      }
+      // wife: not always his age, sometimes a good deal younger, never younger than her eldest child allows
+      var eldest = [P.e].concat(P.k || []).filter(Boolean).reduce(function (m, x) { return Math.max(m, lifeAge(x, now) / sp); }, 0);
+      if (h.sw && !h.sw.fix) {
+        var wf = fr + (Math.random() < 0.2 ? -rnd(0.12, 0.25) : rnd(-0.1, 0.07)); wf = Math.max(0.22, eldest + 0.24, Math.min(0.78, wf)); wf = Math.min(wf, 0.85);
+        setB(h.sw, sp, wf); h.sw.g = h.sw.g || 1;
+      } else if (!h.sw && (P.e || (P.k || []).length) && Math.random() < 0.3) { /* a widower */ }
+      else if (!h.sw && !P.e && !(P.k || []).length && fr >= 0.3 && Math.random() < 0.6) h.sw = lifeMate(h, now);
+      // the family behind him moves with him, names kept
+      if (!keepLord && P.fam) {
+        var delta = h.b - oldB, oa = P.anc || {}, na = lifeAnc(h, now, {});
+        Object.keys(na).forEach(function (k) { if (oa[k]) { na[k].n = oa[k].n; if (oa[k].fix) na[k].fix = oa[k].fix; na[k].inv = oa[k].inv; } });
+        P.anc = na;
+        (P.sib || []).forEach(function (x) { if (!x.fix) x.b += delta; });
+      }
+    });
+  }
   function lifeCanonFix(R, now) {
     var L = R.life; if (num(L.canon, 0) >= 2) return; L.canon = 2; lifeChanged = true;
     function mk(n, age, x, ex) { var o = { n: n, r: 'Human', b: now - Math.round(age * 365), g: 0, x: x }; if (ex) for (var k in ex) o[k] = ex[k]; return o; }
@@ -12580,7 +12628,7 @@
       if (lifeAge(e.h, now) / lifeSpan(e.h.r) >= 0.22 && Math.random() < 0.85) e.h.sw = lifeMate(e.h, now);
       e.mig = 1; R.life.p[f.id] = e;
     });
-    lifeCanonFix(R, now); lifeFamily(R, now); lifeNamed(R);
+    lifeCanonFix(R, now); lifeReage(R, now); lifeFamily(R, now); lifeNamed(R);
     return now;
   }
   // The long memory of the realm: news is trimmed to 200, so the things worth a history are copied to R.hist first.
@@ -13168,8 +13216,9 @@
       d.sibs.push(box(x, rel + ' ' + (fem ? 'sister' : 'brother'), 'sib:' + i, { rel: rel, b: x.b, wed: x.wed ? (byId[x.wed] || { name: x.wed }).name : '' }));
     });
     d.sibs.sort(function (a, b) { return a.rel === b.rel ? a.b - b.b : a.rel === 'elder' ? -1 : 1; });
-    if (P.e) d.kids.push(box(P.e, 'heir', 'e', { sp: P.e.sw ? box({ n: P.e.sw.n, b: P.e.sw.b, g: P.e.sw.g }, 'spouse', 'esw') : null }));
-    (P.k || []).forEach(function (k, i) { d.kids.push(box(k, 'child', 'k:' + i)); });
+    function young(p) { return lifeAge(p, now) < lifeSpan(p.r || 'Human') * 0.2 && p.d == null; }
+    if (P.e) d.kids.push(box(P.e, 'heir', 'e', { kid: young(P.e) ? 1 : 0, heir: 1, sp: P.e.sw ? box({ n: P.e.sw.n, b: P.e.sw.b, g: P.e.sw.g }, 'spouse', 'esw') : null }));
+    (P.k || []).forEach(function (k, i) { d.kids.push(box(k, lifeSex(k) === 'f' ? 'daughter' : 'son', 'k:' + i, { kid: young(k) ? 1 : 0 })); });
     (P.b || []).forEach(function (b, i) { if (b.ack || secrets) d.kids.push(box(b, b.ack ? 'natural' : 'secret', 'b:' + i, { dash: true })); });
     return d;
   }
@@ -13186,10 +13235,10 @@
     function xp(p) { if (p.length === D) { var idx = 0; for (var c = 0; c < p.length; c++) idx = idx * 2 + (p.charAt(c) === 'm' ? 1 : 0); return idx * SPC + SPC / 2; } return (xp(p + 'f') + xp(p + 'm')) / 2; }
     function box(x, yy, p, o) {
       o = o || {}; var bw = o.bw || 116, small = bw < 100; minX = Math.min(minX, x - bw / 2); maxX = Math.max(maxX, x + bw / 2);
-      var sel = selKey && p.key === selKey, c = sel ? '#ffffff' : o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : p.inv ? '#6f8fa8' : '#5a6270', sub = small ? (p.a || '') : (p.tag || '') + (p.a ? (p.tag ? ' \u00b7 ' : '') + p.a : '');
+      var sel = selKey && p.key === selKey, c = sel ? '#ffffff' : o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : p.kid ? '#5fb3a8' : p.inv ? '#6f8fa8' : '#5a6270', sub = small ? (p.a || '') : (p.tag || '') + (p.a ? (p.tag ? ' \u00b7 ' : '') + p.a : '');
       var dead = p.a && p.a.charAt(0) === '\u2020';
-      return '<g' + (edit && p.key ? ' data-act="web-person" data-key="' + esc(p.key) + '" style="cursor:pointer"' : '') + ' opacity="' + (dead ? 0.74 : 1) + '"><rect x="' + (x - bw / 2) + '" y="' + yy + '" width="' + bw + '" height="' + BH + '" rx="7" fill="#22252b" stroke="' + c + '" stroke-width="' + (sel ? 2.4 : 1.6) + '"' + (o.dash ? ' stroke-dasharray="4 3"' : '') + '></rect>' +
-        '<text x="' + x + '" y="' + (yy + (sub ? 16 : 24)) + '" text-anchor="middle" font-size="' + (small ? 9 : 10.5) + '" fill="#e8e4d8">' + esc(String(p.n).slice(0, small ? 19 : 22)) + '</text>' +
+      return '<g' + (edit && p.key ? ' data-act="web-person" data-key="' + esc(p.key) + '" style="cursor:pointer"' : '') + ' opacity="' + (dead ? 0.74 : 1) + '"><rect x="' + (x - bw / 2) + '" y="' + yy + '" width="' + bw + '" height="' + BH + '" rx="' + (p.kid ? 19 : 7) + '" fill="' + (p.kid ? '#1f2a2b' : '#22252b') + '" stroke="' + c + '" stroke-width="' + (sel ? 2.4 : 1.6) + '"' + (o.dash ? ' stroke-dasharray="4 3"' : '') + '></rect>' +
+        (p.heir ? '<text x="' + (x + bw / 2 - 11) + '" y="' + (yy + 11) + '" font-size="10" fill="#d6a84a">\u25c6</text>' : '') + '<text x="' + x + '" y="' + (yy + (sub ? 16 : 24)) + '" text-anchor="middle" font-size="' + (small ? 9 : 10.5) + '" fill="#e8e4d8">' + esc(String(p.n).slice(0, small ? 19 : 22)) + '</text>' +
         (sub ? '<text x="' + x + '" y="' + (yy + 30) + '" text-anchor="middle" font-size="9" fill="#9aa0aa">' + esc(sub.slice(0, 22)) + '</text>' : '') + '</g>';
     }
     function ln(x1, y1, x2, y2, c, w) { return '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="' + (c || '#5a6270') + '" stroke-width="' + (w || 1.5) + '" fill="none"></path>'; }
@@ -13260,7 +13309,7 @@
         '<p class="note">' + (p.inv ? 'Made up by the app. Change anything you like.' : p.g ? 'The app guessed this age.' : 'Set by you or the wiki.') + ' The status line decides whether the age is now or at death.</p>' +
         '<div class="actions"><button type="button" class="btn small primary" data-act="web-psave">Save</button>' + (rf.drop ? '<button type="button" class="btn small quiet" data-act="web-pdel">Remove</button>' : '') + '<button type="button" class="btn small quiet" data-act="web-person" data-key="' + esc(selKey) + '">Close</button></div></section>';
     }
-    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name, selKey, num(ui.webGen, 3)) + '</div><p class="note">Tap anyone to change them. Gold: the lord. Purple dashes: natural children, secret ones marked. Blue edge: made up by the app. †: dead, with their age at death. Go further back to see up to five generations.</p><p class="prose">' + notes.join(' ') + '</p>' + ed +
+    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name, selKey, num(ui.webGen, 3)) + '</div><p class="note">Tap anyone to change them. Gold: the lord. Purple dashes: natural children, secret ones marked. Blue edge: made up by the app. Teal pills: children. \u25c6: the heir. †: dead, with their age at death. Go further back to see up to five generations.</p><p class="prose">' + notes.join(' ') + '</p>' + ed +
       '<p class="note">Sharing shows the party the whole tree as it stands: the lord, his wife, parents, grandparents, brothers and sisters, children and any acknowledged natural children. No ages, no secrets, nothing marked as made up.</p><div class="actions">' + webShare('fam', cur, !!sh[cur], 'Show the party this family') + '</div>';
   }
   function webFeudal(R, camp) {
