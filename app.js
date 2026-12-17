@@ -13293,7 +13293,7 @@
     (P.b || []).forEach(function (b, i) { if (b.ack || secrets) d.kids.push(box(b, b.ack ? 'natural' : 'secret', 'b:' + i, { dash: true })); });
     d.line = (P.line || []).map(function (x) {
       var o = { n: x.n };
-      if (x.dragon) { o.dragon = 1; if (secrets) o.a = 'ruled the Ignis lands about ' + x.ruled + ' years after the Hunt, died of old age about ' + Math.round((now - x.d) / 365) + ' years ago, after making the first dragonborn'; }
+      if (x.dragon) { o.dragon = 1; o.n = 'Vaerath the Savior'; if (secrets) o.a = 'The humans and their allies call him the Savior; the Red Scales call him Vaereth the Traitor. He ruled the Ignis lands about ' + x.ruled + ' years after the Hunt and died of old age about ' + Math.round((now - x.d) / 365) + ' years ago, after making the first dragonborn. The head of the clan is named Vaerath for him.'; }
       else if (secrets) o.a = 'born about ' + Math.round((now - x.b) / 365) + ' years ago, died about ' + Math.round((now - x.d) / 365) + ' years ago';
       return o;
     });
