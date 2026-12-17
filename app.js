@@ -12547,6 +12547,11 @@
     }
     L.wed = (L.wed || []).filter(function (w) { return !(gone[w.an] || gone[w.bn]); });
   }
+  // Names the wiki or the DM has settled for people behind a lord, applied once so a later edit is never overwritten.
+  function lifeNamed(R) {
+    var L = R.life, D = L && L.p && L.p.dorn; if (!L || L.named || !D || !D.anc || !D.anc.f) return; L.named = 1; lifeChanged = true;
+    D.anc.f.n = 'King Rook Dorn I'; D.anc.f.x = 'm'; delete D.anc.f.inv; D.anc.f.g = 0;
+  }
   function lifeFamily(R, now) {
     var L = R.life; if (!L || !L.p) return;
     Object.keys(LIFE_CANON).forEach(function (id) {
@@ -12573,7 +12578,7 @@
       if (lifeAge(e.h, now) / lifeSpan(e.h.r) >= 0.22 && Math.random() < 0.85) e.h.sw = lifeMate(e.h, now);
       e.mig = 1; R.life.p[f.id] = e;
     });
-    lifeCanonFix(R, now); lifeFamily(R, now);
+    lifeCanonFix(R, now); lifeFamily(R, now); lifeNamed(R);
     return now;
   }
   // The long memory of the realm: news is trimmed to 200, so the things worth a history are copied to R.hist first.
