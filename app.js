@@ -433,9 +433,25 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ui.moreOpen) { ui.moreOpen = null; moreMenu(); renderChrome(); } });
   window.addEventListener('hashchange', function () { if (ui.moreOpen) { ui.moreOpen = null; moreMenu(); } });
   // The date and the weather where the party is, pinned top right for everyone.
+  // The DM's app rolls the weather by itself: today, tomorrow and the day after, whenever those days have none. Hand rolls are never overwritten.
+  var wxAutoBusy = {};
+  function wxAutoRoll(camp, t) {
+    if (!camp || !t || !isDM() || wxAutoBusy[camp.id] || !loaded.wiki) return;
+    var today = calAbs(t, t.day), wx = wxStore(t), miss = [0, 1, 2].filter(function (i) { return !wx[today + i]; });
+    if (!miss.length) return;
+    wxAutoBusy[camp.id] = 1;
+    setTimeout(function () {
+      wxAutoBusy[camp.id] = 0;
+      var t2 = travel[camp.id]; if (!t2 || !isDM()) return;
+      var td = calAbs(t2, t2.day), st = Object.assign({}, wxStore(t2)), rk = wxRegionKey(camp.id), did = 0;
+      [0, 1, 2].forEach(function (i) { if (!st[td + i]) { st[td + i] = wxRoll(calDate(td + i), rk); did = 1; } });
+      if (did) saveWeather(camp, st);
+    }, 50);
+  }
   function barClockHtml() {
     var camp = session && isMember() && !isTable() ? activeCamp() : null, t = camp && travel[camp.id];
     if (!t) return '';
+    wxAutoRoll(camp, t);
     var abs = calAbs(t, t.day), dt = calDate(abs), e = wxStore(t)[abs], q = encodeURIComponent(camp.slug);
     return '<span class="bar-clock"><a href="#/calendar/' + q + '" aria-label="Open the calendar">' + esc(dt.m ? dt.d + ' ' + CAL_MONTHS[dt.m - 1][0] : 'Crowning Day') + '</a>' +
       '<a href="#/weather/' + q + '" aria-label="Open the weather">' + (e ? e.hi + '° ' + esc(e.c) : 'Weather') + '</a></span>';
@@ -3485,7 +3501,7 @@
     ui.wxRegion = ui.wxRegion || {};
     var rk = wxRegionKey(camp.id), pickRk = ui.wxRegion[camp.id] || 'auto', R = WX_REGIONS[rk], wx = wxStore(t), todayAbs = calAbs(t, t.day), dt = calDate(todayAbs), cur = wx[todayAbs], cid = esc(camp.id);
     var html = '<div class="page narrow"><p class="crumbs"><a href="#/travel/' + encodeURIComponent(camp.slug) + '">Journey</a></p><h1 class="page-title">Weather<small>' + esc(camp.name) + '</small></h1>' + wxTabs(camp.slug, 'weather') +
-      '<p class="hero-date">' + esc(dayLine(t)) + '</p>' + (dm ? helpNote('weather', 'Rolled weather is kept with the calendar, so it stays the same until you roll again. Players can see it too.') : '');
+      '<p class="hero-date">' + esc(dayLine(t)) + '</p>' + (dm ? helpNote('weather', 'The weather rolls by itself each new day (today and the next two), and stays the same until you roll again. Players can see it too.') : '');
     if (dm) html += '<div class="field"><label for="wx-region">Where is the party?</label><select id="wx-region" data-wx-region data-camp="' + cid + '"><option value="auto"' + (pickRk === 'auto' ? ' selected' : '') + '>Follow the party</option>' + Object.keys(WX_REGIONS).map(function (k) { return '<option value="' + k + '"' + (pickRk === k ? ' selected' : '') + '>' + esc(WX_REGIONS[k].n) + '</option>'; }).join('') + '</select></div>' +
       '<p class="note">' + (pickRk === 'auto' ? 'The party is ' + (REGION_LABEL[autoRegion(camp.id)] ? 'in <b>' + esc(REGION_LABEL[autoRegion(camp.id)]) + '</b>' : 'somewhere on the map') + ', so this uses <b>' + esc(R.n) + '</b> weather.' : 'Set by hand to <b>' + esc(R.n) + '</b>.') + '</p>';
     if (!dm) html += '<p class="note">The party is ' + (REGION_LABEL[autoRegion(camp.id)] ? 'in <b>' + esc(REGION_LABEL[autoRegion(camp.id)]) + '</b>' : 'out on the road') + '.</p>';
@@ -12541,6 +12557,23 @@
     var L = R.life; if (!L || !L.p) return;
     if (num(L.age, 0) < 1) { L.age = 1; lifeChanged = true; lifeReageRun(R, now, null); }
     if (num(L.age, 0) < 2) { L.age = 2; lifeChanged = true; lifeReageRun(R, now, LIFE_FEEL); }
+    if (num(L.age, 0) < 3) { L.age = 3; lifeChanged = true; lifeMarlooKids(L, now); }
+  }
+  // The wiki gives Edmund Marloo one son, Corwin. His other children are daughters, spread out well apart in age.
+  function lifeMarlooKids(L, now) {
+    var P = L.p.marloo; if (!P || !P.h || !P.e) return;
+    var sp = lifeSpan(P.h.r), ce = lifeAge(P.e, now), top = Math.min(40, ce + 14, P.h.sw ? lifeAge(P.h.sw, now) - 19 : 40), ages = [], want = 2 + (Math.random() < 0.4 ? 1 : 0), tries = 0;
+    while (ages.length < want && tries++ < 200) {
+      var a = 5 + Math.floor(Math.random() * Math.max(1, top - 5)), ok = Math.abs(a - ce) >= 3;
+      ages.forEach(function (x) { if (Math.abs(x - a) < 3) ok = false; });
+      if (ok) ages.push(a);
+    }
+    var used = [], fixed = (P.k || []).filter(function (x) { return x.fix; }), made = ages.sort(function (a, b) { return b - a; }).map(function (a) {
+      var nm, tr = 0; do { nm = lifeFirst(P.h.r, true); } while (tr++ < 20 && (nm === 'Corwin' || used.indexOf(nm) >= 0)); used.push(nm);
+      var k = { n: nm + ' ' + lifeSur(P.h), r: P.h.r, b: now - a * 365 - Math.floor(Math.random() * 300), g: 1, x: 'f', inv: 1 };
+      k.rel = lifeAge(k, now) > ce ? 'elder' : 'younger'; return k;
+    });
+    P.k = made.concat(fixed);
   }
   function lifeReageRun(R, now, tbl) {
     var L = R.life;
