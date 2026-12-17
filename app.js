@@ -12508,18 +12508,20 @@
   function lifeMk(a, now) { return { n: a[0], r: a[1], b: now - Math.round(a[2] * 365), g: 1 }; }
   /* The family behind a lord: parents and grandparents (dead, and made up unless the wiki names them) and his own brothers and sisters. */
   var lifeChanged = false;
-  function lifeAnc(h, now, fa, ma, old) {
-    var sp = lifeSpan(h.r), sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop();
-    function person(n, b, lo, hi, cap, floor) { var d = b + Math.round(sp * (lo + Math.random() * (hi - lo)) * 365); d = Math.max(Math.min(d, cap), floor); return { n: n, r: h.r, b: b, d: d, g: 1, inv: 1 }; }
-    var fb = h.b - Math.round(sp * (0.28 + Math.random() * 0.1) * 365), mb = h.b - Math.round(sp * (0.24 + Math.random() * 0.1) * 365);
-    var f = fa || person(lifeFirst(h.r, false) + ' ' + sur, fb, 0.65, 0.95, now - 120, h.b + 365);
-    var m = ma || person('Lady ' + lifeFirst(h.r, true), mb, 0.6, 0.95, now - 120, h.b + 365), a = { f: f, m: m };
-    function gpar(child, nm, fem, lo, hi) { var b = child.b - Math.round(sp * (0.26 + Math.random() * 0.1) * 365); return person(nm, b, lo, hi, now - 365, child.b + 365); }
-    a.ff = old && old.f ? old.f : gpar(f, lifeFirst(h.r, false) + ' ' + sur, false, 0.6, 0.95);
-    a.fm = old && old.m ? old.m : gpar(f, 'Lady ' + lifeFirst(h.r, true), true, 0.6, 0.95);
-    a.mf = gpar(m, lifeFirst(h.r, false), false, 0.6, 0.95); a.mf.n = 'Lord ' + a.mf.n;
-    a.mm = gpar(m, 'Lady ' + lifeFirst(h.r, true), true, 0.6, 0.95);
-    return a;
+  // The people behind a lord, keyed by path: f and m are his parents, ff his father's father, fm his father's mother, and so on, five generations back.
+  var ANC_DEPTH = 5;
+  function lifeAnc(h, now, A) {
+    A = A || {}; var sp = lifeSpan(h.r), sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop();
+    for (var L = 1; L <= ANC_DEPTH; L++) for (var i = 0; i < (1 << L); i++) {
+      var key = ''; for (var b = L - 1; b >= 0; b--) key += (i >> b) & 1 ? 'm' : 'f';
+      if (A[key]) continue;
+      var ck = key.slice(0, -1), child = ck ? A[ck] : h; if (!child) continue;
+      var male = key.slice(-1) === 'f', line = /^f+$/.test(key), gap = male ? 0.28 + Math.random() * 0.1 : 0.24 + Math.random() * 0.1;
+      var born = child.b - Math.round(sp * gap * 365), cap = now - (L === 1 ? 120 : 365), floor = child.b + 365;
+      var died = Math.max(Math.min(born + Math.round(sp * (0.6 + Math.random() * 0.35) * 365), cap), floor);
+      A[key] = { n: male ? (line ? lifeFirst(h.r, false) + ' ' + sur : 'Lord ' + lifeFirst(h.r, false)) : 'Lady ' + lifeFirst(h.r, true), r: h.r, b: born, d: died, g: 1, inv: 1, x: male ? 'm' : 'f' };
+    }
+    return A;
   }
   function lifeSibs(h, now, ex) {
     var sp = lifeSpan(h.r), fr = lifeAge(h, now) / sp, sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop(), r = Math.random(), n = r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.85 ? 2 : 3, out = [];
@@ -12555,8 +12557,8 @@
   function lifeFamily(R, now) {
     var L = R.life; if (!L || !L.p) return;
     Object.keys(LIFE_CANON).forEach(function (id) {
-      var P = L.p[id]; if (!P || !P.h || P.fam) return; P.fam = 1; lifeChanged = true;
-      if (!P.anc) P.anc = lifeAnc(P.h, now);
+      var P = L.p[id]; if (!P || !P.h || P.fam >= 2) return; P.fam = 2; lifeChanged = true;
+      P.anc = lifeAnc(P.h, now, P.anc || {});
       if (!P.sib) P.sib = lifeSibs(P.h, now);
     });
   }
@@ -12660,8 +12662,10 @@
     (function () {   // the old lord becomes the new lord's father; the old lord's other children are now the new lord's brothers and sisters
       var own = !!(e && !e.kin && !e.leg), oldA = P.anc;
       P.sib = (P.k || []).map(function (k) { k.rel = k.b < P.h.b ? 'elder' : 'younger'; return k; }); P.k = [];
-      P.anc = lifeAnc(P.h, now, own ? { n: h.n, r: h.r, b: h.b, d: now, g: h.g, inv: 0 } : null, own && h.sw ? { n: h.sw.n, r: h.sw.r || h.r, b: h.sw.b, g: h.sw.g || 0, inv: 0 } : null, own ? oldA : null);
-      P.fam = 1;
+      var A0 = {};
+      if (own) { Object.keys(oldA || {}).forEach(function (k) { if (oldA[k] && k.length < ANC_DEPTH) A0['f' + k] = oldA[k]; }); A0.f = { n: h.n, r: h.r, b: h.b, d: now, g: h.g, x: 'm' }; if (h.sw) A0.m = { n: h.sw.n, r: h.sw.r || h.r, b: h.sw.b, g: h.sw.g || 0, x: 'f' }; }
+      P.anc = lifeAnc(P.h, now, A0);
+      P.fam = 2;
     })();
     if (P.h.sw === undefined && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.8) P.h.sw = lifeMate(P.h, now);
     if (!P.e && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.55) P.e = { n: lifeChild(P.h), r: P.h.r, b: now - Math.round(lifeSpan(P.h.r) * (0.03 + Math.random() * 0.2) * 365), g: 0 };
@@ -13143,6 +13147,10 @@
   }
   function webShareSm(kind, id, on) { return '<button type="button" class="btn small ' + (on ? 'primary' : 'quiet') + '" data-act="web-share" data-kind="' + kind + '" data-id="' + esc(id) + '" aria-label="' + (on ? 'Hide from the party' : 'Show the party') + '">' + (on ? 'Shown ✓' : 'Share') + '</button>'; }
   /* One family, as plain data. The DM's copy carries ages, keys for editing and anything secret; what the party is shown has none of those. */
+  function ancTag(k) {
+    var L = k.length, male = k.slice(-1) === 'f', who = male ? (L === 1 ? 'father' : 'grandfather') : (L === 1 ? 'mother' : 'grandmother');
+    return L <= 2 ? who : L === 3 ? 'great-' + who : L === 4 ? 'great-great-' + who : 'ancestor';
+  }
   function famData(P, byId, now, secrets) {
     function box(p, tag, key, ex) {
       var o = { n: p.n, tag: tag };
@@ -13152,10 +13160,9 @@
       if (ex) for (var k in ex) o[k] = ex[k];
       return o;
     }
-    var d = { lord: box(P.h, 'lord', 'h'), wife: P.h.sw ? box({ n: P.h.sw.n, b: P.h.sw.b, g: P.h.sw.g, d: P.h.sw.d }, 'wife', 'sw', { from: P.h.sw.from ? (byId[P.h.sw.from] || { name: P.h.sw.from }).name : '' }) : null, kids: [], sibs: [], par: [null, null], gp: [null, null, null, null] };
+    var d = { lord: box(P.h, 'lord', 'h'), wife: P.h.sw ? box({ n: P.h.sw.n, b: P.h.sw.b, g: P.h.sw.g, d: P.h.sw.d }, 'wife', 'sw', { from: P.h.sw.from ? (byId[P.h.sw.from] || { name: P.h.sw.from }).name : '' }) : null, kids: [], sibs: [], anc: {} };
     var an = P.anc || {};
-    d.par = [an.f ? box(an.f, 'father', 'anc:f') : null, an.m ? box(an.m, 'mother', 'anc:m') : null];
-    d.gp = [an.ff ? box(an.ff, 'grandfather', 'anc:ff') : null, an.fm ? box(an.fm, 'grandmother', 'anc:fm') : null, an.mf ? box(an.mf, 'grandfather', 'anc:mf') : null, an.mm ? box(an.mm, 'grandmother', 'anc:mm') : null];
+    Object.keys(an).forEach(function (k) { if (an[k]) d.anc[k] = box(an[k], ancTag(k), 'anc:' + k); });
     (P.sib || []).forEach(function (x, i) {
       var fem = lifeSex(x) === 'f', rel = x.rel === 'younger' ? 'younger' : 'elder';
       d.sibs.push(box(x, rel + ' ' + (fem ? 'sister' : 'brother'), 'sib:' + i, { rel: rel, b: x.b, wed: x.wed ? (byId[x.wed] || { name: x.wed }).name : '' }));
@@ -13166,45 +13173,57 @@
     (P.b || []).forEach(function (b, i) { if (b.ack || secrets) d.kids.push(box(b, b.ack ? 'natural' : 'secret', 'b:' + i, { dash: true })); });
     return d;
   }
-  function famSvg(d, title, selKey) {
-    var BW = 116, BH = 40, GX = 124, ROW = 72, y = 6, ry = {}, body = '', minX = 1e9, maxX = -1e9, edit = !!(d.lord && d.lord.key);
-    var hasGP = (d.gp || []).some(Boolean), hasPar = (d.par || []).some(Boolean), sibs = d.sibs || [], elder = sibs.filter(function (x) { return x.rel === 'elder'; }), younger = sibs.filter(function (x) { return x.rel !== 'elder'; });
-    if (hasGP) { ry.gp = y; y += ROW; } if (hasPar) { ry.par = y; y += ROW; } ry.lord = y; y += ROW; if (d.kids.length) { ry.kids = y; y += ROW; } if (d.kids.some(function (k) { return k.sp; })) { ry.sp = y; y += ROW - 10; } else y -= 12;
-    var row = elder.concat([d.lord], d.wife ? [d.wife] : [], younger), n = row.length, W = Math.max(n, 4) * GX, cx = W / 2, xs = {}, lx;
-    row.forEach(function (p, i) { xs[i] = cx - (n - 1) * GX / 2 + i * GX; });
-    lx = xs[elder.length];
+  function famSvg(d, title, selKey, depth) {
+    var GX = 124, BH = 40, ROW = 72, y = 6, body = '', minX = 1e9, maxX = -1e9, edit = !!(d.lord && d.lord.key);
+    var anc = d.anc || { f: (d.par || [])[0], m: (d.par || [])[1], ff: (d.gp || [])[0], fm: (d.gp || [])[1], mf: (d.gp || [])[2], mm: (d.gp || [])[3] };
+    var D = Math.max(0, Math.min(ANC_DEPTH, depth == null ? 3 : depth));
+    while (D > 0 && !Object.keys(anc).some(function (k) { return anc[k] && k.length === D; })) D--;
+    var sibs = d.sibs || [], elder = sibs.filter(function (x) { return x.rel === 'elder'; }), younger = sibs.filter(function (x) { return x.rel !== 'elder'; });
+    var rowY = {}; for (var L = D; L >= 1; L--) { rowY[L] = y; y += ROW; }
+    rowY.lord = y; y += ROW; if (d.kids.length) { rowY.kids = y; y += ROW; } if (d.kids.some(function (k) { return k.sp; })) { rowY.sp = y; y += ROW - 10; } else y -= 12;
+    var SPC = D >= 4 ? 92 : D === 3 ? 104 : 124;
+    function bwOf(L) { return L >= 3 ? 86 : 116; }
+    function xp(p) { if (p.length === D) { var idx = 0; for (var c = 0; c < p.length; c++) idx = idx * 2 + (p.charAt(c) === 'm' ? 1 : 0); return idx * SPC + SPC / 2; } return (xp(p + 'f') + xp(p + 'm')) / 2; }
     function box(x, yy, p, o) {
-      o = o || {}; minX = Math.min(minX, x - BW / 2); maxX = Math.max(maxX, x + BW / 2);
-      var c = selKey && p.key === selKey ? '#ffffff' : o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : p.inv ? '#6f8fa8' : '#5a6270', sub = (p.tag || '') + (p.a ? (p.tag ? ' · ' : '') + p.a : '');
-      var dead = p.a && p.a.charAt(0) === '†';
-      return '<g' + (edit && p.key ? ' data-act="web-person" data-key="' + esc(p.key) + '" style="cursor:pointer"' : '') + ' opacity="' + (dead ? 0.72 : 1) + '"><rect x="' + (x - BW / 2) + '" y="' + yy + '" width="' + BW + '" height="' + BH + '" rx="7" fill="#22252b" stroke="' + c + '" stroke-width="' + (selKey && p.key === selKey ? 2.4 : 1.6) + '"' + (o.dash ? ' stroke-dasharray="4 3"' : '') + '></rect>' +
-        '<text x="' + x + '" y="' + (yy + (sub ? 16 : 24)) + '" text-anchor="middle" font-size="10.5" fill="#e8e4d8">' + esc(String(p.n).slice(0, 22)) + '</text>' +
+      o = o || {}; var bw = o.bw || 116, small = bw < 100; minX = Math.min(minX, x - bw / 2); maxX = Math.max(maxX, x + bw / 2);
+      var sel = selKey && p.key === selKey, c = sel ? '#ffffff' : o.dash ? '#8a6bb0' : o.head ? '#d6a84a' : p.inv ? '#6f8fa8' : '#5a6270', sub = small ? (p.a || '') : (p.tag || '') + (p.a ? (p.tag ? ' \u00b7 ' : '') + p.a : '');
+      var dead = p.a && p.a.charAt(0) === '\u2020';
+      return '<g' + (edit && p.key ? ' data-act="web-person" data-key="' + esc(p.key) + '" style="cursor:pointer"' : '') + ' opacity="' + (dead ? 0.74 : 1) + '"><rect x="' + (x - bw / 2) + '" y="' + yy + '" width="' + bw + '" height="' + BH + '" rx="7" fill="#22252b" stroke="' + c + '" stroke-width="' + (sel ? 2.4 : 1.6) + '"' + (o.dash ? ' stroke-dasharray="4 3"' : '') + '></rect>' +
+        '<text x="' + x + '" y="' + (yy + (sub ? 16 : 24)) + '" text-anchor="middle" font-size="' + (small ? 9 : 10.5) + '" fill="#e8e4d8">' + esc(String(p.n).slice(0, small ? 19 : 22)) + '</text>' +
         (sub ? '<text x="' + x + '" y="' + (yy + 30) + '" text-anchor="middle" font-size="9" fill="#9aa0aa">' + esc(sub.slice(0, 22)) + '</text>' : '') + '</g>';
     }
-    function ln(x1, y1, x2, y2, c, w, dash) { return '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="' + (c || '#5a6270') + '" stroke-width="' + (w || 1.5) + '" fill="none"' + (dash ? ' stroke-dasharray="4 3"' : '') + '></path>'; }
+    function ln(x1, y1, x2, y2, c, w) { return '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="' + (c || '#5a6270') + '" stroke-width="' + (w || 1.5) + '" fill="none"></path>'; }
     function bus(px, py, xsList, cy, c) { var a = Math.min.apply(null, xsList.concat([px])), b = Math.max.apply(null, xsList.concat([px])), by = cy - 14; return ln(px, py, px, by, c) + ln(a, by, b, by, c) + xsList.map(function (x) { return ln(x, by, x, cy, c); }).join(''); }
-    var sibX = []; row.forEach(function (p, i) { if (p !== d.wife) sibX.push(xs[i]); });
-    var pcx = sibX.length ? (Math.min.apply(null, sibX) + Math.max.apply(null, sibX)) / 2 : lx, po = hasGP ? 124 : 62, fx = pcx - po, mx = pcx + po;
-    if (hasPar) {
-      body += ln(fx + BW / 2, ry.par + 20, mx - BW / 2, ry.par + 20, '#d6a84a', 2); if (d.par[0]) body += box(fx, ry.par, d.par[0]); if (d.par[1]) body += box(mx, ry.par, d.par[1]);
-      body += bus(pcx, ry.par + 20, sibX, ry.lord);
-      if (hasGP) {
-        [[fx, d.gp[0], d.gp[1]], [mx, d.gp[2], d.gp[3]]].forEach(function (g, gi) {
-          var ax = g[0] - 62, bx = g[0] + 62; body += ln(ax + BW / 2, ry.gp + 20, bx - BW / 2, ry.gp + 20, '#d6a84a', 2); if (g[1]) body += box(ax, ry.gp, g[1]); if (g[2]) body += box(bx, ry.gp, g[2]);
-          if (d.par[gi]) body += ln(g[0], ry.gp + 20, g[0], ry.par, '#5a6270');
-        });
+    var n = elder.length + 1 + (d.wife ? 1 : 0) + younger.length, row = elder.concat([d.lord], d.wife ? [d.wife] : [], younger), pcx = D ? xp('') : 200, xs = row.map(function (p, i) { return pcx - (n - 1) * GX / 2 + i * GX; }), lx = xs[elder.length], sibX = [];
+    row.forEach(function (p, i) { if (p !== d.wife) sibX.push(xs[i]); });
+    // ancestors, oldest row first
+    Object.keys(anc).sort(function (a, b) { return b.length - a.length; }).forEach(function (k) {
+      if (!anc[k] || k.length > D) return;
+      var L = k.length, x = xp(k), kf = anc[k + 'f'], km = anc[k + 'm'], bw = bwOf(L);
+      if (k.length < D && (kf || km)) {   // the couple above this person
+        var bw2 = bwOf(L + 1), ay = rowY[L + 1] + 20;
+        if (kf && km) body += ln(xp(k + 'f') + bw2 / 2, ay, xp(k + 'm') - bw2 / 2, ay, '#d6a84a', 2);
+        body += ln(x, ay, x, rowY[L], '#5a6270');
       }
+      body += box(x, rowY[L], anc[k], { bw: bw });
+    });
+    if (D) {   // the lord's own parents and the brothers and sisters under them
+      var py = rowY[1] + 20, bw1 = bwOf(1), f1 = anc.f, m1 = anc.m;
+      if (f1 && m1) body += ln(xp('f') + bw1 / 2, py, xp('m') - bw1 / 2, py, '#d6a84a', 2);
+      body += bus(pcx, py, sibX, rowY.lord);
     }
-    var wi = d.wife ? elder.length + 1 : -1;
-    row.forEach(function (p, i) { body += box(xs[i], ry.lord, p, { head: p === d.lord }); });
-    if (d.wife) body += ln(lx + BW / 2, ry.lord + 20, xs[wi] - BW / 2, ry.lord + 20, '#d6a84a', 2);
+    row.forEach(function (p, i) { body += box(xs[i], rowY.lord, p, { head: p === d.lord }); });
+    if (d.wife) body += ln(lx + 58, rowY.lord + 20, xs[elder.length + 1] - 58, rowY.lord + 20, '#d6a84a', 2);
     if (d.kids.length) {
-      var mid = d.wife ? (lx + xs[wi]) / 2 : lx, kn = d.kids.length, kx = d.kids.map(function (k, i) { return mid - (kn - 1) * GX / 2 + i * GX; });
-      body += bus(mid, d.wife ? ry.lord + 20 : ry.lord + BH, kx, ry.kids, '#5a6270');
-      d.kids.forEach(function (k, i) { body += box(kx[i], ry.kids, k, { dash: k.dash }); if (k.sp) body += ln(kx[i], ry.kids + BH, kx[i], ry.sp, '#d6a84a', 2) + box(kx[i], ry.sp, k.sp); });
+      var mid = d.wife ? (lx + xs[elder.length + 1]) / 2 : lx, kn = d.kids.length, kx = d.kids.map(function (k, i) { return mid - (kn - 1) * GX / 2 + i * GX; });
+      body += bus(mid, d.wife ? rowY.lord + 20 : rowY.lord + BH, kx, rowY.kids, '#5a6270');
+      d.kids.forEach(function (k, i) { body += box(kx[i], rowY.kids, k, { dash: k.dash }); if (k.sp) body += ln(kx[i], rowY.kids + BH, kx[i], rowY.sp, '#d6a84a', 2) + box(kx[i], rowY.sp, k.sp); });
     }
     var H = y + 8, vw = maxX - minX + 16;
     return '<svg viewBox="' + (minX - 8) + ' 0 ' + vw + ' ' + H + '" width="' + vw + '" height="' + H + '" role="img" aria-label="Family of ' + esc(title) + '" style="display:block">' + body + '</svg>';
+  }
+  function webGenBar(depth) {
+    return '<div class="actions tight" style="margin:0 0 8px;align-items:center"><button type="button" class="btn small quiet" data-act="web-gen" data-d="1"' + (depth >= ANC_DEPTH ? ' disabled' : '') + '>Go further back</button><button type="button" class="btn small quiet" data-act="web-gen" data-d="-1"' + (depth <= 1 ? ' disabled' : '') + '>Fewer</button><span class="note">' + depth + (depth === 1 ? ' generation' : ' generations') + ' above the lord</span></div>';
   }
   function webShare(kind, id, on, what) {
     return '<button type="button" class="btn small ' + (on ? 'primary' : 'quiet') + '" data-act="web-share" data-kind="' + kind + '" data-id="' + esc(id) + '">' + (on ? 'Shown to the party ✓ (tap to hide)' : what) + '</button>';
@@ -13241,7 +13260,7 @@
         '<p class="note">' + (p.inv ? 'Made up by the app. Change anything you like.' : p.g ? 'The app guessed this age.' : 'Set by you or the wiki.') + ' The status line decides whether the age is now or at death.</p>' +
         '<div class="actions"><button type="button" class="btn small primary" data-act="web-psave">Save</button>' + (rf.drop ? '<button type="button" class="btn small quiet" data-act="web-pdel">Remove</button>' : '') + '<button type="button" class="btn small quiet" data-act="web-person" data-key="' + esc(selKey) + '">Close</button></div></section>';
     }
-    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2><div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name, selKey) + '</div><p class="note">Tap anyone to change them. Gold: the lord. Purple dashes: natural children, secret ones marked. Blue edge: made up by the app. †: dead, with their age at death.</p><p class="prose">' + notes.join(' ') + '</p>' + ed +
+    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name, selKey, num(ui.webGen, 3)) + '</div><p class="note">Tap anyone to change them. Gold: the lord. Purple dashes: natural children, secret ones marked. Blue edge: made up by the app. †: dead, with their age at death. Go further back to see up to five generations.</p><p class="prose">' + notes.join(' ') + '</p>' + ed +
       '<p class="note">Sharing shows the party the whole tree as it stands: the lord, his wife, parents, grandparents, brothers and sisters, children and any acknowledged natural children. No ages, no secrets, nothing marked as made up.</p><div class="actions">' + webShare('fam', cur, !!sh[cur], 'Show the party this family') + '</div>';
   }
   function webFeudal(R, camp) {
@@ -13268,7 +13287,7 @@
       body = !fs.length ? none : diploSvg(fs, sel) + (sel && ds[sel] ? '<section class="block"><h2 class="sec-title">' + esc(ds[sel].n) + '</h2><div class="tbl">' + (ds[sel].ties || []).map(function (t) { return '<div class="tbl-row"><div class="main"><b>' + esc(t.n) + '</b><span style="color:' + WEB_COL[String(t.v)] + '">' + esc(relWord(t.v)) + '</span></div></div>'; }).join('') + '</div></section>' : '');
     } else if (tab === 'family') {
       var fm = W.fam || {}, fk = Object.keys(fm), cur = ui.webHouse && fm[ui.webHouse] ? ui.webHouse : fk[0];
-      body = !fk.length ? none : '<div class="actions tight" style="margin:0 0 12px">' + fk.map(function (id) { return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(String(fm[id].n).replace(/^House /, '')) + '</button>'; }).join('') + '</div><h2 class="sec-title" style="margin-top:0">' + esc(fm[cur].n) + '</h2><div style="overflow-x:auto;padding-bottom:6px">' + famSvg(fm[cur], fm[cur].n) + '</div>';
+      body = !fk.length ? none : '<div class="actions tight" style="margin:0 0 12px">' + fk.map(function (id) { return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(String(fm[id].n).replace(/^House /, '')) + '</button>'; }).join('') + '</div><h2 class="sec-title" style="margin-top:0">' + esc(fm[cur].n) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(fm[cur], fm[cur].n, null, num(ui.webGen, 3)) + '</div>';
     } else if (tab === 'feudal') {
       var fe = W.feu || {}, fl = Object.keys(fe);
       body = !fl.length ? none : fl.map(function (id) { return '<section class="block"><h2 class="sec-title">' + esc(fe[id].n) + '<small>' + (fe[id].sworn || []).length + ' sworn</small></h2><div class="tbl">' + (fe[id].sworn || []).map(function (x) { return '<div class="tbl-row"><div class="main"><b>' + esc(x.n) + '</b></div></div>'; }).join('') + '</div></section>'; }).join('');
@@ -14024,6 +14043,7 @@
         }
         saveRealm(wc.id, WR); render();
       })(); break;
+      case 'web-gen': ui.webGen = Math.max(1, Math.min(ANC_DEPTH, num(ui.webGen, 3) + num(el.getAttribute('data-d'), 0))); render(); break;
       case 'web-open': ui.webOpen = ui.webOpen || {}; ui.webOpen[el.getAttribute('data-id')] = !ui.webOpen[el.getAttribute('data-id')]; render(); break;
       case 'web-house': ui.webHouse = el.getAttribute('data-id'); render(); break;
       case 'web-rel': (function () {
