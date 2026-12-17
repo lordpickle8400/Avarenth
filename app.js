@@ -12464,7 +12464,7 @@
   function liegeIdOf(f) { return f.liege || (ECON_MIND[f.id] && f.id !== 'dorn' ? 'dorn' : ''); }
   function loyWord(v, st) { return st === 'refuse' ? 'Refusing' : st === 'grumble' ? 'Grumbling' : v >= 7 ? 'Devoted' : v >= 5 ? 'Loyal' : v >= 3.5 ? 'Wavering' : 'Restless'; }
   // ---- Living people: the heads of houses and holders age, have heirs and die, on the realm's own clock. ----
-  var LIFE_SPAN = { Human: 78, Dwarf: 330, Dragonborn: 80, Orc: 55, Halfling: 130, Gnome: 280, Elf: 600, Goliath: 70, Infernite: 80 };
+  var LIFE_SPAN = { Human: 80, Dwarf: 350, Dragonborn: 80, Orc: 50, Halfling: 150, Gnome: 350, Elf: 750, Goliath: 70, Infernite: 80 };
   // Named in the wiki. Ages are guesses until you set them.
   var LIFE_CANON = {
     dorn: { h: ['King Rook Dorn II', 'Human', 58], e: ['Prince Desmond Dorn', 'Human', 31] },
@@ -12535,14 +12535,21 @@
   // One-time pass that spreads the guessed ages out: lords from young to old, wives not all the same age as them, and children of every size.
   // Anything the wiki or the DM fixed (Dorn, Caspian, Marloo's lord and heir, anyone with a fix mark) is left alone.
   function lifeSur(h) { return String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop(); }
+  // Second pass: how old each great house's lord should feel, as a share of his race's D&D lifespan.
+  var LIFE_FEEL = { anvilborn: [0.62, 0.78], ignis: [0.65, 0.8], vornak: [0.5, 0.62], orock: [0.5, 0.62], dorn: [0.65, 0.68], marloo: [0.77, 0.82] };
   function lifeReage(R, now) {
-    var L = R.life; if (!L || !L.p || num(L.age, 0) >= 1) return; L.age = 1; lifeChanged = true;
+    var L = R.life; if (!L || !L.p) return;
+    if (num(L.age, 0) < 1) { L.age = 1; lifeChanged = true; lifeReageRun(R, now, null); }
+    if (num(L.age, 0) < 2) { L.age = 2; lifeChanged = true; lifeReageRun(R, now, LIFE_FEEL); }
+  }
+  function lifeReageRun(R, now, tbl) {
+    var L = R.life;
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function setB(p, sp, fr) { p.b = now - Math.round(sp * fr * 365); p.g = 1; }
     Object.keys(L.p).forEach(function (id) {
-      var P = L.p[id]; if (!P || !P.h || id === 'dorn' || id === 'caspian') return;
-      var h = P.h, sp = lifeSpan(h.r), keepLord = id === 'marloo' || h.fix || h.g === 0, oldB = h.b;
-      var fr = keepLord ? lifeAge(h, now) / sp : rnd(0.3, 0.75);
+      var P = L.p[id]; if (!P || !P.h || id === 'caspian' || (tbl && !tbl[id]) || (!tbl && id === 'dorn')) return;
+      var h = P.h, sp = lifeSpan(h.r), keepLord = !tbl && (id === 'marloo' || h.fix || h.g === 0), oldB = h.b;
+      var fr = keepLord ? lifeAge(h, now) / sp : tbl ? rnd(tbl[id][0], tbl[id][1]) : rnd(0.3, 0.75);
       if (!keepLord) setB(h, sp, fr);
       var canonHeir = id === 'marloo' || (P.e && (P.e.fix || P.e.g === 0));
       // children: the eldest son is the heir, the rest sit around him
@@ -12566,7 +12573,7 @@
       }
       // wife: not always his age, sometimes a good deal younger, never younger than her eldest child allows
       var eldest = [P.e].concat(P.k || []).filter(Boolean).reduce(function (m, x) { return Math.max(m, lifeAge(x, now) / sp); }, 0);
-      if (h.sw && !h.sw.fix) {
+      if (h.sw && !h.sw.fix && id !== 'dorn') {
         var wf = fr + (Math.random() < 0.2 ? -rnd(0.12, 0.25) : rnd(-0.1, 0.07)); wf = Math.max(0.22, eldest + 0.24, Math.min(0.78, wf)); wf = Math.min(wf, 0.85);
         setB(h.sw, sp, wf); h.sw.g = h.sw.g || 1;
       } else if (!h.sw && (P.e || (P.k || []).length) && Math.random() < 0.3) { /* a widower */ }
