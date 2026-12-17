@@ -12526,6 +12526,13 @@
   var lifeChanged = false;
   // The people behind a lord, keyed by path: f and m are his parents, ff his father's father, fm his father's mother, and so on, five generations back.
   var ANC_DEPTH = 5;
+  // A lord numbered V had a father IV, a grandfather III, and so on down the male line.
+  function romanVal(r) { var m = { I: 1, V: 5, X: 10, L: 50 }, t = 0; for (var i = 0; i < r.length; i++) { var v = m[r[i]], nx = m[r[i + 1]]; t += nx && nx > v ? -v : v; } return t; }
+  function romanStr(n) { var o = '', t = [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; t.forEach(function (p) { while (n >= p[0]) { o += p[1]; n -= p[0]; } }); return o; }
+  function lifeDynasty(h, L) {
+    var m = /^(.*\S)\s+([IVXL]+)$/.exec(String(h.n)); if (!m) return null;
+    var v = romanVal(m[2]); return v - L >= 1 ? m[1] + ' ' + romanStr(v - L) : null;
+  }
   function lifeAnc(h, now, A) {
     A = A || {}; var sp = lifeSpan(h.r), sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop();
     for (var L = 1; L <= ANC_DEPTH; L++) for (var i = 0; i < (1 << L); i++) {
@@ -12535,7 +12542,7 @@
       var male = key.slice(-1) === 'f', line = /^f+$/.test(key), gap = male ? 0.28 + Math.random() * 0.1 : 0.24 + Math.random() * 0.1;
       var born = child.b - Math.round(sp * gap * 365), cap = now - (L === 1 ? 120 : 365), floor = child.b + 365;
       var died = Math.max(Math.min(born + Math.round(sp * (0.6 + Math.random() * 0.35) * 365), cap), floor);
-      A[key] = { n: male ? (line ? lifeFirst(h.r, false) + ' ' + sur : 'Lord ' + lifeFirst(h.r, false)) : 'Lady ' + lifeFirst(h.r, true), r: h.r, b: born, d: died, g: 1, inv: 1, x: male ? 'm' : 'f' };
+      A[key] = { n: male ? (line ? lifeDynasty(h, L) || lifeFirst(h.r, false) + ' ' + sur : 'Lord ' + lifeFirst(h.r, false)) : 'Lady ' + lifeFirst(h.r, true), r: h.r, b: born, d: died, g: 1, inv: 1, x: male ? 'm' : 'f' };
     }
     return A;
   }
@@ -12558,6 +12565,13 @@
     if (num(L.age, 0) < 1) { L.age = 1; lifeChanged = true; lifeReageRun(R, now, null); }
     if (num(L.age, 0) < 2) { L.age = 2; lifeChanged = true; lifeReageRun(R, now, LIFE_FEEL); }
     if (num(L.age, 0) < 3) { L.age = 3; lifeChanged = true; lifeMarlooKids(L, now); }
+    if (num(L.age, 0) < 4) {
+      L.age = 4; lifeChanged = true;
+      Object.keys(L.p).forEach(function (id) {
+        var P = L.p[id]; if (!P || !P.h || !P.anc) return;
+        for (var n = 1, k = 'f'; n <= ANC_DEPTH; n++, k += 'f') { var a = P.anc[k], nm = lifeDynasty(P.h, n); if (a && nm && a.inv && !a.fix) a.n = nm; }
+      });
+    }
   }
   // The wiki gives Edmund Marloo one son, Corwin. His other children are daughters, spread out well apart in age.
   function lifeMarlooKids(L, now) {
