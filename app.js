@@ -12560,6 +12560,24 @@
     var lore = LIFE_LORE[id];
     if (lore && h.r === 'Dragonborn') line.push({ n: lore.n, dragon: 1, r: 'Dragon', x: 'm', inv: 1, g: 1, d: now - lore.died * 365, ruled: lore.ruled });
     P.line = line;
+    if (lore) lifeHeads(P, now);
+  }
+  // Only the heads of a clan carry its name. Spread Vaerath I..IV down the line, the first one the first dragonborn the dragon made, and give the fathers in between their own names (the headship passed sideways).
+  function lifeHeads(P) {
+    var h = P.h, m = /^(.*\S)\s+([IVXL]+)$/.exec(String(h.n)); if (!m) return;
+    var v = romanVal(m[2]); if (v < 3) return;
+    var chain = ['f', 'ff', 'fff', 'ffff', 'fffff'].map(function (k) { return P.anc && P.anc[k]; }).filter(Boolean).concat((P.line || []).filter(function (x) { return !x.dragon; }));
+    if (chain.length < v - 1) return;
+    var pick = {}; for (var j = 1; j <= v - 1; j++) pick[Math.round((j - 1) * (chain.length - 1) / (v - 2))] = v - j;
+    var used = {}, sur = lifeSur(h);
+    chain.forEach(function (a, i) {
+      if (a.fix || !a.inv) return;
+      if (pick[i] != null) { a.n = m[1] + ' ' + romanStr(pick[i]); return; }
+      if (new RegExp('^' + m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+[IVXL]+$').test(a.n) || /Vaerath/.test(a.n) || !a.n || used[a.n]) {
+        var nm, tr = 0; do { nm = lifeFirst(h.r, false) + ' ' + sur; } while (tr++ < 20 && (used[nm] || /Vaerath/.test(nm))); a.n = nm;
+      }
+      used[a.n] = 1;
+    });
   }
   function lifeSibs(h, now, ex) {
     var sp = lifeSpan(h.r), fr = lifeAge(h, now) / sp, sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop(), r = Math.random(), n = r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.85 ? 2 : 3, out = [];
@@ -12588,6 +12606,7 @@
       });
     }
     if (num(L.age, 0) < 5) { L.age = 5; lifeChanged = true; Object.keys(L.p).forEach(function (id) { var P = L.p[id]; if (P && P.h && P.anc && !P.line) lifeLine(P, now, id); }); }
+    if (num(L.age, 0) < 6) { L.age = 6; lifeChanged = true; Object.keys(L.p).forEach(function (id) { var P = L.p[id]; if (P && P.h && P.anc && P.line && LIFE_LORE[id]) lifeHeads(P, now); }); }
   }
   // The wiki gives Edmund Marloo one son, Corwin. His other children are daughters, spread out well apart in age.
   function lifeMarlooKids(L, now) {
