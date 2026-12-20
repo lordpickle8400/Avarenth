@@ -12486,7 +12486,7 @@
     dorn: { h: ['King Rook Dorn II', 'Human', 58], e: ['Prince Desmond Dorn', 'Human', 31] },
     marloo: { h: ['Edmund Marloo', 'Human', 54], e: ['Corwin Marloo', 'Human', 24] },
     caspian: { h: ['Lord Harold Caspian', 'Human', 63] },
-    ignis: { h: ['Lord Vaerath Ignis V', 'Dragonborn', 52] },
+    ignis: { h: ['Lord Vaerath Ignis XI', 'Dragonborn', 52] },
     anvilborn: { h: ['Lord Wulf Anvilborn', 'Dwarf', 190] },
     vornak: { h: ['Grosh Vor’nak', 'Orc', 46], e: ['Ser Brakk Vor’nak', 'Orc', 40] },
     ashvane: { h: ['Tazmira Ashvane', 'Dragonborn', 44] },
@@ -12552,7 +12552,15 @@
   function lifeLine(P, now, id) {
     var h = P && P.h, A = P && P.anc; if (!h || !A || !A.fffff) return;
     var sp = lifeSpan(h.r), sur = lifeSur(h), line = (P.line || []).filter(function (x) { return !x.dragon; }), tgt = now - LINE_YEARS * 365, last = line.length ? line[line.length - 1] : A.fffff, guard = 0;
-    while (last.b > tgt && guard++ < 40) {
+    var lv = LIFE_LORE[id] && /\s([IVXL]+)$/.exec(String(h.n)), want = lv ? romanVal(lv[1]) - 1 - 5 : 0, tgtB = now - ((LIFE_LORE[id] || {}).died + 20) * 365;
+    if (lv && want > 0) {
+      for (var q = 0; q < want; q++) {
+        var gp = (last.b - tgtB) / (want - q) * (q < want - 1 ? 0.9 + Math.random() * 0.2 : 1), bq = Math.round(last.b - gp);
+        var dq = Math.max(Math.min(bq + Math.round(sp * (0.6 + Math.random() * 0.35) * 365), now - 365), last.b + 365);
+        var nq = { n: lifeFirst(h.r, false) + ' ' + sur, r: h.r, b: bq, d: dq, g: 1, inv: 1, x: 'm' }; line.push(nq); last = nq;
+      }
+    }
+    while (!lv && last.b > tgt && guard++ < 40) {
       var born = last.b - Math.round(sp * (0.28 + Math.random() * 0.1) * 365), died = Math.max(Math.min(born + Math.round(sp * (0.6 + Math.random() * 0.35) * 365), now - 365), last.b + 365);
       var nx = { n: lifeDynasty(h, 6 + line.length) || lifeFirst(h.r, false) + ' ' + sur, r: h.r, b: born, d: died, g: 1, inv: 1, x: 'm' };
       line.push(nx); last = nx;
@@ -12568,7 +12576,7 @@
     var v = romanVal(m[2]); if (v < 3) return;
     var chain = ['f', 'ff', 'fff', 'ffff', 'fffff'].map(function (k) { return P.anc && P.anc[k]; }).filter(Boolean).concat((P.line || []).filter(function (x) { return !x.dragon; }));
     if (chain.length < v - 1) return;
-    var pick = {}; for (var j = 1; j <= v - 1; j++) pick[Math.round((j - 1) * (chain.length - 1) / (v - 2))] = v - j;
+    var pick = {}; if (chain.length === v - 1) chain.forEach(function (x, i) { pick[i] = v - 1 - i; }); else for (var j = 1; j <= v - 1; j++) pick[Math.round((j - 1) * (chain.length - 1) / (v - 2))] = v - j;
     var used = {}, sur = lifeSur(h);
     chain.forEach(function (a, i) {
       if (a.fix || !a.inv) return;
@@ -12607,6 +12615,14 @@
     }
     if (num(L.age, 0) < 5) { L.age = 5; lifeChanged = true; Object.keys(L.p).forEach(function (id) { var P = L.p[id]; if (P && P.h && P.anc && !P.line) lifeLine(P, now, id); }); }
     if (num(L.age, 0) < 6) { L.age = 6; lifeChanged = true; Object.keys(L.p).forEach(function (id) { var P = L.p[id]; if (P && P.h && P.anc && P.line && LIFE_LORE[id]) lifeHeads(P, now); }); }
+    if (num(L.age, 0) < 7) {
+      L.age = 7; lifeChanged = true;
+      Object.keys(L.p).forEach(function (id) {
+        var P = L.p[id]; if (!P || !P.h || !LIFE_LORE[id]) return;
+        var m = /^(.*\S)\s+([IVXL]+)$/.exec(String(P.h.n)); if (!m || romanVal(m[2]) >= 11) return;
+        P.h.n = m[1] + ' XI'; P.line = null; if (P.anc) lifeLine(P, now, id);
+      });
+    }
   }
   // The wiki gives Edmund Marloo one son, Corwin. His other children are daughters, spread out well apart in age.
   function lifeMarlooKids(L, now) {
