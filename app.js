@@ -10500,12 +10500,10 @@
     if (!gone) return b;
     var nb = rollBoss(role, Math.random() < 0.65 ? b.race : null, true), y2 = nb.age; delete nb.age;
     nb.born = day - y2 * 365; nb.xp = 0; nb.order = b.order || 'pay'; nb.dep = 1;
-    nb.trait = Math.random() < 0.25 ? pick(BOSS_TRAITS[role]).k : '';
-    nb.flaw = Math.random() < 0.6 ? pick(BOSS_FLAWS[role]).k : '';
     ['wage', 'reserve', 'send'].forEach(function (k) { if (b[k] != null) nb[k] = b[k]; });
     d.boss = nb; secret.boss = 5; if (d.units) d.units.boss = null;
-    rep.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died, aged ' + Math.floor(yrs) + '.' : ' has stepped down, aged ' + Math.floor(yrs) + '.') + ' ' + nb.name + ', ' + y2 + ', takes over as deputy' + (nb.flaw ? ' and already has a bad habit' : '') + '. A deputy is green and costs a little at first, but if they last the year they can turn out better than most.');
-    bossNews.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died' : ' has stepped down') + ' at ' + h.name + '. ' + nb.name + ' is the new deputy' + (nb.flaw ? ' (with a bad habit)' : '') + '.');
+    rep.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died, aged ' + Math.floor(yrs) + '.' : ' has stepped down, aged ' + Math.floor(yrs) + '.') + ' ' + nb.name + ', ' + y2 + ', takes over as deputy. A deputy is green and costs a little at first, but if they last the year they can turn out better than most.');
+    bossNews.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died' : ' has stepped down') + ' at ' + h.name + '. ' + nb.name + ' is the new deputy.');
     return nb;
   }
   function bossLine(h) {
