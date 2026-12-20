@@ -1362,6 +1362,7 @@ body:has(.m-sheet) { overflow: hidden; }
 .rumours-h { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rumour, .game-list > p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
 .rumour small, .game-list small { color: var(--muted); }
+.rumour + .note, .rumour .note { font-size: 14px; line-height: 1.45; }
 .game-list .tbl { margin-top: 4px; }
 /* Loot lines as real items */
 .lt-item .main b .tag { margin-left: 6px; vertical-align: 2px; font-size: 9.5px; padding: 1px 6px; }
