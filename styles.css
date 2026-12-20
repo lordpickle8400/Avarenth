@@ -156,6 +156,7 @@ dd { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
 .auth { max-width: 420px; margin: 0 auto; padding-top: 48px; display: flex; flex-direction: column; gap: 22px; }
 .auth h1 { margin: 0; font-family: var(--display); font-size: 40px; color: var(--accent-ink); letter-spacing: 0.08em; text-align: center; }
 .auth .sub { text-align: center; margin-top: -12px; }
+.auth h1 .wd, .intro h1 .wd { display: block; font-size: .42em; letter-spacing: .5em; padding-left: .5em; margin-top: 4px; }
 
 /* ---------- Templates ---------- */
 .tpl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
