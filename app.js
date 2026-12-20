@@ -10005,6 +10005,7 @@
     ['Money'],
     ['loans', 'Loans between houses', 'Houses borrow from each other when they run short, and it hangs over them.'],
     ['burn', 'A hundred years behind', 'The first time the world runs, it is played forward a hundred years from a fresh start, so towns begin settled, not at textbook numbers. Done once.'],
+    ['burnhard', 'A hard hundred years', 'Makes that first hundred years brutal: a great plague, famines, wars, and the spider cult bleeding the west. Towns end up far apart. Needs the switch above.'],
     ['migrate', 'Folk move', 'Hungry or broken towns lose people to fed ones nearby.'],
     ['wages', 'Wages follow bread', 'When grain is dear, wages in that place rise. When it is cheap they fall.'],
     ['steward', 'Stewards grow', 'Stewards and captains earn traits, good or bad, from how they do.'],
@@ -10018,7 +10019,7 @@
   ];
   var RL_KEYS = REALISM.filter(function (x) { return x.length > 1; }).map(function (x) { return x[0]; });
   var RL_PRESETS = { casual: { n: 'Casual', d: 'Simple table. Money and holdings, no feudal bookkeeping.', on: ['burn', 'steward', 'visit', 'snap'] }, standard: { n: 'Standard', d: 'Dues and what happens when they go unpaid, with the talk to match.', on: ['burn', 'dues', 'behind', 'steward', 'news', 'talk', 'visit', 'snap'] }, hardcore: { n: 'Die-hard', d: 'All of it.', on: RL_KEYS } };
-  function RLon(campId, key) { var t = travel[campId], r = t && t.realism; return !(r && r[key] === false); }
+  function RLon(campId, key) { var t = travel[campId], r = t && t.realism; if (key === 'burnhard') return !!(r && r[key]); return !(r && r[key] === false); }
   function realismHtml(camp) {
     var on = RL_KEYS.filter(function (k) { return RLon(camp.id, k); }), cur = '';
     Object.keys(RL_PRESETS).forEach(function (p) { var o = RL_PRESETS[p].on; if (o.length === on.length && o.every(function (k) { return on.indexOf(k) >= 0; })) cur = p; });
@@ -14021,20 +14022,48 @@
      at the end is the starting position. The houses are not aged (they are dated by the DM), and the money of the great houses is left alone;
      only the land and its people have lived through it. */
   var BURN_YEARS = 100;
-  function econBurnIn(campId, R, years) {
+  function econBurnIn(campId, R, years, hard) {
     var t = travel[campId], saved = realm[campId], day0 = num(t.day, 1), saveDay = t.day;
     var TABLE = { spring: [['frost', 6], ['cut_road', 3]], summer: [['drought', 7], ['plague', 1]], autumn: [['harvest_bad', 12], ['harvest_good', 15], ['plague', 1]], winter: [['winter', 8], ['cut_road', 5], ['plague', 2]] };
-    var E = R.econ; E.town = E.town || {}; E.vil = E.vil || {}; E.pop = E.pop || {};
+    var E = R.econ; E.town = {}; E.vil = {}; E.pop = {};   // always from a fresh start, so a second run does not pile onto the first
     R.events = []; R.evKeys = {}; R.news = []; E.wNews = {};
-    var w = day0 - Math.round(years * 365), steps = 0;
+    var w = day0 - Math.round(years * 365), steps = 0, w00 = w;
+    // The hard hundred years: scheduled blows on top of the usual weather, and a slow recovery, so places end well apart. Years are counted from the start.
+    var shocks = {}, byD = {}, all = [];
+    if (hard) {
+      places.forEach(function (p) {
+        var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
+        var o = { id: a.id, dk: econDistrict(a.id) || 'elsewhere', sz: num(p.size, 2), trade: hasTag(p, 'port') || hasTag(p, 'trade') };
+        all.push(o); (byD[o.dk] = byD[o.dk] || []).push(o);
+      });
+      var dists = Object.keys(byD).filter(function (d) { return d !== 'elsewhere'; });
+      var add = function (y, f) { y = Math.max(0, Math.min(years - 1, Math.round(y))); (shocks[y] = shocks[y] || []).push(f); };
+      var rr = function (lo, hi) { return lo + Math.random() * (hi - lo); };
+      var hit = function (list, lo, hi, share, bigx) { list.forEach(function (o) { if (Math.random() > share) return; var d = rr(lo, hi) * (o.sz >= 3 ? bigx : 1); E.pop[o.id] = Math.max(0.6, (E.pop[o.id] == null ? 1 : E.pop[o.id]) * (1 - d)); }); };
+      add(rr(25, 60), function () { dists.forEach(function (d) { hit(byD[d], 0.12, 0.28, 1, 1.25); }); });                      // the great plague, everywhere
+      add(rr(72, 92), function () { dists.forEach(function (d) { hit(byD[d], 0.04, 0.1, 0.9, 1.2); }); });                      // a lesser one near the end
+      for (var f = 0; f < 3; f++) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(rr(5, 95), function () { hit(byD[d] || [], 0.08, 0.16, 0.8, 1); }); })();   // famines
+      for (var wy = rr(4, 12); wy < years; wy += rr(8, 14)) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(wy, function () { hit(byD[d] || [], 0.1, 0.3, 0.4, 1); }); })();   // wars
+      if (byD.wildreach) for (var cy = rr(48, 58); cy < years; cy += rr(2, 4)) (function (late) { add(cy, function () { hit(byD.wildreach, late ? 0.1 : 0.06, late ? 0.22 : 0.15, late ? 0.3 : 0.18, 1); }); })(cy > years - 15);   // the spider cult in the west
+    }
+    var lastYear = -1;
     try {
       realm[campId] = R;
       while (w < day0) {
         w += 7; t.day = w; steps++;
+        if (hard) {
+          var yr = Math.floor((w - w00) / 365);
+          if (yr !== lastYear) {
+            lastYear = yr; (shocks[yr] || []).forEach(function (fn) { fn(); });
+            all.forEach(function (o) { if (o.trade && o.sz >= 2 && E.pop[o.id] != null) E.pop[o.id] = Math.min(1.35, E.pop[o.id] * 1.003); });   // the trade towns do a little better each year
+          }
+          all.forEach(function (o) { var pm = E.pop[o.id]; if (pm != null && pm < 1) E.pop[o.id] = pm + (1 - pm) * 0.004 * (7 / 30); });   // a ruined place fills back up, slowly
+        }
         var dt = dayDate(t, w), se = seasonOf(t, w);
         EV_DISTRICTS.forEach(function (d) {
           var key = dt.y + '-' + se + '|' + d; if (R.evKeys[key]) return; R.evKeys[key] = 1;
           var table = (TABLE[se] || []).slice(); if (se === 'summer' && EV_SEA[d]) table.push(['pirates', EV_SEA[d]]);
+          if (hard) table = table.map(function (x) { return x[0].indexOf('harvest_good') === 0 ? x : [x[0], x[1] * 1.8]; });
           var r = Math.random() * 100, acc = 0, kind = null;
           for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r < acc) { kind = table[i][0]; break; } }
           if (!kind) return;
@@ -14050,18 +14079,19 @@
     // A fed land grows a little every month, so a hundred years lifts everyone. Put the average back at normal and keep only the differences between places.
     var ks = Object.keys(E.pop), mean = ks.length ? ks.reduce(function (a, k) { return a + E.pop[k]; }, 0) / ks.length : 1;
     if (mean > 0) ks.forEach(function (k) { E.pop[k] = Math.round(Math.max(0.6, Math.min(1.35, E.pop[k] / mean)) * 1000000) / 1000000; });
-    R.events = []; R.evKeys = {}; R.news = []; E.wNews = {}; E.wday = day0; E.burn = years;
+    R.events = []; R.evKeys = {}; R.news = []; E.wNews = {}; E.wday = day0; E.burn = years; E.burnHard = !!hard;
     return steps;
   }
   function econAuto(campId) {
     var R0 = realm[campId], t = travel[campId]; if (!dmView() || !t || !loaded.realm || !loaded.wiki || !R0 || !R0.factions || R0.evOff) return;
     var day = num(t.day, 1), w0 = R0.econ && R0.econ.wday != null ? R0.econ.wday : null;
-    if (R0.econ && R0.econ.burn && w0 != null && day <= w0 && R0.next != null && day < R0.next) return;   // nothing new has happened
+    if (R0.econ && R0.econ.burn && (!RLon(campId, 'burnhard') || R0.econ.burnHard) && w0 != null && day <= w0 && R0.next != null && day < R0.next) return;   // nothing new has happened
     ui.econRun = ui.econRun || {}; if (ui.econRun[campId]) return; ui.econRun[campId] = 1;
     var R = clone(R0), turns = 0;
     if (!R.econ) { econTurn(R, campId, day); R.next = day + PAY_EVERY; R.econ.wday = day; turns++; }
     var E = R.econ, w = E.wday == null ? day : E.wday;
-    if (!E.burn && RLon(campId, 'burn')) { econBurnIn(campId, R, BURN_YEARS); w = day; turns++; }
+    var wantHard = RLon(campId, 'burnhard');
+    if (RLon(campId, 'burn') && (!E.burn || (wantHard && !E.burnHard))) { econBurnIn(campId, R, BURN_YEARS, wantHard); w = day; turns++; }
     if (day - w > 730) w = day - 730;   // longer than two years: only the last two count
     while (w < day) { var step = Math.min(day - w, day - w > 60 ? 7 : 1); w += step; econWorld(R, campId, w, step / 30); turns++; }   // a day at a time, in bigger bites for a long jump
     E.wday = day;
