@@ -12501,7 +12501,7 @@
     var pool = race === 'Human' || race === 'Dwarf' ? (woman ? first.slice(cut) : first.slice(0, cut)) : first;
     return pick(pool);
   }
-  function lifeChild(head, fem) { return lifeFirst(head.r, fem == null ? Math.random() < 0.5 : fem) + ' ' + String(head.n).split(' ').pop(); }
+  function lifeChild(head, fem) { return lifeFirst(head.r, fem == null ? Math.random() < 0.5 : fem) + ' ' + lifeSur(head); }
   // Sex is only stored for people the engine makes. Anyone older is read from the name.
   function lifeSex(p) {
     if (p.x) return p.x; var n = String(p.n || '');
@@ -12519,7 +12519,7 @@
   }
   function lifeSibOf(heir, now) {
     var sp = lifeSpan(heir.r), fr = lifeAge(heir, now) / sp, f = Math.random() < 0.5, af = Math.max(0.02, Math.min(0.6, fr + (Math.random() - 0.5) * 0.12));
-    return { n: lifeFirst(heir.r, f) + ' ' + String(heir.n).split(' ').pop(), r: heir.r, b: now - Math.round(sp * af * 365), g: 1, x: f ? 'f' : 'm' };
+    return { n: lifeFirst(heir.r, f) + ' ' + lifeSur(heir), r: heir.r, b: now - Math.round(sp * af * 365), g: 1, x: f ? 'f' : 'm' };
   }
   function lifeMk(a, now) { return { n: a[0], r: a[1], b: now - Math.round(a[2] * 365), g: 1 }; }
   /* The family behind a lord: parents and grandparents (dead, and made up unless the wiki names them) and his own brothers and sisters. */
@@ -12553,9 +12553,10 @@
     var h = P && P.h, A = P && P.anc; if (!h || !A || !A.fffff) return;
     var sp = lifeSpan(h.r), sur = lifeSur(h), line = (P.line || []).filter(function (x) { return !x.dragon; }), tgt = now - LINE_YEARS * 365, last = line.length ? line[line.length - 1] : A.fffff, guard = 0;
     var lv = LIFE_LORE[id] && /\s([IVXL]+)$/.exec(String(h.n)), want = lv ? romanVal(lv[1]) - 1 - 5 : 0, tgtB = now - ((LIFE_LORE[id] || {}).died + 20) * 365;
-    if (lv && want > 0) {
-      for (var q = 0; q < want; q++) {
-        var gp = (last.b - tgtB) / (want - q) * (q < want - 1 ? 0.9 + Math.random() * 0.2 : 1), bq = Math.round(last.b - gp);
+    var haveN = line.length;
+    if (lv && want - haveN > 0) {
+      for (var q = 0; q < want - haveN; q++) {
+        var gp = (last.b - tgtB) / (want - haveN - q) * (q < want - haveN - 1 ? 0.9 + Math.random() * 0.2 : 1), bq = Math.round(last.b - gp);
         var dq = Math.max(Math.min(bq + Math.round(sp * (0.6 + Math.random() * 0.35) * 365), now - 365), last.b + 365);
         var nq = { n: lifeFirst(h.r, false) + ' ' + sur, r: h.r, b: bq, d: dq, g: 1, inv: 1, x: 'm' }; line.push(nq); last = nq;
       }
@@ -12789,6 +12790,12 @@
     return { k: pick_[0], t: pick_[0] === 'poison' && !pois ? 'died at his own table, of something he ate. It may have been only a bad oyster' : pick_[2], r: pick_[3] + (pois ? '. Some whisper the name of ' + rv.name : ''), foe: (pick_[0] === 'duel' || pois) && rv ? rv.id : '' };
   }
   // A head of a house dies. The heir steps up; a child heir means a regency; no heir means a dispute.
+  // A house that names its heads for an ancestor (Ignis, for the dragon Vaerath) gives each new head the next number.
+  function lifeRegnal(id, old, nw) {
+    if (!LIFE_LORE[id]) return;
+    var m = /^(.*\S)\s+([IVXL]+)$/.exec(String(old.n)); if (!m) return;
+    nw.was = nw.n; nw.n = m[1] + ' ' + romanStr(romanVal(m[2]) + 1);
+  }
   function lifeDie(R, campId, day, f) {
     var P = R.life && R.life.p[f.id], t = travel[campId]; if (!P || !P.h || !t) return;
     var now = calAbs(t, day), h = P.h, e = P.e, E = R.econ || (R.econ = {}); E.loyHit = E.loyHit || {}; E.gold = E.gold || {};
@@ -12801,13 +12808,13 @@
     if (nat && Math.random() < 0.6) { e = nat; e.leg = 1; e.bst = 0; P.b = P.b.filter(function (x) { return x !== nat; }); }   // a natural child he had acknowledged
     if (!e && Math.random() < 0.45) { e = lifeKidOf(h, now, 0.2 + Math.random() * 0.25); e.kin = 1; e.g = 1; }   // a nephew the old lord had marked for it
     if (e) {
-      P.h = e; P.e = null; P.reg = lifeGrown(e, now) ? 0 : 1;
+      lifeRegnal(f.id, h, e); P.h = e; P.e = null; P.reg = lifeGrown(e, now) ? 0 : 1;
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.92);
       hit((P.reg ? 0.6 : 0.3) + (e.leg ? 0.3 : 0));
       if (e.sec && Math.random() < 0.3) { hit(0.5); lifeNews(R, campId, day, f, 'Whispers in ' + f.name + ' say ' + e.n + ' is not the old lord\u2019s true son.', 'They say ' + e.n + ' of ' + f.name + ' is no child of the old lord.', false); }
       lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + '. ' + e.n + (e.leg ? ', his natural child, is made legitimate and takes the seat' : e.kin ? ', his nephew, takes the seat' : ' takes the seat') + (P.reg ? ', still a child, with a regent to rule for ' + (e.n.split(' ')[0]) + '.' : '.'), 'They say ' + h.n + ' ' + cs.r + ', and ' + e.n + ' holds ' + f.name + ' now.', true);
     } else {
-      P.h = { n: lifeChild(h), r: h.r, b: now - Math.round(lifeSpan(h.r) * (0.3 + Math.random() * 0.2) * 365), g: 1, kin: 1 }; P.reg = 0; P.k = [];
+      var kinLord = { n: lifeChild(h), r: h.r }; lifeRegnal(f.id, h, kinLord); P.h = { n: kinLord.n, r: h.r, b: now - Math.round(lifeSpan(h.r) * (0.3 + Math.random() * 0.2) * 365), g: 1, kin: 1 }; P.reg = 0; P.k = [];
       if (E.gold[f.id] > 0) E.gold[f.id] = Math.round(E.gold[f.id] * 0.85);
       hit(1);
       lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + ', with no heir. ' + P.h.n + ', a cousin, claims the seat, and not everyone agrees.', 'They say ' + h.n + ' ' + cs.r + ' and left no child, and the cousins are squabbling over ' + f.name + '.', true);
