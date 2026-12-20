@@ -566,7 +566,7 @@
       case 'timeline': return renderTimeline(r.arg);
       case 'webs': return renderWebs(r.arg);
       case 'subclasses': return renderSubclasses(r.arg);
-      case 'shops': return renderShops(r.arg);
+      case 'shops': location.replace('#/wiki'); return;   // the old Shops page is gone: shops live in their place's article
       case 'shop': return renderShop(r.arg);
       case 'shop-edit': return renderShopEdit(r.arg);
       case 'spell-new': return renderSpellForm('');
@@ -7177,10 +7177,20 @@
 
   // Poor districts can't pay what rich ones do: the common folk's wealth, from the wealth page, moves what every shop in the district charges.
   var PRICE_WEALTH = { Rich: 1.06, Comfortable: 1.03, Modest: 1, Poor: 0.94, Broke: 0.88, 'In debt': 0.88 };
-  function folkPriceMul(p) {
+  function folkWealthMul(p) {
     var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 1;
     var R = realm[a.campaign_id], w = R && R.econ && R.econ.word && R.econ.word['c:' + (econDistrict(a.id) || 'elsewhere')];
-    return (PRICE_WEALTH[w] || 1) * townMul(p);
+    return PRICE_WEALTH[w] || 1;
+  }
+  function folkPriceMul(p) { return folkWealthMul(p) * townMul(p); }
+  /* Wages chase bread. When grain is dear in a place, labour wants more to live on; when it is cheap they take less. Half of the change shows, because wages lag prices. */
+  function grainWage(p) {
+    var a = p && p.article_id ? articleById(p.article_id) : null; if (!a) return 1;
+    var R = realm[a.campaign_id], E = R && R.econ; if (!E || !RLon(a.campaign_id, 'wages')) return 1;
+    var f = null;
+    if (E.town && E.town[a.id]) f = wgPrice(E.town[a.id].s.food);
+    else if (E.vil && E.vil[a.id] != null) f = Math.max(0.7, Math.min(1.6, 1 / Math.max(0.5, E.vil[a.id])));
+    return f == null ? 1 : Math.max(0.9, Math.min(1.35, 1 + 0.5 * (f - 1)));
   }
   function stockFor(shop) {
     var K = ITEMS.shopKinds[shop.kind] || ITEMS.shopKinds['General store'];
@@ -7498,40 +7508,6 @@
     if (!here.length && !loose.length) html += '<div class="empty">No shops here yet.</div>';
     return html + '<div class="actions"><button type="button" class="btn small primary" data-act="place" data-kind="newshop">+ New shop on the map</button></div></section>';
   }
-  function renderShops(slug) {
-    if (!loaded.wiki || !loaded.shops) { $view.innerHTML = '<div class="page"><div class="empty">Opening the market…</div></div>'; return; }
-    var camp = campaignBySlug(slug);
-    if (!camp) { location.replace('#/wiki'); return; }
-    var q = (ui.shopQuery || '').trim().toLowerCase();
-    var setts = settlementsFor(camp.id).filter(function (a) { return !q || a.title.toLowerCase().indexOf(q) >= 0 || shopsAt(a.id).some(function (s) { return s.name.toLowerCase().indexOf(q) >= 0; }); });
-    var html = '<div class="page"><p class="crumbs"><a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1 class="page-title">Shops</h1>' +
-      '' + helpNote('shops', 'Only you see these. When the party walks into a shop, open it, pick who’s buying, and tap Sell. Coins and gear update on their sheet.') + '' +
-      '<label class="search"><span class="sr">Find a place or shop</span>' + SEARCH_ICON + '<input id="shop-q" type="search" placeholder="Find a place or shop…" value="' + esc(ui.shopQuery || '') + '" autocomplete="off"></label>';
-    if (!setts.length) html += '<div class="empty">No settlements' + (q ? ' match' : ' yet. Write a Settlement article first') + '.</div>';
-    // Grouped by district, each place folded so 100 towns stay readable.
-    var byReg = {};
-    setts.forEach(function (a) { var rg = String((a.fields || {}).Region || 'Elsewhere').replace(/\[\[|\]\]/g, ''); (byReg[rg] = byReg[rg] || []).push(a); });
-    Object.keys(byReg).sort().forEach(function (rg) {
-      var list = byReg[rg], n = list.reduce(function (t, a) { return t + shopsAt(a.id).length; }, 0);
-      html += '<details class="folder shop-reg"' + (q ? ' open' : '') + '><summary><span>' + esc(rg) + '</span><small>' + list.length + ' places · ' + n + ' shops</small></summary>';
-      list.forEach(function (a) {
-        var hs = shopsAt(a.id);
-        html += '<details class="shop-place"' + (q ? ' open' : '') + '><summary><b>' + esc(a.title) + '</b><small>' + esc(placeSummary(placeOf(a.id))) + ' · ' + hs.length + (hs.length === 1 ? ' shop' : ' shops') + '</small></summary>' + placeShopsBlock(a, camp.id) + '</details>';
-      });
-      html += '</details>';
-    });
-    var wand = shops.filter(function (s) { return isWanderer(s) && s.saved !== false && (!s.campaign_id || s.campaign_id === camp.id) && (!q || s.name.toLowerCase().indexOf(q) >= 0 || String(s.keeper || '').toLowerCase().indexOf(q) >= 0); });
-    html += '<section class="block shops-block"><h2 class="sec-title">Wandering merchants<small>On the road, not in a town</small></h2>' +
-      (wand.length ? shopRows(wand) : '<div class="empty">No wandering merchants yet.</div>') +
-      '<div class="actions">' + meetButton(camp.id, true) + '<button type="button" class="btn small" data-act="new-shop" data-kind="Wandering merchant" data-campaign="' + esc(camp.id) + '">+ Make one yourself</button></div>' +
-      '<p class="note" style="margin:6px 0 0">Meet a wandering merchant picks one of these or a brand-new stranger, all equally likely, with fresh wares. Keep the strangers you like.</p></section>';
-    if (ui.marketTicked !== camp.id) { ui.marketTicked = camp.id; marketTick(camp.id); }
-    html += eventsCard(camp) + usedGoodsSection(camp.id);
-    var loose = shops.filter(function (s) { return !isWanderer(s) && (!s.place_id || !articleById(s.place_id)) && (!s.campaign_id || s.campaign_id === camp.id); });
-    if (loose.length) html += '<section class="block"><h2 class="sec-title">Shops with no place</h2>' + shopRows(loose) + '</section>';
-    $view.innerHTML = html + '</div>';
-  }
-
   // What the party sees at the counter: the shelves as they are, with no DM notes, orders or ledger.
   function renderPlayerShop(shop) {
     var place = shop.place_id ? articleById(shop.place_id) : null, rows = (shop.stock || []).filter(function (r) { return r.q !== 0; });
@@ -9849,7 +9825,7 @@
   function upkeepOf(h) {
     var d = h.data || {};
     if (h.kind === 'caravan') return Math.round(trainOf(h).feed * portCost(h));
-    if (h.kind === 'ship' || h.kind === 'airship') return Math.round(handsOf(h) * headRate(h) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1));
+    if (h.kind === 'ship' || h.kind === 'airship') return Math.round(handsOf(h) * headRate(h) * Math.max(0, 1 + shipStats(h).upkeep) * (h.kind === 'ship' ? portCost(h) : 1) * qmUp(h));
     if (h.kind === 'siege') return Math.round(Math.ceil(num(d.crew, (SIEGE[vesselName(h)] || {}).crew || 10) * 0.25) * SIEGE_WAGE * Math.max(0, 1 + shipStats(h).upkeep));
     if (h.kind === 'workshop') return 0;
     if (ruinOf(h)) return 0;
@@ -9914,6 +9890,8 @@
     ['wed', 'Marriages and weddings', 'Heirs of about the same age may be betrothed. The host house pays for the feast, and you can invite the party.'],
     ['Money'],
     ['loans', 'Loans between houses', 'Houses borrow from each other when they run short, and it hangs over them.'],
+    ['migrate', 'Folk move', 'Hungry or broken towns lose people to fed ones nearby.'],
+    ['wages', 'Wages follow bread', 'When grain is dear, wages in that place rise. When it is cheap they fall.'],
     ['steward', 'Stewards grow', 'Stewards and captains earn traits, good or bad, from how they do.'],
     ['What you hear'],
     ['news', 'Rumours and what\u2019s brewing', 'Talk here on a place page, and the list of who is about to boil over.'],
@@ -10062,6 +10040,7 @@
   function unitWages(h, unit) {
     var d = h.data || {}, wm = wageMul(h);
     if (unit === 'garrison') return num(d.soldiers, 0) * (d.soldier_wage != null ? Number(d.soldier_wage) : Math.round(SOLDIER_WAGE * wm * 10) / 10);
+    if (unit === 'qm') return (d.qm || {}).wage != null ? Number(d.qm.wage) : Math.round(15 * wm);
     if (unit === 'boss') return (d.boss || {}).wage != null ? Number(d.boss.wage) : Math.round((BOSS_WAGE[bossRole(h)] || 20) * wm);
     if (h.kind === 'caravan') return Math.round((wagonsOf(h).length * WAGON.driver + num(d.guards, 0) * WAGON.guard) * wm);
     if (h.kind === 'siege') return Math.round(num(d.crew, (SIEGE[vesselName(h)] || {}).crew || 10) * SIEGE_WAGE * (1 + shipStats(h).wages));
@@ -10070,8 +10049,8 @@
     if (h.kind === 'workshop') return Math.round(num(d.crew, HOLD_DEF.workshop.crew) * STAFF_WAGE * wm);
     return ruinOf(h) ? 0 : Number(d.wages || 0);
   }
-  function unitsOf(h) { var d = h.data || {}, u = ['crew']; if (HOLD_LAND[h.kind] && num(d.soldiers, 0) > 0) u.push('garrison'); if (d.boss && d.boss.name) u.push('boss'); return u; }
-  function unitName(h, unit) { return unit === 'boss' ? bossTitle(h) + ' ' + (((h.data || {}).boss || {}).name || '') : unit === 'garrison' ? 'Garrison' : h.kind === 'vassal' ? 'The lord himself' : HOLD_LAND[h.kind] ? 'Household' : 'Crew'; }
+  function unitsOf(h) { var d = h.data || {}, u = ['crew']; if (HOLD_LAND[h.kind] && num(d.soldiers, 0) > 0) u.push('garrison'); if (d.boss && d.boss.name) u.push('boss'); if (qmOf(h)) u.push('qm'); return u; }
+  function unitName(h, unit) { return unit === 'qm' ? 'Quartermaster ' + (((h.data || {}).qm || {}).name || '') : unit === 'boss' ? bossTitle(h) + ' ' + (((h.data || {}).boss || {}).name || '') : unit === 'garrison' ? 'Garrison' : h.kind === 'vassal' ? 'The lord himself' : HOLD_LAND[h.kind] ? 'Household' : 'Crew'; }
   var FAVOR = [[-3, 'Declared a rebel'], [-2, 'Angry'], [-1, 'Displeased'], [0, 'In good standing'], [1, 'Trusted'], [2, 'Favoured']];
   function favorWord(f) { f = Math.max(-3, Math.min(2, num(f, 0))); return FAVOR.filter(function (x) { return x[0] === f; })[0][1]; }
   function favorTag(f) { f = num(f, 0); return '<span class="tag ' + (f >= 1 ? 'tier-good' : f === 0 ? 'tier-neutral' : f === -1 ? 'warn' : f === -2 ? 'tier-bad' : 'tier-disaster') + '">' + esc(favorWord(f)) + '</span>'; }
@@ -10454,6 +10433,7 @@
     var b = bossOf(h), role = bossRole(h), out = {};
     if (!b || !role) return out;
     bossTraits(b, role).forEach(function (t) { Object.keys(t.fx).forEach(function (k) { out[k] = (out[k] || 0) + t.fx[k]; }); });
+    var q = qmOf(h); if (q && q.trait === 'sharp') ['skim', 'cofLoss'].forEach(function (k) { if (out[k]) out[k] *= 0.5; });
     return out;
   }
   /* Like a Stellaris leader: they learn on the job. About once a year they may pick up a trait or a flaw, and how the place has been doing in that stretch tips which. */
@@ -10505,6 +10485,30 @@
     rep.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died, aged ' + Math.floor(yrs) + '.' : ' has stepped down, aged ' + Math.floor(yrs) + '.') + ' ' + nb.name + ', ' + y2 + ', takes over as deputy. A deputy is green and costs a little at first, but if they last the year they can turn out better than most.');
     bossNews.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died' : ' has stepped down') + ' at ' + h.name + '. ' + nb.name + ' is the new deputy.');
     return nb;
+  }
+  /* A quartermaster rides under a ship's captain or airship's master. He doesn't give orders. He counts the stores and watches the hands, and the ship costs a little less to run for it. */
+  var QM_TRAITS = [
+    { k: 'frugal', n: 'Frugal', what: 'Counts every plank and biscuit: upkeep a further 5% lower' },
+    { k: 'sharp', n: 'Sharp-eyed', what: 'Catches thieves: skimming and missing money cut in half' },
+    { k: 'sticky', n: 'Sticky-fingered', what: 'Some of the stores walk: upkeep 5% higher', f: 1 }
+  ];
+  function qmOf(h) { var q = (h.data || {}).qm; return (h.kind === 'ship' || h.kind === 'airship') && q && q.name ? q : null; }
+  function qmUp(h) { var q = qmOf(h); if (!q) return 1; return q.trait === 'sticky' ? 1.05 : q.trait === 'frugal' ? 0.92 : 0.97; }
+  function qmLine(h) { var q = qmOf(h), t = q && QM_TRAITS.filter(function (x) { return x.k === q.trait; })[0], t0 = travel[h.campaign_id], a = q ? bossAge(q, t0 ? t0.day : 0) : null; return q ? 'Quartermaster ' + q.name + ' · ' + (q.race || '') + (a != null ? ', ' + a : '') + (t ? ' · ' + t.n + ' (' + t.what.toLowerCase() + ')' : '') : ''; }
+  function rollQm() {
+    var r = rollBoss('captain', null, false), ag = bossAgeRoll(r.race, false);
+    return { name: r.name, race: r.race, age: ag, trait: Math.random() < 0.55 ? pick(QM_TRAITS).k : '', wage: 15 };
+  }
+  function qmAging(h, d, secret, rep, day) {
+    var q = d.qm; if (!q || !q.name || !RLon(h.campaign_id, 'steward')) return;
+    var span = bossSpan(q.race); if (q.born == null) q.born = day - bossAgeRoll(q.race) * 365;
+    var yrs = (day - q.born) / 365, f = yrs / span, gone = '';
+    if (f > 0.9 && Math.random() < Math.min(0.6, (f - 0.88) * 0.5)) gone = 'died';
+    else if (f > 0.68 && Math.random() < Math.min(0.5, (f - 0.66) * 0.5)) gone = 'retired';
+    if (!gone) return;
+    d.qm = null; if (d.units) d.units.qm = null; delete secret.qm;
+    var m = 'Quartermaster ' + q.name + (gone === 'died' ? ' has died, aged ' : ' has retired, aged ') + Math.floor(yrs) + '. The ship needs a new one.';
+    rep.push(m); bossNews.push(m);
   }
   function bossLine(h) {
     var b = bossOf(h), role = bossRole(h); if (!b) return '';
@@ -10595,6 +10599,7 @@
     if (!b) return '<p class="note" style="margin:6px 0">No ' + title.toLowerCase() + '. ' + (role === 'steward' ? 'Wages still get paid, but nobody chases debts, so income is a tenth lower and the place won’t grow.' : 'Nobody aboard can act on letters.') + '</p>';
     var line = bossLine(h);
     html += '<div class="tbl" style="margin:6px 0"><div class="tbl-row"><div class="main"><b>' + esc(title + ': ' + b.name) + '</b><span>' + esc((b.race || '') + (bossAgeNow(h) != null ? ', ' + bossAgeNow(h) : '') + (line ? ' · ' + line : ' · no strong points, no bad habits')) + '</span></div></div></div>';
+    if (qmOf(h)) html += '<p class="note" style="margin:0 0 6px">' + esc(qmLine(h)) + '</p>';
     var snd = b.send || {}, sendTxt = snd.to ? 'Sends the surplus to ' + (snd.to === 'party' ? 'the party' : ((holdingById(snd.to) || {}).name || 'the seat')) + ' by ' + ((SEND_METHODS[snd.method] || SEND_METHODS.carrier).n.toLowerCase()) + '.' : 'Keeps the surplus here.';
     if (role === 'steward') html += '<p class="note" style="margin:0 0 6px">Orders: ' + esc(BOSS_ORDERS[b.order || 'pay']) + '. Keeps ' + (b.reserve != null ? gp(b.reserve) : 'about three months’ costs') + ' in reserve. ' + esc(sendTxt) + '</p>';
     else html += '<p class="note" style="margin:0 0 6px">' + esc(sendTxt) + ((d.letters || []).length ? ' ' + d.letters.length + (d.letters.length === 1 ? ' letter' : ' letters') + ' on the way, read at payday.' : '') + '</p>';
@@ -10647,7 +10652,18 @@
       '<div class="field"><label for="hb-age">Age, years</label><input type="number" id="hb-age" min="16" step="1" inputmode="numeric" value="' + esc(b.age != null ? b.age : (b.born != null ? bossAge(b, day || 0) : '')) + '"></div>' +
       '<div class="field"><label for="hb-wage">Wage a month, gp</label><input type="number" id="hb-wage" min="0" step="1" value="' + esc(b.wage != null ? b.wage : BOSS_WAGE[role]) + '"></div>' +
       '<div class="field"><label for="hb-loy">Loyalty (only you see this)</label><input type="number" id="hb-loy" min="1" max="10" step="1" value="' + esc(loy) + '"></div></div>' +
-      '<div class="actions tight"><button type="button" class="btn small" data-act="boss-roll" data-role="' + role + '">Roll one</button><button type="button" class="btn small quiet" data-act="boss-clear">Nobody</button></div></div>';
+      '<div class="actions tight"><button type="button" class="btn small" data-act="boss-roll" data-role="' + role + '">Roll one</button><button type="button" class="btn small quiet" data-act="boss-clear">Nobody</button></div></div>' + qmFormHtml(kind, d, day);
+  }
+  function qmFormHtml(kind, d, day) {
+    if (kind !== 'ship' && kind !== 'airship') return '';
+    var q = d.qm && d.qm.name ? d.qm : {};
+    return '<div class="group-box" style="margin:8px 0"><h2 style="margin-top:0">Quartermaster</h2><p class="note" style="margin-top:0">Counts the stores and watches the hands. The ship costs a little less to run. Leave the name blank for none.</p><div class="two">' +
+      '<div class="field"><label for="qm-name">Name</label><input type="text" id="qm-name" maxlength="60" value="' + esc(q.name || '') + '"></div>' +
+      '<div class="field"><label for="qm-race">Race</label><select id="qm-race">' + BOSS_RACES.map(function (r) { return '<option' + (r[0] === (q.race || 'Human') ? ' selected' : '') + '>' + r[0] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="qm-age">Age, years</label><input type="number" id="qm-age" min="16" step="1" inputmode="numeric" value="' + esc(q.born != null ? bossAge(q, day || 0) : '') + '"></div>' +
+      '<div class="field"><label for="qm-trait">Trait</label><select id="qm-trait"><option value="">None</option>' + QM_TRAITS.map(function (t) { return '<option value="' + t.k + '"' + (t.k === q.trait ? ' selected' : '') + '>' + esc(t.n + ': ' + t.what) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="qm-wage">Wage a month, gp</label><input type="number" id="qm-wage" min="0" step="1" value="' + esc(q.wage != null ? q.wage : 15) + '"></div></div>' +
+      '<div class="actions tight"><button type="button" class="btn small" data-act="qm-roll">Roll one</button></div></div>';
   }
   // Money a steward or captain has sent home. Risky ones need the table's d20 when they land.
   function shipmentsHtml(camp) {
@@ -11502,6 +11518,15 @@
         if (d.boss.born == null || bossAge(d.boss, tday) !== ag) d.boss.born = tday - ag * 365;
       }
     }
+    if (document.getElementById('qm-name')) {
+      var qn = val('qm-name').trim().slice(0, 60), tdq = (travel[campId] && travel[campId].day) || 0;
+      if (!qn) { d.qm = null; if (d.units) d.units.qm = null; }
+      else {
+        var q0 = d.qm && d.qm.name === qn ? d.qm : {}, qa = Math.max(16, Math.round(n('qm-age', 30)));
+        d.qm = Object.assign({}, q0, { name: qn, race: val('qm-race'), trait: val('qm-trait') || '', wage: n('qm-wage', 15) });
+        if (val('qm-age') !== '' && (q0.born == null || bossAge(q0, tdq) !== qa)) d.qm.born = tdq - qa * 365;
+      }
+    }
     var owner = val('hd-owner') || null;
     if (val('hd-title') != null) d.title = val('hd-title').trim().slice(0, 60);
     if (val('hd-pop') != null) d.pop = Math.round(n('hd-pop', 0));
@@ -11623,6 +11648,7 @@
         if (bossOf(h)) { d.letters.forEach(function (lt) { rep.push(readLetter(h, d, lt, day)); }); d.letters = []; st = holdMode({ kind: h.kind, campaign_id: h.campaign_id, data: d }); }
         else rep.push(d.letters.length + (d.letters.length === 1 ? ' letter waits' : ' letters wait') + ' unopened. There’s nobody in charge to read them.');
       }
+      var hpw = holdPort(h); if (hpw && RLon(h.campaign_id, 'wages')) { var gw0 = grainWage(hpw.p); if (Math.abs(gw0 - 1) >= 0.03) rep.push('Bread is ' + (gw0 > 1 ? 'dear' : 'cheap') + ' at ' + hpw.art.title + ', so wages ran ' + Math.round(Math.abs(gw0 - 1) * 100) + '% ' + (gw0 > 1 ? 'higher' : 'lower') + '.'); }
       var crewBand = band(loyOf(h, 'crew'));
       // Money in first: the month's income or the trading run.
       var inc = 0, ev = null, unrest = num(d.unrest, 2), evUnrest = 0, crewMod = 0, vassalL = null;
@@ -11802,7 +11828,7 @@
         if (u === 'crew' && bossFx(h).hard) l = Math.max(3, Math.min(7, l));
         secret[u] = l; d.units[u] = uu;
         if (u === 'crew') crewBand = band(l);
-        rep.push(nm + (u === 'boss' ? ' seems ' : ' seem ') + MOOD[band(l)].toLowerCase() + '.');
+        rep.push(nm + (u === 'boss' || u === 'qm' ? ' seems ' : ' seem ') + MOOD[band(l)].toLowerCase() + '.');
       });
       if (hasPeople(h)) {
         var keep = num(d.soldiers, 0) * (builtOf({ campaign_id: h.campaign_id, data: d }).Barracks ? 2 : 1) * (bx.order ? 2 : 1);
@@ -11838,6 +11864,7 @@
         d.boss = null; boss = null; delete secret.boss; d.units.boss = null;
       }
       if (boss) boss = bossAging(h, d, secret, rep, day);
+      qmAging(h, d, secret, rep, day);
       if (boss) bossGrow(h, d.boss, (short || crewBand === 'Restless' || crewBand === 'Treacherous' || (hasPeople(h) && unrest >= 6) || (bx.cofLoss > 0)) ? -1 : (hasPeople(h) ? unrest <= 3 : crewBand !== 'Restless') ? 1 : 0, rep);
       if (boss) cof = bossActs(h, d, cof, rep, e, day, shipping);
       cof = Math.round(cof * 100) / 100;
@@ -13228,11 +13255,30 @@
     // People: a fed, safe place grows slowly; hunger and plague kill.
     E.pop = E.pop || {};
     var plag = {}; ev.forEach(function (e) { if (e.kind === 'plague') plag[String(e.district || '').toLowerCase()] = Math.max(plag[String(e.district || '').toLowerCase()] || 0, 0.003 * Math.pow(2, e.str)); });
+    ev.forEach(function (e) { if (e.kind === 'war') { var wk = String(e.district || '').toLowerCase(); plag[wk] = (plag[wk] || 0) + 0.002 * Math.pow(2, e.str); } });   // the dead of a war count like a plague's
     towns.forEach(function (t) {
       var pm = E.pop[t.a.id] == null ? 1 : E.pop[t.a.id], hungry = Math.max(0, 0.5 - t.T.s.food) / 0.5;
       pm *= 1 + (0.0002 + 0.0004 * (t.T.pr - 0.5) - 0.004 * hungry - (plag[t.dk] || 0) * (t.p.size >= 3 ? 1.3 : 1)) * dt;
       E.pop[t.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 1000000) / 1000000;
       if (hungry > 0.4 && day - (E.wNews['h' + t.a.id] || -999) > 300) { E.wNews['h' + t.a.id] = day; push('The poor are dying of hunger at ' + t.a.title + '.', 'They say folk are starving at ' + t.a.title + '.', t.a, ECON_LORD[t.dk]); }
+    });
+    // Migration: folk leave a hungry or broken town for a fed one, the same district first. Nobody is made or lost on the road.
+    if (RLon(campId, 'migrate')) towns.forEach(function (t) {
+      var pmS = E.pop[t.a.id] == null ? 1 : E.pop[t.a.id], hun = Math.max(0, 0.55 - t.T.s.food) / 0.55, brk = Math.max(0, 0.3 - t.T.pr);
+      if ((!hun && !brk) || pmS < 0.65) return;
+      var baseS = Math.max(1, num(t.p.pop, 0)), out = baseS * pmS * Math.min(0.01, 0.002 + 0.01 * hun + 0.02 * brk) * dt, left = out;
+      var cands = towns.filter(function (x) { return x !== t && x.T.s.food > 1.0 && x.T.pr > 0.5 && (E.pop[x.a.id] == null ? 1 : E.pop[x.a.id]) < 1.3; });
+      var same = cands.filter(function (x) { return x.dk === t.dk; }); if (same.length) cands = same;
+      cands.sort(function (x, y) { return (y.T.s.food + y.T.pr) - (x.T.s.food + x.T.pr); });
+      var moved = 0, to = null;
+      cands.slice(0, 2).forEach(function (x) {
+        if (left <= 0) return; var pmD = E.pop[x.a.id] == null ? 1 : E.pop[x.a.id], baseD = Math.max(1, num(x.p.pop, 0)), room = Math.max(0, (1.35 - pmD) * baseD), mv = Math.min(left / (cands.length > 1 ? 2 : 1), room);
+        if (mv <= 0) return; E.pop[x.a.id] = Math.round((pmD + mv / baseD) * 1000000) / 1000000; moved += mv; left -= mv; if (!to) to = x;
+      });
+      if (moved > 0) {
+        E.pop[t.a.id] = Math.round(Math.max(0.6, pmS - moved / baseS) * 1000000) / 1000000;
+        if (to && day - (E.wNews['m' + t.a.id] || -999) > 240) { E.wNews['m' + t.a.id] = day; push('Folk are leaving ' + t.a.title + ' for ' + to.a.title + '.', 'They say folk are leaving ' + t.a.title + ' for ' + to.a.title + '.', t.a, ECON_LORD[t.dk]); }
+      }
     });
     Object.keys(vills).forEach(function (dk) { vills[dk].forEach(function (v) { var pm = E.pop[v.a.id] == null ? 1 : E.pop[v.a.id], hv = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]; pm *= 1 + (0.0002 + 0.0004 * (hv - 1) - (plag[dk] || 0)) * dt; E.pop[v.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 1000000) / 1000000; }); });
     // Prosperity: fed, supplied, safe and built up, a town thrives; hungry and raided, it shrinks.
@@ -13278,6 +13324,12 @@
       if (g < 0) g *= 1.012;   // the moneylenders charge
       E.gold[id] = Math.round(g);
       var f = R.factions.filter(function (x) { return x.id === id; })[0]; if (f) f.wealth = ECON_WEALTH[econWord(E.gold[id], h.income)] || f.wealth;
+    });
+    /* A war eats the lord's gold every month, a share of what his district earns, and the farms short of hands and carts feed fewer (that is in the food figures). */
+    evActive(campId).forEach(function (e) {
+      var K = EV_KINDS[e.kind]; if (!K.cost) return;
+      var lord = ECON_LORD[String(e.district || '').toLowerCase()], h = lord && c.fac[lord];
+      if (h && E.gold[lord] != null) E.gold[lord] -= Math.round(K.cost[e.str] * Math.max(0, h.gross));
     });
     econMinds(R, campId, day, c);
     if (RLon(campId, 'loans')) econLoans(R, campId, day, c);
@@ -13804,6 +13856,7 @@
     pirates: { label: 'Pirate season', d: [-6, -12, -20], len: 90, bad: true, scope: 'port', lux: [1.15, 1.3, 1.6], say: 'Pirates are raiding the sea lanes' },
     cut_road: { label: 'Cut road', d: [-5, -10, -16], len: 45, bad: true, scope: 'inland', say: 'The roads are cut and the carts are not getting through' },
     siege: { label: 'Siege', d: [-15, -30, -50], len: 60, bad: true, scope: 'place', manual: true, labour: [1.15, 1.3, 1.5], say: 'is under siege' },
+    war: { label: 'War', d: [-4, -8, -14], len: 180, bad: true, labour: [1.05, 1.1, 1.2], lux: [1.05, 1.1, 1.2], cost: [0.08, 0.15, 0.25], say: 'War has come to the district' },
     plague: { label: 'Plague', d: [-5, -10, -16], len: 120, bad: true, labour: [1.1, 1.2, 1.4], say: 'A sickness is spreading' }
   };
   var EV_SEA = { 'Golden Coast': 10, 'Emberwood': 5 };   // summer pirate chance by district: the ports that live off the sea lanes
@@ -13842,7 +13895,7 @@
     return m;
   }
   // What a day's work costs here: the district's common folk set it, and plague or siege push it up.
-  function labourMul(p) { return folkPriceMul(p) * evLabourMult(p); }
+  function labourMul(p) { return folkWealthMul(p) * evLabourMult(p) * grainWage(p); }
   /* The world keeps going while nobody pushes a button. When the DM opens the app and days have passed since the realm last turned, the money side of it
      (coffers, towns, villages, caravans, loans) turns once for every month that was missed, up to two years at a time. The rolls for who does what to
      whom stay with the DM. */
@@ -14418,6 +14471,7 @@
       case 'wag-add': case 'wag-del': case 'wag-hp': case 'wag-fit': case 'wag-unfit': case 'wag-patch': case 'wag-repair': var hwg = holdingById(el.getAttribute('data-id')); if (hwg) wagonAct(hwg, act.slice(4), num(el.getAttribute('data-i'), 0), el.getAttribute('data-dir')); break;
       case 'boss-orders': case 'boss-letter': var hbo = holdingById(el.getAttribute('data-id')); if (hbo) bossLetter(hbo, act === 'boss-orders' ? 'orders' : 'letter'); break;
       case 'boss-roll': ui.bossDraft = rollBoss(el.getAttribute('data-role')); ui.bossDraft.wage = BOSS_WAGE[el.getAttribute('data-role')]; ['hb-name', 'hb-race', 'hb-trait', 'hb-flaw', 'hb-wage', 'hb-age'].forEach(function (id, i) { var f = document.getElementById(id); if (f) f.value = [ui.bossDraft.name, ui.bossDraft.race, ui.bossDraft.trait, ui.bossDraft.flaw, ui.bossDraft.wage, ui.bossDraft.age][i]; }); ui.bossDraft = null; break;
+      case 'qm-roll': var rq = rollQm(); ['qm-name', 'qm-race', 'qm-age', 'qm-trait', 'qm-wage'].forEach(function (id, i) { var f = document.getElementById(id); if (f) f.value = [rq.name, rq.race, rq.age, rq.trait, rq.wage][i]; }); break;
       case 'boss-clear': ['hb-name', 'hb-trait', 'hb-flaw'].forEach(function (id) { var f = document.getElementById(id); if (f) f.value = ''; }); break;
       case 'ship-deliver': deliverShipment(el.getAttribute('data-camp'), el.getAttribute('data-sid')); break;
       case 'bt-pick': ui.battle = el.getAttribute('data-id'); render(); break;
@@ -14482,8 +14536,8 @@
         sb.from('shops').delete().eq('id', sdid).then(function (r) {
           if (r.error) return fail(r.error, 'Could not delete the shop.');
           shops = shops.filter(function (x) { return x.id !== sdid; }); ui.pendingDelete = null;
-          var sdc = sdel && sdel.campaign_id ? campaignById(sdel.campaign_id) : null;
-          toast('Shop closed for good'); go(sdc ? '#/shops/' + encodeURIComponent(sdc.slug) : '#/wiki');
+          var sdp = sdel && sdel.place_id ? articleById(sdel.place_id) : null;
+          toast('Shop closed for good'); go(sdp ? '#/a/' + encodeURIComponent(sdp.slug) : '#/wiki');
         });
         break;
       case 'place-tag':
