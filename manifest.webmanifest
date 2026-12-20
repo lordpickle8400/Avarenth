@@ -5,7 +5,7 @@
   "start_url": "./#/wiki",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101114",
+  "background_color": "#050403",
   "theme_color": "#101114",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
