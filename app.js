@@ -17658,7 +17658,7 @@
   function introStart() {
     if (INTRO || !introWanted()) return;
     var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
-    el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian<span class="wd">Worlds</span></h1><p class="intro-tag">Worlds for your table</p></div>' +
+    el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian<span class="wd">Worlds</span></h1><p class="intro-tag">A worldbuilder’s dream, all in one</p></div>' +
       '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
       '<svg class="intro-line" aria-hidden="true"><defs><radialGradient id="intro-rg"><stop offset="0" stop-color="#6eaaff" stop-opacity="0"/><stop offset="90%" stop-color="#6eaaff" stop-opacity="0"/><stop offset="92%" stop-color="#6eaaff" stop-opacity=".35"/><stop offset="100%" stop-color="#6eaaff" stop-opacity="0"/></radialGradient></defs><circle id="intro-glow" fill="url(#intro-rg)" cx="0" cy="0" r="0"/><circle id="intro-rim" fill="none" stroke="rgba(140,190,255,.45)" stroke-width="1.5" cx="0" cy="0" r="0"/><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-ring" r="9" cx="0" cy="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
       '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><button type="button" class="btn primary intro-go" id="intro-go" hidden>Continue</button></div>';
