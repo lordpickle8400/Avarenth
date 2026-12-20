@@ -14064,8 +14064,9 @@
       add(Y(60), function () { dists.forEach(function (d) { hit(byD[d], 0.07, 0.16, 1, 1.2); }); });                          // the great plague
       add(Y(80), function () { hit(byD['greywall holds'] || [], 0.05, 0.1, 0.7, 1); });                                      // famine in the Greywall Holds
       add(Y(37), function () { hit(byD.emberwood || [], 0.05, 0.1, 0.7, 1); });                                              // famine in the Emberwood
-      for (var cf = 0; cf < 3; cf++) add(Y(32) + cf, function () {                                                            // famine in Calder: the grain runs short, bread is dear, and the ports and trade towns that carry it do well
-        all.forEach(function (o) { if (o.trade && E.pop[o.id] != null) E.pop[o.id] = Math.min(1.35, E.pop[o.id] * 1.03); else if (E.pop[o.id] != null) E.pop[o.id] = Math.max(0.6, E.pop[o.id] * 0.99); });
+      for (var cf = 0; cf < 3; cf++) add(Y(32) + cf, function () {                                                            // famine in Calder, the isles' great grain trader: every district's bread is short and dear, and the ports and trade towns that carry the grain do well out of it
+        EV_DISTRICTS.forEach(function (d) { R.events.push({ id: 'calder' + w + d.charAt(0), district: d, kind: 'harvest_bad', str: 1, start: w, end: w + 270, status: 'active', rumour: '' }); });
+        all.forEach(function (o) { if (o.trade && E.pop[o.id] != null) E.pop[o.id] = Math.min(1.35, E.pop[o.id] * 1.03); });
       });
       for (var cy = Y(60); cy < Y(15); cy += 3) add(cy, function () { hit(byD.wildreach || [], 0.02, 0.05, 0.15, 1); });       // the spider cult, small and hidden, working through the serfs
       for (var cr = Y(15); cr < Y(10); cr++) add(cr, function () { hit(byD.wildreach || [], 0.04, 0.1, 0.3, 1); });           // grown, raiding
@@ -14101,9 +14102,11 @@
       R.events = [];   // the last weeks run quiet, so no village is left mid-famine with nothing to explain it
       for (var q = 0; q < 8; q++) { w += 7; t.day = w; econWorld(R, campId, w, 7 / 30); }
     } finally { realm[campId] = saved; t.day = saveDay; }
+    if (hard) all.forEach(function (o) { if (o.title === 'Briarholt') { E.pop[o.id] = 0.6; if (E.vil[o.id] != null) E.vil[o.id] = Math.min(E.vil[o.id], 0.5); } });   // Briarholt was wiped out in the raid and has not come back
     // A fed land grows a little every month, so a hundred years lifts everyone. Put the average back at normal and keep only the differences between places.
     var ks = Object.keys(E.pop), mean = ks.length ? ks.reduce(function (a, k) { return a + E.pop[k]; }, 0) / ks.length : 1;
     if (mean > 0) ks.forEach(function (k) { E.pop[k] = Math.round(Math.max(0.6, Math.min(1.35, E.pop[k] / mean)) * 1000000) / 1000000; });
+    if (hard) all.forEach(function (o) { if (o.title === 'Briarholt') E.pop[o.id] = 0.6; });
     R.events = []; R.evKeys = {}; R.news = []; E.wNews = {}; E.wday = day0; E.burn = years; E.burnHard = !!hard;
     return steps;
   }
