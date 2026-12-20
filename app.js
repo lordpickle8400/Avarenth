@@ -14054,11 +14054,11 @@
       var add = function (y, f) { y = Math.max(0, Math.min(years - 1, Math.round(y))); (shocks[y] = shocks[y] || []).push(f); };
       var rr = function (lo, hi) { return lo + Math.random() * (hi - lo); };
       var hit = function (list, lo, hi, share, bigx) { list.forEach(function (o) { if (Math.random() > share) return; var d = rr(lo, hi) * (o.sz >= 3 ? bigx : 1); E.pop[o.id] = Math.max(0.6, (E.pop[o.id] == null ? 1 : E.pop[o.id]) * (1 - d)); }); };
-      add(rr(25, 60), function () { dists.forEach(function (d) { hit(byD[d], 0.12, 0.28, 1, 1.25); }); });                      // the great plague, everywhere
-      add(rr(72, 92), function () { dists.forEach(function (d) { hit(byD[d], 0.04, 0.1, 0.9, 1.2); }); });                      // a lesser one near the end
-      for (var f = 0; f < 3; f++) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(rr(5, 95), function () { hit(byD[d] || [], 0.08, 0.16, 0.8, 1); }); })();   // famines
-      for (var wy = rr(4, 12); wy < years; wy += rr(8, 14)) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(wy, function () { hit(byD[d] || [], 0.1, 0.3, 0.4, 1); }); })();   // wars
-      if (byD.wildreach) for (var cy = rr(48, 58); cy < years; cy += rr(2, 4)) (function (late) { add(cy, function () { hit(byD.wildreach, late ? 0.1 : 0.06, late ? 0.22 : 0.15, late ? 0.3 : 0.18, 1); }); })(cy > years - 15);   // the spider cult in the west
+      add(rr(25, 60), function () { dists.forEach(function (d) { hit(byD[d], 0.07, 0.16, 1, 1.2); }); });                      // the great plague, everywhere
+      add(rr(72, 92), function () { dists.forEach(function (d) { hit(byD[d], 0.02, 0.06, 0.9, 1.15); }); });                      // a lesser one near the end
+      for (var f = 0; f < 3; f++) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(rr(5, 95), function () { hit(byD[d] || [], 0.05, 0.1, 0.7, 1); }); })();   // famines
+      for (var wy = rr(4, 12); wy < years; wy += rr(10, 16)) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(wy, function () { hit(byD[d] || [], 0.06, 0.18, 0.3, 1); }); })();   // wars
+      if (byD.wildreach) for (var cy = rr(48, 58); cy < years; cy += rr(2, 4)) (function (late) { add(cy, function () { hit(byD.wildreach, late ? 0.06 : 0.04, late ? 0.14 : 0.1, late ? 0.25 : 0.15, 1); }); })(cy > years - 15);   // the spider cult in the west
     }
     var lastYear = -1;
     try {
@@ -14077,7 +14077,7 @@
         EV_DISTRICTS.forEach(function (d) {
           var key = dt.y + '-' + se + '|' + d; if (R.evKeys[key]) return; R.evKeys[key] = 1;
           var table = (TABLE[se] || []).slice(); if (se === 'summer' && EV_SEA[d]) table.push(['pirates', EV_SEA[d]]);
-          if (hard) table = table.map(function (x) { return x[0].indexOf('harvest_good') === 0 ? x : [x[0], x[1] * 1.8]; });
+          if (hard) table = table.map(function (x) { return x[0].indexOf('harvest_good') === 0 ? x : [x[0], x[1] * 1.3]; });
           var r = Math.random() * 100, acc = 0, kind = null;
           for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r < acc) { kind = table[i][0]; break; } }
           if (!kind) return;
