@@ -12494,7 +12494,7 @@
   };
   function lifeSpan(r) { return LIFE_SPAN[r] || 75; }
   function lifeAge(p, now) { return Math.max(0, (now - p.b) / 365); }
-  function lifeGrown(p, now) { return lifeAge(p, now) >= lifeSpan(p.r) * 0.2; }
+  function lifeGrown(p, now) { return lifeAge(p, now) >= Math.max(lifeSpan(p.r) * 0.2, 16); }
   function lifeYearly(fr) { return fr < 0.5 ? 0.004 : fr < 0.75 ? 0.012 : fr < 1 ? 0.04 : fr < 1.2 ? 0.12 : 0.25; }
   function lifeFirst(race, woman) {
     var nm = BOSS_NAMES[race] || BOSS_NAMES.Human, first = nm[0], cut = race === 'Human' ? 20 : race === 'Dwarf' ? 16 : first.length;
@@ -12514,7 +12514,8 @@
   }
   // A wife for a lord: about his age, one in ten with no children in her.
   function lifeMate(head, now) {
-    var sp = lifeSpan(head.r), fr = lifeAge(head, now) / sp, wf = Math.max(0.2, Math.min(0.7, fr - 0.1 + Math.random() * 0.12));
+    var sp = lifeSpan(head.r), fr = lifeAge(head, now) / sp; if (lifeAge(head, now) < 16) return undefined;
+    var wf = Math.max(0.2, 17 / sp, Math.min(0.7, fr - 0.1 + Math.random() * 0.12));
     return { n: 'Lady ' + lifeFirst(head.r, true), r: head.r, b: now - Math.round(sp * wf * 365), g: 0, x: 'f', bar: Math.random() < 0.1 ? 1 : 0 };
   }
   function lifeSibOf(heir, now) {
@@ -12586,6 +12587,22 @@
         var nm, tr = 0; do { nm = lifeFirst(h.r, false) + ' ' + sur; } while (tr++ < 20 && (used[nm] || /Vaerath/.test(nm))); a.n = nm;
       }
       used[a.n] = 1;
+    });
+  }
+  // Two people of one house must not share a full name.
+  var LIFE_TITLES = ['Ser', 'Lady', 'Lord', 'Baron', 'Baroness', 'King', 'Queen', 'Prince', 'Princess', 'Dame'];
+  function lifeUniq(P, R) {
+    if (!P || !P.h) return;
+    var busy = {}; ((R && R.life && R.life.wed) || []).forEach(function (w) { busy[w.an] = 1; busy[w.bn] = 1; });
+    var all = [P.h, P.h.sw, P.e, P.e && P.e.sw].concat(P.k || [], P.sib || [], P.b || []).filter(Boolean), seen = {};
+    all.forEach(function (p) {
+      var key = p.n;
+      if (seen[key] && !p.fix && p !== P.h && !busy[p.n]) {
+        var parts = String(p.n).split(' '), t = 0; while (t < parts.length - 1 && LIFE_TITLES.indexOf(parts[t]) >= 0) t++;
+        var tries = 0, nn; do { parts[t] = lifeFirst(p.r || P.h.r, lifeSex(p) === 'f'); nn = parts.join(' '); } while (tries++ < 25 && seen[nn]);
+        p.n = nn; key = nn; lifeChanged = true;
+      }
+      seen[key] = 1;
     });
   }
   function lifeSibs(h, now, ex) {
@@ -12665,7 +12682,7 @@
         }
         made.sort(function (a, b) { return a.b - b.b; });
         var hi = 0; for (var j = 0; j < made.length; j++) if (made[j].x === 'm') { hi = j; break; }
-        if (made.length) { P.e = made[hi]; P.e.sw = P.e.sw && lifeAge(P.e, now) / sp >= 0.2 ? P.e.sw : (lifeAge(P.e, now) / sp >= 0.3 && Math.random() < 0.4 ? lifeMate(P.e, now) : null); if (!P.e.sw) delete P.e.sw; }
+        if (made.length) { P.e = made[hi]; P.e.sw = P.e.sw && lifeAge(P.e, now) >= 16 ? P.e.sw : (lifeAge(P.e, now) / sp >= 0.3 && Math.random() < 0.4 ? lifeMate(P.e, now) : null); if (!P.e.sw) delete P.e.sw; }
         else if (!P.e || !P.e.fix) P.e = null;
         kids = made.filter(function (x, i) { return i !== hi; }).map(function (x) { x.rel = x.b < P.e.b ? 'elder' : 'younger'; return x; }).concat(keepFixed);
         P.k = kids;
@@ -12728,13 +12745,14 @@
       else {
         var r = f.liege === 'anvilborn' ? 'Dwarf' : f.liege === 'ignis' ? 'Dragonborn' : 'Human', sp = lifeSpan(r);
         e.h = { n: f.leader, r: r, b: now - Math.round(sp * (0.35 + Math.random() * 0.4) * 365), g: 1 };
-        e.e = Math.random() < 0.55 ? { n: lifeChild(e.h), r: r, b: now - Math.round(sp * (0.05 + Math.random() * 0.3) * 365), g: 1 } : null;
+        var efr = lifeAge(e.h, now) / sp; e.e = efr >= 0.3 && Math.random() < 0.55 ? { n: lifeChild(e.h), r: r, b: now - Math.round(sp * (0.03 + Math.random() * Math.max(0.01, Math.min(0.3, efr - 0.27))) * 365), g: 1 } : null;
       }
       e.k = []; if (e.e) { var ns = Math.random() < 0.4 ? (Math.random() < 0.3 ? 2 : 1) : 0; for (var si = 0; si < ns; si++) e.k.push(lifeSibOf(e.e, now)); }
       if (lifeAge(e.h, now) / lifeSpan(e.h.r) >= 0.22 && Math.random() < 0.85) e.h.sw = lifeMate(e.h, now);
       e.mig = 1; R.life.p[f.id] = e;
     });
     lifeCanonFix(R, now); lifeReage(R, now); lifeFamily(R, now); lifeNamed(R);
+    Object.keys(R.life.p).forEach(function (id) { lifeUniq(R.life.p[id], R); });
     return now;
   }
   // The long memory of the realm: news is trimmed to 200, so the things worth a history are copied to R.hist first.
@@ -12828,8 +12846,10 @@
       P.anc = lifeAnc(P.h, now, A0); lifeLine(P, now, f.id);
       P.fam = 2;
     })();
+    lifeUniq(P, R);
     if (P.h.sw === undefined && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.8) P.h.sw = lifeMate(P.h, now);
-    if (!P.e && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.55) P.e = { n: lifeChild(P.h), r: P.h.r, b: now - Math.round(lifeSpan(P.h.r) * (0.03 + Math.random() * 0.2) * 365), g: 0 };
+    if (!P.e && lifeAge(P.h, now) / lifeSpan(P.h.r) >= 0.3 && Math.random() < 0.55) { var lfr = Math.min(lifeAge(P.h, now), P.h.sw ? lifeAge(P.h.sw, now) : 1e9) / lifeSpan(P.h.r); P.e = { n: lifeChild(P.h), r: P.h.r, b: now - Math.round(lifeSpan(P.h.r) * (0.02 + Math.random() * Math.max(0.01, Math.min(0.2, lfr - 0.26))) * 365), g: 0 }; }
+    lifeUniq(P, R);
     if (f.leader) { f.prev = (f.prev || []).concat(f.leader).slice(-4); f.leader = P.h.n; }
     if (Math.random() < 0.25) { var tp = Object.keys(LOY_TEMPER); f.temper = tp[Math.floor(Math.random() * tp.length)]; }
   }
