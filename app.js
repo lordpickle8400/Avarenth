@@ -5469,7 +5469,8 @@
       var a = articleBySlug(mk.article_slug); if (!a) return;
       var p = places.filter(function (x) { return x.article_id === a.id; })[0]; if (!p) return;
       var T = E.town && E.town[a.id], pm = E.pop && E.pop[a.id] != null ? E.pop[a.id] : 1, vl = E.vil && E.vil[a.id] != null ? E.vil[a.id] : null;
-      out.push({ x: mk.x, y: mk.y, name: markerLabel(mk), size: num(p.size, 2), pop: p.pop != null ? num(p.pop, 0) * pm : null, growth: pm - 1, food: T ? T.s.food : vl, pr: T ? T.pr : null, d: econDistrict(a.id) || '', port: portKind(m, mk, p) });
+      var ppl = (num(p.pop, 0) + num(p.rural, 0)) * pm, fb = ((p.food == null ? 100 : num(p.food, 100)) + evFoodAdj(p) - 100) / 100, tr = hasTag(p, 'trade'), pt = hasTag(p, 'port');
+      out.push({ x: mk.x, y: mk.y, name: markerLabel(mk), size: num(p.size, 2), pop: p.pop != null || p.rural != null ? Math.max(1, ppl) : null, growth: (pm - 1) * 3 + fb * 0.5, food: fb, pr: T ? T.pr : Math.max(0.1, Math.min(0.95, 0.35 + 0.12 * num(p.size, 2) + (tr ? 0.15 : 0) + (pt ? 0.1 : 0) + fb * 0.3)), d: econDistrict(a.id) || '', port: portKind(m, mk, p) });
     });
     return out;
   }
@@ -5496,20 +5497,33 @@
     });
     return svg;
   }
+  var DENS_RAMP = [[0, [38, 26, 48]], [0.25, [96, 40, 72]], [0.5, [190, 80, 50]], [0.75, [236, 164, 54]], [1, [255, 236, 150]]];
+  var DIV_RAMP = [[0, [200, 50, 50]], [0.35, [214, 120, 80]], [0.5, [150, 150, 150]], [0.65, [120, 190, 90]], [1, [40, 160, 70]]];
+  function ramp(stops, t) {
+    t = Math.max(0, Math.min(1, t));
+    for (var i = 1; i < stops.length; i++) if (t <= stops[i][0]) { var a = stops[i - 1], b = stops[i], f = (t - a[0]) / (b[0] - a[0]); return [0, 1, 2].map(function (c) { return Math.round(a[1][c] + (b[1][c] - a[1][c]) * f); }); }
+    return stops[stops.length - 1][1];
+  }
   // Colour washes on low-resolution canvases, stretched over the map. Water stays clear.
   function drawModes(w) {
     var host = document.getElementById('at-modes'); if (!host) return;
     host.innerHTML = '';
     var pts = modePoints(w); if (!pts || !pts.length) return;
-    var L = AT.layers, R = w.h / w.w, cw = 200, ch = Math.max(20, Math.round(cw * R)), g = grids[w.map.id], dists = [];
+    var L = AT.layers, R = w.h / w.w, cw = 260, ch = Math.max(20, Math.round(cw * R)), g = grids[w.map.id], dists = [];
     pts.forEach(function (p) { if (p.d && dists.indexOf(p.d) < 0) dists.push(p.d); }); dists.sort();
     [['mdist', 'districts'], ['mdens', 'density'], ['mgrow', 'growth'], ['mfood', 'food']].forEach(function (pair) {
       if (!L[pair[0]]) return;
       var kind = pair[1], cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.className = 'at-mode'; host.appendChild(cv);
-      var ctx = cv.getContext('2d'), img = ctx.createImageData(cw, ch), data = img.data, sig = 0.055, inv = 1 / (2 * sig * sig);
-      var use = pts.filter(function (p) { return kind === 'districts' ? !!p.d : kind === 'density' ? p.pop != null : kind === 'food' ? p.food != null : true; });
+      var ctx = cv.getContext('2d'), img = ctx.createImageData(cw, ch), data = img.data, sig = 0.05, inv = 1 / (2 * sig * sig);
+      var use = pts.filter(function (p) { return kind === 'districts' ? !!p.d : kind === 'density' ? p.pop != null : true; });
       if (!use.length) return;
-      var maxW = kind === 'density' ? (Math.max.apply(null, use.map(function (p) { return Math.sqrt(p.pop); })) || 1) : 1;
+      if (kind === 'density') {   // each place's people, ranked and scaled together so the map shows real gradation
+        var lg = use.map(function (p) { return Math.log(p.pop); }), lo = Math.min.apply(null, lg), hi = Math.max.apply(null, lg), sorted = lg.slice().sort(function (p, q) { return p - q; });
+        use.forEach(function (p, ix) { var rank = sorted.indexOf(lg[ix]) / Math.max(1, sorted.length - 1); p.v = 0.8 * rank + 0.2 * (hi > lo ? (lg[ix] - lo) / (hi - lo) : 0.5); });
+      } else {   // growth and food: red below zero, green above, grey where nothing is changing. The span is whatever this world actually shows.
+        var key = kind === 'growth' ? 'growth' : 'food', span = Math.max(kind === 'growth' ? 0.08 : 0.25, Math.max.apply(null, use.map(function (p) { return Math.abs(p[key]); })));
+        use.forEach(function (p) { p.v = Math.max(-1, Math.min(1, p[key] / span)); });
+      }
       for (var j = 0; j < ch; j++) for (var i = 0; i < cw; i++) {
         var x = (i + 0.5) / cw, y = (j + 0.5) / ch;
         if (g && g.w && g.water) { var wc = g.water[Math.floor(y * g.h) * g.w + Math.floor(x * g.w)]; if (wc === 'c' || wc === 'd') continue; }
@@ -5521,12 +5535,14 @@
         } else {
           var cov = 0, sum = 0;
           use.forEach(function (p) {
-            var dx = x - p.x, dy = (y - p.y) * R, kk = Math.exp(-(dx * dx + dy * dy) * inv); if (kk < 0.002) return;
-            cov += kk; sum += kk * (kind === 'density' ? Math.sqrt(p.pop) / maxW : kind === 'growth' ? p.growth : p.food - 1);
+            var dx = x - p.x, dy = (y - p.y) * R, kk = Math.exp(-(dx * dx + dy * dy) * inv); if (kk < 0.003) return;
+            cov += kk; sum += kk * p.v;
           });
-          if (cov < 0.02) continue; var c = Math.min(1, cov);
-          if (kind === 'density') { var v = Math.min(1, sum * 1.6); r = Math.round(40 + 215 * v); gg = Math.round(25 + 160 * v); b = Math.round(20 + 20 * v); a = Math.round(255 * c * (0.25 + 0.75 * v)); }
-          else { var av = sum / cov, t = Math.max(-1, Math.min(1, av * (kind === 'growth' ? 8 : 1.4))); if (t >= 0) { r = 70; gg = 190; b = 90; } else { r = 215; gg = 70; b = 60; } a = Math.round(255 * c * Math.min(1, Math.abs(t) * 1.3)); }
+          if (cov < 0.03) continue;
+          var av = sum / cov, al = Math.round(255 * Math.min(1, cov * 1.6) * 0.8);
+          if (kind === 'density') { var rc = ramp(DENS_RAMP, av); r = rc[0]; gg = rc[1]; b = rc[2]; }
+          else { var rd = ramp(DIV_RAMP, (av + 1) / 2); r = rd[0]; gg = rd[1]; b = rd[2]; }
+          a = al;
         }
         data[k] = r; data[k + 1] = gg; data[k + 2] = b; data[k + 3] = a;
       }
