@@ -10004,8 +10004,6 @@
     ['wed', 'Marriages and weddings', 'Heirs of about the same age may be betrothed. The host house pays for the feast, and you can invite the party.'],
     ['Money'],
     ['loans', 'Loans between houses', 'Houses borrow from each other when they run short, and it hangs over them.'],
-    ['burn', 'A hundred years behind', 'The first time the world runs, it is played forward a hundred years from a fresh start, so towns begin settled, not at textbook numbers. Done once.'],
-    ['burnhard', 'A hard hundred years', 'Makes that first hundred years brutal: a great plague, famines, wars, and the spider cult bleeding the west. Towns end up far apart. Needs the switch above.'],
     ['migrate', 'Folk move', 'Hungry or broken towns lose people to fed ones nearby.'],
     ['wages', 'Wages follow bread', 'When grain is dear, wages in that place rise. When it is cheap they fall.'],
     ['steward', 'Stewards grow', 'Stewards and captains earn traits, good or bad, from how they do.'],
@@ -10018,8 +10016,8 @@
     ['visit', 'Places they have been', 'When the party reaches a town, castle, ruin or other marker, it becomes known: logged in their Chronicle, and its page opens to them.']
   ];
   var RL_KEYS = REALISM.filter(function (x) { return x.length > 1; }).map(function (x) { return x[0]; });
-  var RL_PRESETS = { casual: { n: 'Casual', d: 'Simple table. Money and holdings, no feudal bookkeeping.', on: ['burn', 'steward', 'visit', 'snap'] }, standard: { n: 'Standard', d: 'Dues and what happens when they go unpaid, with the talk to match.', on: ['burn', 'dues', 'behind', 'steward', 'news', 'talk', 'visit', 'snap'] }, hardcore: { n: 'Die-hard', d: 'All of it.', on: RL_KEYS } };
-  function RLon(campId, key) { var t = travel[campId], r = t && t.realism; if (key === 'burnhard') return !!(r && r[key]); return !(r && r[key] === false); }
+  var RL_PRESETS = { casual: { n: 'Casual', d: 'Simple table. Money and holdings, no feudal bookkeeping.', on: ['steward', 'visit', 'snap'] }, standard: { n: 'Standard', d: 'Dues and what happens when they go unpaid, with the talk to match.', on: ['dues', 'behind', 'steward', 'news', 'talk', 'visit', 'snap'] }, hardcore: { n: 'Die-hard', d: 'All of it.', on: RL_KEYS } };
+  function RLon(campId, key) { var t = travel[campId], r = t && t.realism; return !(r && r[key] === false); }
   function realismHtml(camp) {
     var on = RL_KEYS.filter(function (k) { return RLon(camp.id, k); }), cur = '';
     Object.keys(RL_PRESETS).forEach(function (p) { var o = RL_PRESETS[p].on; if (o.length === on.length && o.every(function (k) { return on.indexOf(k) >= 0; })) cur = p; });
@@ -14021,7 +14019,23 @@
      and played forward one week at a time with the same seasons, events, hunger, plague and migration the table will see, and what is standing
      at the end is the starting position. The houses are not aged (they are dated by the DM), and the money of the great houses is left alone;
      only the land and its people have lived through it. */
-  var BURN_YEARS = 100;
+  var HIST = null;
+  function loadHistory() {
+    if (HIST) return Promise.resolve(HIST);
+    return fetch('history.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) { HIST = d || {}; return HIST; });
+  }
+  // The baked start: every campaign takes the same hundred years of history from history.json, so a world always begins the same way.
+  function histApply(R, campId) {
+    var E = R.econ, H = HIST || {}; E.baked = 1;
+    if (!H.pop) return;
+    var id = {}; articles.forEach(function (a) { if (a.campaign_id === campId) id[a.slug] = a.id; });
+    E.pop = E.pop || {}; E.vil = E.vil || {}; E.town = E.town || {};
+    Object.keys(H.pop).forEach(function (k) { if (id[k]) E.pop[id[k]] = H.pop[k]; });
+    Object.keys(H.vil || {}).forEach(function (k) { if (id[k]) E.vil[id[k]] = H.vil[k]; });
+    Object.keys(H.town || {}).forEach(function (k) { if (id[k]) E.town[id[k]] = JSON.parse(JSON.stringify(H.town[k])); });
+    E.burn = H.years || 100;
+  }
+  var BURN_YEARS = 100;   // econBurnIn is the tool that made history.json. The app never runs it.
   function econBurnIn(campId, R, years, hard) {
     var t = travel[campId], saved = realm[campId], day0 = num(t.day, 1), saveDay = t.day;
     var TABLE = { spring: [['frost', 6], ['cut_road', 3]], summer: [['drought', 7], ['plague', 1]], autumn: [['harvest_bad', 12], ['harvest_good', 15], ['plague', 1]], winter: [['winter', 8], ['cut_road', 5], ['plague', 2]] };
@@ -14085,13 +14099,13 @@
   function econAuto(campId) {
     var R0 = realm[campId], t = travel[campId]; if (!dmView() || !t || !loaded.realm || !loaded.wiki || !R0 || !R0.factions || R0.evOff) return;
     var day = num(t.day, 1), w0 = R0.econ && R0.econ.wday != null ? R0.econ.wday : null;
-    if (R0.econ && R0.econ.burn && (!RLon(campId, 'burnhard') || R0.econ.burnHard) && w0 != null && day <= w0 && R0.next != null && day < R0.next) return;   // nothing new has happened
+    if (!HIST) { loadHistory().then(function () { econAuto(campId); }); return; }
+    if (R0.econ && R0.econ.baked && w0 != null && day <= w0 && R0.next != null && day < R0.next) return;   // nothing new has happened
     ui.econRun = ui.econRun || {}; if (ui.econRun[campId]) return; ui.econRun[campId] = 1;
     var R = clone(R0), turns = 0;
     if (!R.econ) { econTurn(R, campId, day); R.next = day + PAY_EVERY; R.econ.wday = day; turns++; }
     var E = R.econ, w = E.wday == null ? day : E.wday;
-    var wantHard = RLon(campId, 'burnhard');
-    if (RLon(campId, 'burn') && (!E.burn || (wantHard && !E.burnHard))) { econBurnIn(campId, R, BURN_YEARS, wantHard); w = day; turns++; }
+    if (!E.baked) { histApply(R, campId); turns++; }
     if (day - w > 730) w = day - 730;   // longer than two years: only the last two count
     while (w < day) { var step = Math.min(day - w, day - w > 60 ? 7 : 1); w += step; econWorld(R, campId, w, step / 30); turns++; }   // a day at a time, in bigger bites for a long jump
     E.wday = day;
