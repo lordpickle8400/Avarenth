@@ -10405,6 +10405,9 @@
       { k: 'enemies', n: 'Has enemies', what: 'Someone wants them dead, and may come for them', fx: {} }
     ]
   };
+  /* A deputy has one trait nobody else can have: for their first year they're still learning, and it costs a little. Stay the course and they graduate, often better than a steward hired straight. */
+  var DEPUTY_TRAIT = { steward: { k: 'deputy', n: 'Understudy', what: 'Still learning the ropes: income −3% for the first year', fx: { inc: -0.03 } }, captain: { k: 'deputy', n: 'Understudy', what: 'Still learning the ropes: 5% slower for the first year', fx: { speed: -0.05 } } };
+  var bossNews = [];
   var BOSS_ORDERS = { econ: 'Focus on the economy', defense: 'Focus on defense', neutral: 'Stay neutral', pay: 'Just pay wages and clear debts' };
   var BOSS_WAGE = { steward: 20, captain: 30 };
   var SEND_METHODS = { caravan: { n: 'Our own caravan', fee: 0 }, carrier: { n: 'Hired carrier', fee: 0.05 }, bonded: { n: 'Bonded courier', fee: 0.1, safe: 1 } };
@@ -10443,6 +10446,7 @@
   // The combined effects of whoever is in charge: their trait and their flaw.
   function bossTraits(b, role) {
     var out = [BOSS_TRAITS[role].filter(function (t) { return t.k === b.trait; })[0], BOSS_FLAWS[role].filter(function (t) { return t.k === b.flaw; })[0]];
+    if (b.dep) out.push(DEPUTY_TRAIT[role]);
     (b.more || []).forEach(function (m) { out.push((m.f ? BOSS_FLAWS : BOSS_TRAITS)[role].filter(function (t) { return t.k === m.k; })[0]); });
     return out.filter(Boolean);
   }
@@ -10455,10 +10459,24 @@
   /* Like a Stellaris leader: they learn on the job. About once a year they may pick up a trait or a flaw, and how the place has been doing in that stretch tips which. */
   var BOSS_RANKS = [[0, 'Green'], [13, 'Seasoned'], [39, 'Veteran'], [78, 'Legend']];
   var BOSS_CLASH = { folk: 'harsh', harsh: 'folk', honest: 'gambler', gambler: 'honest', drinks: 'shrewd', shrewd: 'drinks', beloved: 'hard', hard: 'beloved', trader: 'gambler' };
-  function bossRank(b) { var r = BOSS_RANKS[0][1]; BOSS_RANKS.forEach(function (t) { if (num(b.xp, 0) >= t[0]) r = t[1]; }); return r; }
+  function bossRank(b) { if (b.dep) return 'Deputy'; var r = BOSS_RANKS[0][1]; BOSS_RANKS.forEach(function (t) { if (num(b.xp, 0) >= t[0]) r = t[1]; }); return r; }
   function bossGrow(h, b, perf, rep) {
     var role = bossRole(h); if (!b || !role || !RLon(h.campaign_id, 'steward')) return;
     b.xp = num(b.xp, 0) + 1; if (perf > 0) b.well = num(b.well, 0) + 1; if (perf < 0) b.ill = num(b.ill, 0) + 1;
+    if (b.dep && b.xp >= 13) {
+      delete b.dep; b.xp = 13; b.well = 0; b.ill = 0;
+      var own0 = [b.trait, b.flaw].concat((b.more || []).map(function (m) { return m.k; })).filter(Boolean), won = [], gp0;
+      for (var gi = 0; gi < 2; gi++) {
+        if (gi && Math.random() > 0.35) break;
+        gp0 = BOSS_TRAITS[role].filter(function (t) { return own0.indexOf(t.k) < 0 && own0.indexOf(BOSS_CLASH[t.k]) < 0; });
+        if (!gp0.length || (!gi && Math.random() > 0.8)) break;
+        var wt = pick(gp0); b.more = (b.more || []).concat([{ k: wt.k, f: false }]); own0.push(wt.k); won.push(wt.n.toLowerCase());
+      }
+      var shed = '';
+      if (b.flaw && Math.random() < 0.4) { var fl = BOSS_FLAWS[role].filter(function (t) { return t.k === b.flaw; })[0]; shed = fl ? ' and has shaken off ' + fl.n.toLowerCase() : ''; b.flaw = ''; }
+      var msg = b.name + ' has found their feet and is now a full ' + bossTitle(h).toLowerCase() + (won.length ? ', and has proved ' + won.join(' and ') : '') + shed + '.';
+      rep.push(msg); bossNews.push(msg); return;
+    }
     if (b.xp % 13) return;
     var score = num(b.well, 0) - num(b.ill, 0); b.well = 0; b.ill = 0;
     if (Math.random() > 0.7) { rep.push(b.name + ' is now ' + bossRank(b).toLowerCase() + '.'); return; }
@@ -10481,10 +10499,13 @@
     else if (f > 0.68 && Math.random() < Math.min(0.5, (f - 0.66) * 0.5)) gone = 'retired';
     if (!gone) return b;
     var nb = rollBoss(role, Math.random() < 0.65 ? b.race : null, true), y2 = nb.age; delete nb.age;
-    nb.born = day - y2 * 365; nb.xp = 0; nb.order = b.order || 'pay';
+    nb.born = day - y2 * 365; nb.xp = 0; nb.order = b.order || 'pay'; nb.dep = 1;
+    nb.trait = Math.random() < 0.25 ? pick(BOSS_TRAITS[role]).k : '';
+    nb.flaw = Math.random() < 0.6 ? pick(BOSS_FLAWS[role]).k : '';
     ['wage', 'reserve', 'send'].forEach(function (k) { if (b[k] != null) nb[k] = b[k]; });
     d.boss = nb; secret.boss = 5; if (d.units) d.units.boss = null;
-    rep.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died, aged ' + Math.floor(yrs) + '.' : ' has stepped down, aged ' + Math.floor(yrs) + '.') + ' ' + nb.name + ', ' + y2 + ', takes over.');
+    rep.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died, aged ' + Math.floor(yrs) + '.' : ' has stepped down, aged ' + Math.floor(yrs) + '.') + ' ' + nb.name + ', ' + y2 + ', takes over as deputy' + (nb.flaw ? ' and already has a bad habit' : '') + '. A deputy is green and costs a little at first, but if they last the year they can turn out better than most.');
+    bossNews.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died' : ' has stepped down') + ' at ' + h.name + '. ' + nb.name + ' is the new deputy' + (nb.flaw ? ' (with a bad habit)' : '') + '.');
     return nb;
   }
   function bossLine(h) {
@@ -11585,7 +11606,7 @@
       if (el) { var r = num(el.value, 0); if (r < 1 || r > 20) missingRoll = missingRoll || h.name; rolls[h.id] = r; }
     });
     if (missingRoll) return toast('Enter the d20 for ' + missingRoll + '.');
-    var periodStart = Number(e.payday) - PAY_EVERY, jobs = [], summary = [], transfers = [], done = {}, shipping = [], realmOps = [];
+    bossNews = []; var periodStart = Number(e.payday) - PAY_EVERY, jobs = [], summary = [], transfers = [], done = {}, shipping = [], realmOps = [];
     list.forEach(function (h) {
       var d = clone(h.data || {}), st = holdMode(h), secret = {}, rep = [], cof = cofferOf(h), start = cof, short = false;
       d.units = d.units || {};
@@ -11849,7 +11870,7 @@
     }).then(function (r) {
       if (r.error) throw r.error;
       return loadHoldings();
-    }).then(function () { if (realmOps.length) applyDefyOps(campId, realmOps, day); toast('Payday settled. Reports sent.'); render(); })
+    }).then(function () { if (realmOps.length) applyDefyOps(campId, realmOps, day); toast(bossNews.length ? 'Payday settled. ' + bossNews.join(' ') : 'Payday settled. Reports sent.'); render(); })
       .catch(function (err) { fail(err, 'Could not settle payday.'); });
   }
 
