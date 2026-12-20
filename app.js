@@ -437,14 +437,14 @@
   var wxAutoBusy = {};
   function wxAutoRoll(camp, t) {
     if (!camp || !t || !isDM() || wxAutoBusy[camp.id] || !loaded.wiki) return;
-    var today = calAbs(t, t.day), wx = wxStore(t), miss = [0, 1, 2].filter(function (i) { return !wx[today + i]; });
+    var today = calAbs(t, t.day), wx = wxStore(t), rk0 = wxRegionKey(camp.id), miss = [0, 1, 2].filter(function (i) { return !wx[today + i] || (wx[today + i].a && wx[today + i].r !== rk0); });
     if (!miss.length) return;
     wxAutoBusy[camp.id] = 1;
     setTimeout(function () {
       wxAutoBusy[camp.id] = 0;
       var t2 = travel[camp.id]; if (!t2 || !isDM()) return;
       var td = calAbs(t2, t2.day), st = Object.assign({}, wxStore(t2)), rk = wxRegionKey(camp.id), did = 0;
-      [0, 1, 2].forEach(function (i) { if (!st[td + i]) { st[td + i] = wxRoll(calDate(td + i), rk); did = 1; } });
+      [0, 1, 2].forEach(function (i) { if (!st[td + i] || (st[td + i].a && st[td + i].r !== rk)) { st[td + i] = wxRoll(calDate(td + i), rk); st[td + i].a = 1; did = 1; } });
       if (did) saveWeather(camp, st);
     }, 50);
   }
@@ -12488,9 +12488,9 @@
     caspian: { h: ['Lord Harold Caspian', 'Human', 63] },
     ignis: { h: ['Lord Vaerath Ignis XI', 'Dragonborn', 52] },
     anvilborn: { h: ['Lord Wulf Anvilborn', 'Dwarf', 190] },
-    vornak: { h: ['Grosh Vor’nak', 'Orc', 46], e: ['Ser Brakk Vor’nak', 'Orc', 40] },
+    vornak: { h: ['Grosh Vor’nak', 'Orc', 46] },
     ashvane: { h: ['Tazmira Ashvane', 'Dragonborn', 44] },
-    orock: { h: ['Kavak Stonehand', 'Orc', 38] }
+    orock: { h: ['Kavak Stonehand', 'Goliath', 38] }
   };
   function lifeSpan(r) { return LIFE_SPAN[r] || 75; }
   function lifeAge(p, now) { return Math.max(0, (now - p.b) / 365); }
@@ -12534,9 +12534,9 @@
     var m = /^(.*\S)\s+([IVXL]+)$/.exec(String(h.n)); if (!m) return null;
     var v = romanVal(m[2]); return v - L >= 1 ? m[1] + ' ' + romanStr(v - L) : null;
   }
-  function lifeAnc(h, now, A) {
-    A = A || {}; var sp = lifeSpan(h.r), sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop();
-    for (var L = 1; L <= ANC_DEPTH; L++) for (var i = 0; i < (1 << L); i++) {
+  function lifeAnc(h, now, A, depth) {
+    A = A || {}; depth = depth || ANC_DEPTH; var sp = lifeSpan(h.r), sur = String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop();
+    for (var L = 1; L <= depth; L++) for (var i = 0; i < (1 << L); i++) {
       var key = ''; for (var b = L - 1; b >= 0; b--) key += (i >> b) & 1 ? 'm' : 'f';
       if (A[key]) continue;
       var ck = key.slice(0, -1), child = ck ? A[ck] : h; if (!child) continue;
@@ -12549,7 +12549,7 @@
   }
   // The father's line beyond the five generations: a single chain of fathers back to about 300 years ago. Ignis ends in the red dragon who made the first dragonborn.
   var LINE_YEARS = 300;
-  var LIFE_LORE = { ignis: { n: 'The Red Dragon', ruled: 400, died: 300 } };
+  var LIFE_LORE = { ignis: { n: 'Vaerath the Savior', ruled: 400, died: 300 } };
   function lifeLine(P, now, id) {
     var h = P && P.h, A = P && P.anc; if (!h || !A || !A.fffff) return;
     var sp = lifeSpan(h.r), sur = lifeSur(h), line = (P.line || []).filter(function (x) { return !x.dragon; }), tgt = now - LINE_YEARS * 365, last = line.length ? line[line.length - 1] : A.fffff, guard = 0;
@@ -12568,9 +12568,66 @@
       line.push(nx); last = nx;
     }
     var lore = LIFE_LORE[id];
-    if (lore && h.r === 'Dragonborn') line.push({ n: lore.n, dragon: 1, r: 'Dragon', x: 'm', inv: 1, g: 1, d: now - lore.died * 365, ruled: lore.ruled });
+    if (lore && h.r === 'Dragonborn') line.push({ n: lore.n, dragon: 1, r: 'Dragon', x: 'm', inv: 1, g: 1, b: now - (lore.died + 560) * 365, d: now - lore.died * 365, ruled: lore.ruled });
     P.line = line;
     if (lore) lifeHeads(P, now);
+  }
+  // Uncles, aunts and cousins. Most houses get a few made up; the great houses use what the wiki names.
+  function lifeKin(P, now) {
+    if (!P || !P.h || P.kin || !P.anc || !P.anc.f) return;
+    var h = P.h, sp = lifeSpan(h.r), sur = lifeSur(h), fa = P.anc.f, ff = P.anc.ff, kin = [], r = Math.random(), nu = r < 0.3 ? 0 : r < 0.7 ? 1 : 2, cousins = 0;
+    for (var i = 0; i < nu; i++) {
+      var fem = Math.random() < 0.5, b = fa.b + Math.round((Math.random() - 0.4) * 0.2 * sp * 365); if (ff) b = Math.max(b, ff.b + Math.round(sp * 0.22 * 365)); b = Math.min(b, now - 16 * 365);
+      var u = { n: lifeFirst(h.r, fem) + ' ' + sur, r: h.r, b: b, g: 1, inv: 1, x: fem ? 'f' : 'm', rel: fem ? 'aunt' : 'uncle' };
+      if ((now - b) / 365 > sp * (0.72 + Math.random() * 0.22)) u.d = Math.max(b + 365, now - Math.round((0.3 + Math.random() * 6) * 365));
+      kin.push(u);
+      var uf = ((u.d != null ? u.d : now) - b) / 365 / sp, nk = Math.random() < 0.35 ? 0 : Math.random() < 0.6 ? 1 : 2;
+      for (var j = 0; j < nk && cousins < 4; j++) {
+        var top = Math.min(0.45, ((now - b) / 365) / sp - 0.24); if (top < 0.18) continue;
+        var cf = Math.random() < 0.5, cb = now - Math.round(sp * (0.17 + Math.random() * (top - 0.17)) * 365);
+        kin.push({ n: lifeFirst(h.r, cf) + ' ' + sur, r: h.r, b: cb, g: 1, inv: 1, x: cf ? 'f' : 'm', rel: 'cousin', of: u.n }); cousins++;
+      }
+    }
+    P.kin = kin;
+  }
+  var LIFE_KINNAMES = { ignis: 1 };
+  function lifeCanonKin(L, now) {
+    var Y = function (yrs) { return now - Math.round(yrs * 365); };
+    function age(p) { return (now - p.b) / 365; }
+    var I = L.p.ignis;
+    if (I && I.h) {
+      var la = age(I.h), sp = lifeSpan(I.h.r), fa = I.anc && I.anc.f;
+      if (!I.h.sw || !I.h.sw.fix) I.h.sw = { n: 'Lady Sorvaya Ignis', r: 'Dragonborn', b: Y(Math.max(20, la - 3)), g: 1, x: 'f', wiki: 1 };
+      var kae = { n: 'Kaedrex Ignis', r: 'Dragonborn', b: Y(Math.max(16, Math.min(21, la - 0.26 * sp))), g: 1, x: 'm', wiki: 1 };
+      if (!I.e || !I.e.fix) { if (I.e && I.e.sw) kae.sw = I.e.sw; I.e = kae; }
+      I.k = [];
+      I.sib = [{ n: 'Tharyx Ignis', r: 'Dragonborn', b: Y(Math.max(18, la - 5)), g: 1, x: 'm', rel: 'younger', wiki: 1 }].concat((I.sib || []).filter(function (x) { return x.x === 'f' && !x.fix; }).slice(0, 1));
+      var ka = Math.min(76, fa ? age(fa) - 3 : 74);
+      I.kin = [{ n: 'Krodin Ignis', r: 'Dragonborn', b: Y(ka), g: 1, x: 'm', rel: 'uncle', wiki: 1 }];
+      [['Syrrah Ignis', 'f', 'elder daughter'], ['Brakkus Ignis', 'm', 'son'], ['Veshka Ignis', 'f', 'younger daughter']].forEach(function (c, i) {
+        I.kin.push({ n: c[0], r: 'Dragonborn', b: Y(Math.max(17, Math.min(la + 4 - i * 4, ka - 22 - i * 4))), g: 1, x: c[1], rel: 'cousin', of: 'Krodin Ignis', wiki: 1 });
+      });
+    }
+    var A = L.p.anvilborn;
+    if (A && A.h) {
+      var aa = age(A.h);
+      A.late = { n: 'Hilde Anvilborn', r: 'Dwarf', b: Y(Math.max(60, aa - 6)), d: Y(18 + Math.random() * 20), g: 1, x: 'f', wiki: 1 };
+      A.h.sw = null; A.k = [];
+      A.e = { n: 'Torvald Anvilborn', r: 'Dwarf', b: Y(0.3 * lifeSpan('Dwarf')), g: 1, x: 'm', adopt: 1, wiki: 1 };
+    }
+    var V = L.p.vornak;
+    if (V && V.h) {
+      var va = age(V.h);
+      if (V.e && /Brakk/.test(V.e.n)) V.e.n = lifeFirst('Orc', V.e.x === 'f') + ' ' + lifeSur(V.h);
+      V.sib = [{ n: 'Ser Brakk Vor’nak', r: 'Orc', b: Y(Math.max(16, va - 3)), g: 1, x: 'm', rel: 'younger', wiki: 1 }].concat((V.sib || []).filter(function (x) { return x.x === 'f' && !x.fix; }).slice(0, 1));
+      V.kin = [{ n: 'Dame Durga Vor’nak', r: 'Orc', b: Y(Math.max(16, Math.min(20, va - 8))), g: 1, x: 'f', rel: 'niece', wiki: 1 }];
+    }
+    var O = L.p.orock;
+    if (O && O.h && O.h.r !== 'Goliath') {
+      var osp = lifeSpan('Goliath'), oa = age(O.h);
+      [O.h, O.h.sw, O.e, O.e && O.e.sw].concat(O.k || [], O.sib || [], O.b || []).forEach(function (p) { if (p) p.r = 'Goliath'; });
+      O.h.b = Y(Math.min(osp * 0.5, 38)); O.anc = null; O.line = null; O.kin = null; O.fam = 0;
+    }
   }
   // Only the heads of a clan carry its name. Spread Vaerath I..IV down the line, the first one the first dragonborn the dragon made, and give the fathers in between their own names (the headship passed sideways).
   function lifeHeads(P) {
@@ -12641,6 +12698,11 @@
         P.h.n = m[1] + ' XI'; P.line = null; if (P.anc) lifeLine(P, now, id);
       });
     }
+    if (num(L.age, 0) < 8) {
+      L.age = 8; lifeChanged = true;
+      lifeCanonKin(L, now);
+      Object.keys(L.p).forEach(function (id) { var P = L.p[id]; if (P && P.h && P.anc && P.anc.f && !P.kin) lifeKin(P, now); if (P && LIFE_LORE[id] && P.line) P.line.forEach(function (x) { if (x.dragon) { x.n = LIFE_LORE[id].n; if (x.b == null) x.b = x.d - 560 * 365; } }); });
+    }
   }
   // The wiki gives Edmund Marloo one son, Corwin. His other children are daughters, spread out well apart in age.
   function lifeMarlooKids(L, now) {
@@ -12696,7 +12758,7 @@
       else if (!h.sw && !P.e && !(P.k || []).length && fr >= 0.3 && Math.random() < 0.6) h.sw = lifeMate(h, now);
       // the family behind him moves with him, names kept
       if (!keepLord && P.fam) {
-        var delta = h.b - oldB, oa = P.anc || {}, na = lifeAnc(h, now, {});
+        var delta = h.b - oldB, oa = P.anc || {}, na = lifeAnc(h, now, {}, P.ad);
         Object.keys(na).forEach(function (k) { if (oa[k]) { na[k].n = oa[k].n; if (oa[k].fix) na[k].fix = oa[k].fix; na[k].inv = oa[k].inv; } });
         P.anc = na;
         (P.sib || []).forEach(function (x) { if (!x.fix) x.b += delta; });
@@ -12727,9 +12789,10 @@
   }
   function lifeFamily(R, now) {
     var L = R.life; if (!L || !L.p) return;
-    Object.keys(LIFE_CANON).forEach(function (id) {
+    Object.keys(L.p).forEach(function (id) {
       var P = L.p[id]; if (!P || !P.h || P.fam >= 2) return; P.fam = 2; lifeChanged = true;
-      P.anc = lifeAnc(P.h, now, P.anc || {}); lifeLine(P, now, id);
+      if (!LIFE_CANON[id]) P.ad = 3;   // lesser houses keep a shorter pedigree: three generations, no line of fathers
+      P.anc = lifeAnc(P.h, now, P.anc || {}, P.ad); if (!P.ad) lifeLine(P, now, id); lifeKin(P, now);
       if (!P.sib) P.sib = lifeSibs(P.h, now);
     });
   }
@@ -12838,13 +12901,17 @@
       lifeNews(R, campId, day, f, h.n + ' of ' + f.name + ' ' + cs.t + ', with no heir. ' + P.h.n + ', a cousin, claims the seat, and not everyone agrees.', 'They say ' + h.n + ' ' + cs.r + ' and left no child, and the cousins are squabbling over ' + f.name + '.', true);
     }
     (function () {   // the old lord becomes the new lord's father; the old lord's other children are now the new lord's brothers and sisters
-      var own = !!(e && !e.kin && !e.leg), oldA = P.anc;
+      var own = !!(e && !e.kin && !e.leg), oldA = P.anc, oldSibs = P.sib || [], oldKin = P.kin || [];
       P.sib = (P.k || []).map(function (k) { k.rel = k.b < P.h.b ? 'elder' : 'younger'; return k; }); P.k = [];
       var A0 = {};
-      if (own) { Object.keys(oldA || {}).forEach(function (k) { if (oldA[k] && k.length < ANC_DEPTH) A0['f' + k] = oldA[k]; }); A0.f = { n: h.n, r: h.r, b: h.b, d: now, g: h.g, x: 'm' }; if (h.sw) A0.m = { n: h.sw.n, r: h.sw.r || h.r, b: h.sw.b, g: h.sw.g || 0, x: 'f' }; }
+      if (own) { Object.keys(oldA || {}).forEach(function (k) { if (oldA[k] && k.length < (P.ad || ANC_DEPTH)) A0['f' + k] = oldA[k]; }); A0.f = { n: h.n, r: h.r, b: h.b, d: now, g: h.g, x: 'm' }; if (h.sw) A0.m = { n: h.sw.n, r: h.sw.r || h.r, b: h.sw.b, g: h.sw.g || 0, x: 'f' }; }
       var oldLine = P.line || []; P.line = own && oldA && oldA.fffff ? [oldA.fffff].concat(oldLine.filter(function (x) { return !x.dragon; })) : null;
-      P.anc = lifeAnc(P.h, now, A0); lifeLine(P, now, f.id);
-      P.fam = 2;
+      P.anc = lifeAnc(P.h, now, A0, P.ad); if (!P.ad) lifeLine(P, now, f.id);
+      P.fam = 2; P.late = null;
+      // his father's brothers and sisters are now the new lord's uncles and aunts
+      var up = { uncle: 'great-uncle', aunt: 'great-aunt', cousin: 'cousin once removed', niece: 'cousin', 'great-uncle': 'great-uncle', 'great-aunt': 'great-aunt' };
+      P.kin = own ? oldSibs.map(function (x) { return Object.assign({}, x, { rel: lifeSex(x) === 'f' ? 'aunt' : 'uncle', of: undefined }); }).concat(oldKin.map(function (x) { return Object.assign({}, x, { rel: up[x.rel] || 'kinsman' }); })).slice(0, 8) : null;
+      if (!P.kin) lifeKin(P, now);
     })();
     lifeUniq(P, R);
     if (P.h.sw === undefined && lifeAge(P.h, now) / lifeSpan(P.h.r) > 0.25 && Math.random() < 0.8) P.h.sw = lifeMate(P.h, now);
@@ -13341,7 +13408,7 @@
       if (ex) for (var k in ex) o[k] = ex[k];
       return o;
     }
-    var d = { lord: box(P.h, 'lord', 'h'), wife: P.h.sw ? box({ n: P.h.sw.n, b: P.h.sw.b, g: P.h.sw.g, d: P.h.sw.d }, 'wife', 'sw', { from: P.h.sw.from ? (byId[P.h.sw.from] || { name: P.h.sw.from }).name : '' }) : null, kids: [], sibs: [], anc: {} };
+    var d = { lord: box(P.h, 'lord', 'h'), wife: P.h.sw ? box({ n: P.h.sw.n, b: P.h.sw.b, g: P.h.sw.g, d: P.h.sw.d }, 'wife', 'sw', { from: P.h.sw.from ? (byId[P.h.sw.from] || { name: P.h.sw.from }).name : '' }) : P.late ? box(P.late, 'late wife', 'late') : null, kids: [], sibs: [], anc: {} };
     var an = P.anc || {};
     Object.keys(an).forEach(function (k) { if (an[k]) d.anc[k] = box(an[k], ancTag(k), 'anc:' + k); });
     (P.sib || []).forEach(function (x, i) {
@@ -13350,12 +13417,13 @@
     });
     d.sibs.sort(function (a, b) { return a.rel === b.rel ? a.b - b.b : a.rel === 'elder' ? -1 : 1; });
     function young(p) { return lifeAge(p, now) < lifeSpan(p.r || 'Human') * 0.2 && p.d == null; }
-    if (P.e) d.kids.push(box(P.e, 'heir', 'e', { kid: young(P.e) ? 1 : 0, heir: 1, sp: P.e.sw ? box({ n: P.e.sw.n, b: P.e.sw.b, g: P.e.sw.g }, 'spouse', 'esw') : null }));
+    if (P.e) d.kids.push(box(P.e, P.e.adopt ? 'adopted heir' : 'heir', 'e', { kid: young(P.e) ? 1 : 0, heir: 1, sp: P.e.sw ? box({ n: P.e.sw.n, b: P.e.sw.b, g: P.e.sw.g }, 'spouse', 'esw') : null }));
     (P.k || []).forEach(function (k, i) { d.kids.push(box(k, lifeSex(k) === 'f' ? 'daughter' : 'son', 'k:' + i, { kid: young(k) ? 1 : 0 })); });
     (P.b || []).forEach(function (b, i) { if (b.ack || secrets) d.kids.push(box(b, b.ack ? 'natural' : 'secret', 'b:' + i, { dash: true })); });
-    d.line = (P.line || []).map(function (x) {
-      var o = { n: x.n };
-      if (x.dragon) { o.dragon = 1; o.n = 'Vaerath the Savior'; if (secrets) o.a = 'The humans and their allies call him the Savior; the Red Scales call him Vaereth the Traitor. He ruled the Ignis lands about ' + x.ruled + ' years after the Hunt and died of old age about ' + Math.round((now - x.d) / 365) + ' years ago, after making the first dragonborn. The head of the clan is named Vaerath for him.'; }
+    d.kin = (P.kin || []).map(function (x, i) { var bx = box(x, x.rel + (x.of ? ' (child of ' + x.of.split(' ')[0] + ')' : ''), 'kin:' + i); return bx; });
+    d.line = (P.line || []).map(function (x, i) {
+      var o = { n: x.n, key: 'line:' + i };
+      if (x.dragon) { o.dragon = 1; if (secrets) o.a = 'The humans and their allies call him the Savior; the Red Scales call him Vaereth the Traitor. He ruled the Ignis lands about ' + x.ruled + ' years after the Hunt and died of old age about ' + Math.round((now - x.d) / 365) + ' years ago, after making the first dragonborn. The head of the clan is named Vaerath for him.'; }
       else if (secrets) o.a = 'born about ' + Math.round((now - x.b) / 365) + ' years ago, died about ' + Math.round((now - x.d) / 365) + ' years ago';
       return o;
     });
@@ -13410,10 +13478,11 @@
     var H = y + 8, vw = maxX - minX + 16;
     return '<svg viewBox="' + (minX - 8) + ' 0 ' + vw + ' ' + H + '" width="' + vw + '" height="' + H + '" role="img" aria-label="Family of ' + esc(title) + '" style="display:block">' + body + '</svg>';
   }
-  function famLineHtml(d) {
-    var ln = d && d.line; if (!ln || !ln.length) return '';
-    return '<section class="block" style="margin-top:10px"><h3 class="act-h" style="margin:0 0 4px">The line of fathers, further back</h3><p class="note" style="margin:0 0 6px">One father after another, back about 300 years. Newest first.</p>' +
-      ln.map(function (x) { return '<div style="display:block;padding:6px 0;border-top:1px solid #2a2d34"><b style="' + (x.dragon ? 'color:#d6a84a' : '') + '">' + esc(x.n) + '</b>' + (x.a ? '<div class="note" style="margin:2px 0 0">' + esc(x.a) + '</div>' : '') + '</div>'; }).join('') + '</section>';
+  function famLineHtml(d, dm) {
+    var out = '', row = function (x, key) { return '<div' + (dm && key ? ' data-act="web-person" data-key="' + esc(key) + '" style="cursor:pointer;' : ' style="') + 'display:block;padding:6px 0;border-top:1px solid #2a2d34"><b style="' + (x.dragon ? 'color:#d6a84a' : '') + '">' + esc(x.n) + '</b>' + (x.tag ? ' <span class="note" style="margin:0">' + esc(x.tag) + (x.a ? ' \u00b7 ' + esc(x.a) : '') + '</span>' : '') + (!x.tag && x.a ? '<div class="note" style="margin:2px 0 0">' + esc(x.a) + '</div>' : '') + '</div>'; };
+    if (d && d.kin && d.kin.length) out += '<section class="block" style="margin-top:10px"><h3 class="act-h" style="margin:0 0 4px">The wider family</h3><p class="note" style="margin:0 0 6px">Uncles, aunts, cousins and other kin.</p>' + d.kin.map(function (x) { return row(x, x.key); }).join('') + '</section>';
+    var ln = d && d.line; if (!ln || !ln.length) return out;
+    return out + '<section class="block" style="margin-top:10px"><h3 class="act-h" style="margin:0 0 4px">The line of fathers, further back</h3><p class="note" style="margin:0 0 6px">One father after another, back about 300 years. Newest first.</p>' + ln.map(function (x) { return row(x, x.key); }).join('') + '</section>';
   }
   function webGenBar(depth) {
     return '<div class="actions tight" style="margin:0 0 8px;align-items:center"><button type="button" class="btn small quiet" data-act="web-gen" data-d="1"' + (depth >= ANC_DEPTH ? ' disabled' : '') + '>Go further back</button><button type="button" class="btn small quiet" data-act="web-gen" data-d="-1"' + (depth <= 1 ? ' disabled' : '') + '>Fewer</button><span class="note">' + depth + (depth === 1 ? ' generation' : ' generations') + ' above the lord</span></div>';
@@ -13429,6 +13498,9 @@
     if (t === 'k') return P.k && P.k[i] ? { p: P.k[i], drop: function () { P.k.splice(i, 1); } } : null;
     if (t === 'b') return P.b && P.b[i] ? { p: P.b[i], drop: function () { P.b.splice(i, 1); } } : null;
     if (t === 'sib') return P.sib && P.sib[i] ? { p: P.sib[i], drop: function () { P.sib.splice(i, 1); } } : null;
+    if (t === 'kin') return P.kin && P.kin[i] ? { p: P.kin[i], drop: function () { P.kin.splice(i, 1); } } : null;
+    if (t === 'line') return P.line && P.line[i] ? { p: P.line[i], drop: function () { P.line.splice(i, 1); } } : null;
+    if (t === 'late') return P.late ? { p: P.late, drop: function () { P.late = null; } } : null;
     if (t === 'anc') return P.anc && P.anc[k[1]] ? { p: P.anc[k[1]], drop: function () { P.anc[k[1]] = null; } } : null;
     return null;
   }
@@ -13453,7 +13525,7 @@
         '<p class="note">' + (p.inv ? 'Made up by the app. Change anything you like.' : p.g ? 'The app guessed this age.' : 'Set by you or the wiki.') + ' The status line decides whether the age is now or at death.</p>' +
         '<div class="actions"><button type="button" class="btn small primary" data-act="web-psave">Save</button>' + (rf.drop ? '<button type="button" class="btn small quiet" data-act="web-pdel">Remove</button>' : '') + '<button type="button" class="btn small quiet" data-act="web-person" data-key="' + esc(selKey) + '">Close</button></div></section>';
     }
-    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name, selKey, num(ui.webGen, 3)) + '</div>' + famLineHtml(d) + '<p class="note">Tap anyone to change them. Gold: the lord. Purple dashes: natural children, secret ones marked. Blue edge: made up by the app. Teal pills: children. \u25c6: the heir. †: dead, with their age at death. Go further back to see up to five generations.</p><p class="prose">' + notes.join(' ') + '</p>' + ed +
+    return chips + '<h2 class="sec-title" style="margin-top:0">' + esc(f.name) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(d, f.name, selKey, num(ui.webGen, 3)) + '</div>' + famLineHtml(d, true) + '<p class="note">Tap anyone to change them. Gold: the lord. Purple dashes: natural children, secret ones marked. Blue edge: made up by the app. Teal pills: children. \u25c6: the heir. †: dead, with their age at death. Go further back to see up to five generations.</p><p class="prose">' + notes.join(' ') + '</p>' + ed +
       '<p class="note">Sharing shows the party the whole tree as it stands: the lord, his wife, parents, grandparents, brothers and sisters, children and any acknowledged natural children. No ages, no secrets, nothing marked as made up.</p><div class="actions">' + webShare('fam', cur, !!sh[cur], 'Show the party this family') + '</div>';
   }
   function webFeudal(R, camp) {
@@ -13480,7 +13552,7 @@
       body = !fs.length ? none : diploSvg(fs, sel) + (sel && ds[sel] ? '<section class="block"><h2 class="sec-title">' + esc(ds[sel].n) + '</h2><div class="tbl">' + (ds[sel].ties || []).map(function (t) { return '<div class="tbl-row"><div class="main"><b>' + esc(t.n) + '</b><span style="color:' + WEB_COL[String(t.v)] + '">' + esc(relWord(t.v)) + '</span></div></div>'; }).join('') + '</div></section>' : '');
     } else if (tab === 'family') {
       var fm = W.fam || {}, fk = Object.keys(fm), cur = ui.webHouse && fm[ui.webHouse] ? ui.webHouse : fk[0];
-      body = !fk.length ? none : '<div class="actions tight" style="margin:0 0 12px">' + fk.map(function (id) { return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(String(fm[id].n).replace(/^House /, '')) + '</button>'; }).join('') + '</div><h2 class="sec-title" style="margin-top:0">' + esc(fm[cur].n) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(fm[cur], fm[cur].n, null, num(ui.webGen, 3)) + '</div>' + famLineHtml(fm[cur]);
+      body = !fk.length ? none : '<div class="actions tight" style="margin:0 0 12px">' + fk.map(function (id) { return '<button type="button" class="btn small' + (cur === id ? ' primary' : ' quiet') + '" data-act="web-house" data-id="' + esc(id) + '">' + esc(String(fm[id].n).replace(/^House /, '')) + '</button>'; }).join('') + '</div><h2 class="sec-title" style="margin-top:0">' + esc(fm[cur].n) + '</h2>' + webGenBar(num(ui.webGen, 3)) + '<div id="fam-scroll" style="overflow-x:auto;padding-bottom:6px">' + famSvg(fm[cur], fm[cur].n, null, num(ui.webGen, 3)) + '</div>' + famLineHtml(fm[cur], false);
     } else if (tab === 'feudal') {
       var fe = W.feu || {}, fl = Object.keys(fe);
       body = !fl.length ? none : fl.map(function (id) { return '<section class="block"><h2 class="sec-title">' + esc(fe[id].n) + '<small>' + (fe[id].sworn || []).length + ' sworn</small></h2><div class="tbl">' + (fe[id].sworn || []).map(function (x) { return '<div class="tbl-row"><div class="main"><b>' + esc(x.n) + '</b></div></div>'; }).join('') + '</div></section>'; }).join('');
