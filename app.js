@@ -709,6 +709,14 @@
     h += '</section>';
     return h;
   }
+  // Moves coins in one denomination into (positive) or out of (negative) the party purse. Returns false if the party doesn't have that much.
+  function partyCoinMove(cid, nm, delta) {
+    var cr = supOf(cid, 'coin').filter(function (x) { return x.name === nm; })[0], have = cr ? supNum(cr.qty) : 0, nq = have + delta, now = new Date().toISOString();
+    if (nq < 0) return false;
+    if (cr) { cr.qty = nq; cr.updated_at = now; supSave(sb.from('party_resources').update({ qty: nq, updated_at: now }).eq('id', cr.id), 'Could not save the coin.'); return true; }
+    supSave(sb.from('party_resources').insert({ campaign_id: cid, kind: 'coin', name: nm, qty: nq, sort: PARTY_COINS.map(function (x) { return x[0]; }).indexOf(nm) }).select('id, campaign_id, kind, name, qty, unit, note, sort, updated_at, data').single().then(function (r) { if (!r.error) supplies.push(r.data); return r; }), 'Could not save the coin.');
+    return true;
+  }
   function partyAddItem(cid, it) {
     var q = Math.max(1, num(it.qty, 1)), now = new Date().toISOString();
     var dup = supOf(cid, 'item').filter(function (x) { return x.name.toLowerCase() === String(it.name).toLowerCase() && (x.note || '') === (it.notes || ''); })[0];
@@ -4939,8 +4947,9 @@
     var u = undoTop(c);
     return '<div class="money-card"><div class="money-form"><div class="field"><label for="money-amt">Money</label><input type="number" id="money-amt" min="1" placeholder="Amount" inputmode="numeric"></div>' +
       '<div class="field"><label for="money-unit" class="sr">Coin</label><select id="money-unit"><option value="gp">gp</option><option value="sp">sp</option><option value="cp">cp</option></select></div>' +
-      '<button type="button" class="btn primary" data-act="money" data-dir="1">Add</button><button type="button" class="btn" data-act="money" data-dir="-1">Take</button></div>' +
-      '<p class="hint">Change is made for you: 10 cp = 1 sp, 10 sp = 1 gp.</p>' +
+      '<button type="button" class="btn primary" data-act="money" data-dir="1">Add</button><button type="button" class="btn" data-act="money" data-dir="-1">Take</button>' +
+      (c.campaign_id ? '<button type="button" class="btn quiet" data-act="money-party" data-dir="1">To party</button><button type="button" class="btn quiet" data-act="money-party" data-dir="-1">From party</button>' : '') + '</div>' +
+      '<p class="hint">Change is made for you: 10 cp = 1 sp, 10 sp = 1 gp.' + (c.campaign_id ? ' To party and From party move that much, in that coin, between your purse and the party purse.' : '') + '</p>' +
       (u ? '<div class="undo-bar" role="status"><span>' + esc(u.label) + '</span><button type="button" class="linkish" data-act="undo">Undo</button></div>' : '') + '</div>';
   }
   function inventoryTabHtml(c, s, edit, can, abil) {
@@ -5436,6 +5445,94 @@
     return mk.label || 'Pin';
   }
 
+  /* ---------- Map modes (DM only): like the map modes in a grand strategy game. Names, cities and trade draw symbols; districts, density, growth and food paint the land between the towns. They stack, and they live in the atlas Layers menu. ---------- */
+  var MODE_LAYERS = [['mnames', 'District names'], ['mdist', 'District colours'], ['mcity', 'City sizes'], ['mdens', 'Density'], ['mgrow', 'Growth'], ['mfood', 'Food'], ['mtrade', 'Trade and ports']];
+  var MODE_HELP = { mdist: 'Each district in its own colour.', mdens: 'Gold is crowded, dark is empty.', mgrow: 'Green is gaining people, red is losing them.', mfood: 'Green is full granaries, red is short of bread.', mtrade: 'A ring shows how a town is doing, green well, red badly. An anchor marks a major port.' };
+  var DIST_COLS = ['#d9534f', '#e0a030', '#5cb85c', '#4aa3df', '#9b6fd6', '#d96ba0', '#4cc2b3', '#a9b84a'];
+  // A place on a river or the coast is a port, whatever the wiki tags say. Only the big ones get marked.
+  function portKind(m, mk, p) {
+    var g = grids[m.id], kind = '';
+    if (g && g.w) {
+      var cx = Math.floor(mk.x * g.w), cy = Math.floor(mk.y * g.h);
+      for (var dy = -2; dy <= 2 && !kind; dy++) for (var dx = -2; dx <= 2 && !kind; dx++) {
+        var x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
+        var i = y * g.w + x, w = g.water ? g.water[i] : '';
+        if (w === 'c' || w === 'd') kind = 'sea'; else if (w === 'v' || w === 'b') kind = 'river'; 
+      }
+    }
+    return kind || (p && hasTag(p, 'port') ? 'sea' : '');
+  }
+  function layerPoints(m, camp) {
+    var R = camp ? realm[camp.id] : null, E = (R && R.econ) || {}, out = [];
+    (markers[m.id] || []).forEach(function (mk) {
+      if ((mk.kind !== 'place' && mk.kind !== 'stop') || !mk.article_slug) return;
+      var a = articleBySlug(mk.article_slug); if (!a) return;
+      var p = places.filter(function (x) { return x.article_id === a.id; })[0]; if (!p) return;
+      var T = E.town && E.town[a.id], pm = E.pop && E.pop[a.id] != null ? E.pop[a.id] : 1, vl = E.vil && E.vil[a.id] != null ? E.vil[a.id] : null;
+      out.push({ x: mk.x, y: mk.y, name: markerLabel(mk), size: num(p.size, 2), pop: p.pop != null ? num(p.pop, 0) * pm : null, growth: pm - 1, food: T ? T.s.food : vl, pr: T ? T.pr : null, d: econDistrict(a.id) || '', port: portKind(m, mk, p) });
+    });
+    return out;
+  }
+  function modesOn() { var L = AT.layers; return isDM() && !TABLE && MODE_LAYERS.some(function (l) { return L[l[0]]; }); }
+  function modePoints(w) {
+    if (!w || !w.map || w.city || w.world || !modesOn()) return null;
+    var camp = activeCamp();
+    if (camp && !loaded.realm && !AT.realmLoad) { AT.realmLoad = 1; loadRealm().then(function () { refreshAtlas(); }).catch(function () {}); }
+    return layerPoints(w.map, camp);
+  }
+  // Symbols, in the map's own pixels.
+  function modeSvg(w, pts) {
+    var L = AT.layers, svg = '', k = w.w / 1000, sz = [3, 4.5, 7, 10, 14].map(function (v) { return v * k; });
+    function X(p) { return (p.x * w.w).toFixed(1); } function Y(p) { return (p.y * w.h).toFixed(1); }
+    if (L.mnames) {
+      var by = {}; pts.forEach(function (p) { if (p.d) (by[p.d] = by[p.d] || []).push(p); });
+      Object.keys(by).forEach(function (d) { var xs = by[d], cx = xs.reduce(function (a, p) { return a + p.x; }, 0) / xs.length * w.w, cy = xs.reduce(function (a, p) { return a + p.y; }, 0) / xs.length * w.h; svg += '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" text-anchor="middle" font-size="' + (26 * k) + '" letter-spacing="' + (7 * k) + '" fill="#fff" fill-opacity=".6" stroke="#000" stroke-opacity=".55" stroke-width="' + (3 * k) + '" paint-order="stroke" font-family="serif">' + esc(dTitle(d).toUpperCase()) + '</text>'; });
+    }
+    if (L.mcity) pts.forEach(function (p) { svg += '<circle cx="' + X(p) + '" cy="' + Y(p) + '" r="' + sz[Math.max(0, Math.min(4, p.size))].toFixed(1) + '" fill="#e2b552" fill-opacity=".85" stroke="#1a1410" stroke-width="' + (1.5 * k) + '"/>'; });
+    if (L.mtrade) pts.forEach(function (p) {
+      var rr = sz[Math.max(0, Math.min(4, p.size))];
+      if (p.pr != null) { var q = Math.max(0, Math.min(1, p.pr)); svg += '<circle cx="' + X(p) + '" cy="' + Y(p) + '" r="' + (rr + 5 * k).toFixed(1) + '" fill="none" stroke="hsl(' + Math.round(q * 120) + ',70%,50%)" stroke-width="' + (3.5 * k) + '"/>'; }
+      if (p.port && p.size >= 3) svg += '<text x="' + X(p) + '" y="' + (p.y * w.h - rr - 9 * k).toFixed(1) + '" text-anchor="middle" font-size="' + (22 * k) + '" fill="#fff" stroke="#000" stroke-width="' + (3 * k) + '" paint-order="stroke">⚓</text>';
+    });
+    return svg;
+  }
+  // Colour washes on low-resolution canvases, stretched over the map. Water stays clear.
+  function drawModes(w) {
+    var host = document.getElementById('at-modes'); if (!host) return;
+    host.innerHTML = '';
+    var pts = modePoints(w); if (!pts || !pts.length) return;
+    var L = AT.layers, R = w.h / w.w, cw = 200, ch = Math.max(20, Math.round(cw * R)), g = grids[w.map.id], dists = [];
+    pts.forEach(function (p) { if (p.d && dists.indexOf(p.d) < 0) dists.push(p.d); }); dists.sort();
+    [['mdist', 'districts'], ['mdens', 'density'], ['mgrow', 'growth'], ['mfood', 'food']].forEach(function (pair) {
+      if (!L[pair[0]]) return;
+      var kind = pair[1], cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.className = 'at-mode'; host.appendChild(cv);
+      var ctx = cv.getContext('2d'), img = ctx.createImageData(cw, ch), data = img.data, sig = 0.055, inv = 1 / (2 * sig * sig);
+      var use = pts.filter(function (p) { return kind === 'districts' ? !!p.d : kind === 'density' ? p.pop != null : kind === 'food' ? p.food != null : true; });
+      if (!use.length) return;
+      var maxW = kind === 'density' ? (Math.max.apply(null, use.map(function (p) { return Math.sqrt(p.pop); })) || 1) : 1;
+      for (var j = 0; j < ch; j++) for (var i = 0; i < cw; i++) {
+        var x = (i + 0.5) / cw, y = (j + 0.5) / ch;
+        if (g && g.w && g.water) { var wc = g.water[Math.floor(y * g.h) * g.w + Math.floor(x * g.w)]; if (wc === 'c' || wc === 'd') continue; }
+        var k = (j * cw + i) * 4, r = 0, gg = 0, b = 0, a = 0;
+        if (kind === 'districts') {
+          var best = 1e9, bp = null; use.forEach(function (p) { var dx = x - p.x, dy = (y - p.y) * R, d2 = dx * dx + dy * dy; if (d2 < best) { best = d2; bp = p; } });
+          if (!bp || best > 0.0225) continue;
+          var hex = DIST_COLS[dists.indexOf(bp.d) % DIST_COLS.length]; r = parseInt(hex.substr(1, 2), 16); gg = parseInt(hex.substr(3, 2), 16); b = parseInt(hex.substr(5, 2), 16); a = Math.round(255 * Math.max(0, Math.min(1, 1.4 - Math.sqrt(best) / 0.15)));
+        } else {
+          var cov = 0, sum = 0;
+          use.forEach(function (p) {
+            var dx = x - p.x, dy = (y - p.y) * R, kk = Math.exp(-(dx * dx + dy * dy) * inv); if (kk < 0.002) return;
+            cov += kk; sum += kk * (kind === 'density' ? Math.sqrt(p.pop) / maxW : kind === 'growth' ? p.growth : p.food - 1);
+          });
+          if (cov < 0.02) continue; var c = Math.min(1, cov);
+          if (kind === 'density') { var v = Math.min(1, sum * 1.6); r = Math.round(40 + 215 * v); gg = Math.round(25 + 160 * v); b = Math.round(20 + 20 * v); a = Math.round(255 * c * (0.25 + 0.75 * v)); }
+          else { var av = sum / cov, t = Math.max(-1, Math.min(1, av * (kind === 'growth' ? 8 : 1.4))); if (t >= 0) { r = 70; gg = 190; b = 90; } else { r = 215; gg = 70; b = 60; } a = Math.round(255 * c * Math.min(1, Math.abs(t) * 1.3)); }
+        }
+        data[k] = r; data[k + 1] = gg; data[k + 2] = b; data[k + 3] = a;
+      }
+      ctx.putImageData(img, 0, 0);
+    });
+  }
   function renderMap(id) {
     if (!loaded.wiki || !loaded.maps) { $view.innerHTML = '<div class="page"><div class="empty">Unrolling the map…</div></div>'; return; }
     var m = mapById(id);
@@ -5536,7 +5633,8 @@
       var art = null;
       if (sel.article_slug) art = articleBySlug(sel.article_slug);
       var tm = sel.target_map_id ? mapById(sel.target_map_id) : null;
-      html += '<section class="group-box"><h2>' + esc(markerLabel(sel)) + '</h2><div class="actions">' +
+      var selP = art ? places.filter(function (x) { return x.article_id === art.id; })[0] : null, selPk = dm && sel.kind === 'place' && selP ? portKind(m, sel, selP) : '';
+      html += '<section class="group-box"><h2>' + esc(markerLabel(sel)) + '</h2>' + (selPk ? '<p class="note" style="margin:0 0 6px">' + (selPk === 'river' ? 'River port' : 'Sea port') + (selP && num(selP.size, 2) >= 3 ? ', a major one.' : ', a minor landing.') + '</p>' : '') + '<div class="actions">' +
         (art && (dm || !art.hidden) ? '<a class="btn small" href="#/a/' + encodeURIComponent(art.slug) + '">Read article</a>' : '') +
         (tm && (dm || tm.visible_to_players) ? '<a class="btn small" href="#/map/' + encodeURIComponent(tm.id) + '">Open ' + esc(tm.name) + '</a>' : '') +
         (dm ? '<button type="button" class="btn small" data-act="marker-move" data-id="' + esc(sel.id) + '">Move</button>' + (sel.kind === 'place' ? '<button type="button" class="btn small" data-act="pin-edit" data-id="' + esc(sel.id) + '">Edit</button>' : '') + '<button type="button" class="btn small danger" data-act="marker-delete" data-id="' + esc(sel.id) + '">' + (ui.pendingDelete === sel.id ? 'Tap again' : 'Remove') + '</button>' : '') +
@@ -15008,6 +15106,20 @@
         undoPush(c, (mdir > 0 ? 'Added ' : 'Took ') + mamt + ' ' + munit);
         setWallet(msh, mhave + mdir * mcp);
         render(); saveCharSoon(c); break;
+      case 'money-party':
+        if (!c || !c.campaign_id) return toast('Put this character in a campaign first.');
+        var pmd = num(el.getAttribute('data-dir'), 1), pma = Math.floor(num((document.getElementById('money-amt') || {}).value, 0)), pmu = (document.getElementById('money-unit') || {}).value || 'gp';
+        if (pma <= 0) return toast('Type an amount first.');
+        var pmn = { gp: 'Gold', sp: 'Silver', cp: 'Copper' }[pmu] || 'Gold', pmc = pma * ({ gp: 100, sp: 10, cp: 1 }[pmu] || 100), pmcid = c.campaign_id, pmsh = c.sheet;
+        pmsh.coins = Object.assign({ cp: 0, sp: 0, gp: 0, pp: 0 }, pmsh.coins || {});
+        if (pmd > 0 && pmc > walletCp(pmsh)) return toast('Not enough. You have ' + money(walletCp(pmsh)) + '.');
+        (supplies == null ? loadSupplies() : Promise.resolve()).then(function () {
+          if (!partyCoinMove(pmcid, pmn, pmd > 0 ? pma : -pma)) return toast('The party only has ' + supNum(((supOf(pmcid, 'coin').filter(function (x) { return x.name === pmn; })[0]) || {}).qty) + ' ' + pmu + '.');
+          undoPush(c, (pmd > 0 ? 'Gave ' : 'Took ') + pma + ' ' + pmu + (pmd > 0 ? ' to the party' : ' from the party'));
+          setWallet(pmsh, walletCp(pmsh) + (pmd > 0 ? -pmc : pmc));
+          render(); saveCharSoon(c); toast(pmd > 0 ? pma + ' ' + pmu + ' went into the party purse.' : pma + ' ' + pmu + ' came out of the party purse.');
+        }).catch(function (e) { fail(e, 'Could not move the coin.'); });
+        break;
       case 'item-party':
         if (!c || !c.campaign_id) return toast('Put this character in a campaign first.');
         var pdi = num(el.getAttribute('data-i'), -1), pit2 = c.sheet.items[pdi];
@@ -15758,6 +15870,8 @@
       if (mp.length > 1) out += '<polyline class="at-measure" points="' + mp.map(function (p) { return (p.x * w.w).toFixed(1) + ',' + (p.y * w.h).toFixed(1); }).join(' ') + '"></polyline>';
       mp.forEach(function (p) { out += '<circle class="at-mdot" cx="' + (p.x * w.w).toFixed(1) + '" cy="' + (p.y * w.h).toFixed(1) + '" r="5"></circle>'; });
     }
+    var mp0 = !w.city && !w.world ? modePoints(w) : null;
+    if (mp0 && mp0.length) out += modeSvg(w, mp0);
     return '<svg class="at-svg" viewBox="0 0 ' + w.w + ' ' + w.h + '" preserveAspectRatio="none" aria-hidden="true">' + out + '</svg>';
   }
   function drawGrid(w) {
@@ -15777,7 +15891,7 @@
   function atlasShell() {
     return '<div class="atlas" id="atlas">' +
       '<div class="at-stage" id="at-stage" tabindex="0" aria-label="Map. Drag to move, pinch or scroll to zoom.">' +
-      '<div class="at-world" id="at-world"><img class="at-bg" id="at-bg" alt="" draggable="false" hidden><img class="at-img" id="at-img" alt="" draggable="false"><canvas class="at-grid" id="at-grid" hidden></canvas><div id="at-svg"></div><div class="at-pins" id="at-pins"></div></div><canvas class="at-globe" id="at-globe" hidden></canvas></div>' +
+      '<div class="at-world" id="at-world"><img class="at-bg" id="at-bg" alt="" draggable="false" hidden><img class="at-img" id="at-img" alt="" draggable="false"><canvas class="at-grid" id="at-grid" hidden></canvas><div class="at-modes" id="at-modes"></div><div id="at-svg"></div><div class="at-pins" id="at-pins"></div></div><canvas class="at-globe" id="at-globe" hidden></canvas></div>' +
       '<div class="at-fade" id="at-fade"></div>' +
       '<div class="at-top">' +
       '<div class="at-search"><label class="sr" for="at-q">Search places, people and shops</label>' + SEARCH_ICON + '<input id="at-q" type="search" placeholder="' + (TABLE ? 'Find a place or person you know…' : 'Find a place, person or shop…') + '" autocomplete="off" value="' + esc(AT.q) + '"><div class="at-results" id="at-results" hidden></div></div>' +
@@ -15849,6 +15963,7 @@
     document.getElementById('at-pins').classList.toggle('is-hidden', !!AT.hidePins);
     document.getElementById('at-svg').innerHTML = overlaySvg(w);
     drawGrid(w);
+    drawModes(w);
     crumbsHtml(w);
     syncGlobe();
     applyView();
@@ -15868,9 +15983,9 @@
   }
   function layersHtml() {
     var w = atlasWorld(), L = AT.layers;
-    var opts = w && w.world ? [['labels', 'Names']] : w && w.city ? [['districts', 'Districts']] : [['labels', 'Names'], ['towns', 'Towns and villages'], ['shops', 'Shop counts'], ['ruins', 'Ruins'], ['tolls', 'Tolls'], ['party', 'Party, route and trail'], ['tpins', 'The party’s own pins'], ['grid', 'Travel roads (what the app uses)']];
+    var opts = w && w.world ? [['labels', 'Names']] : w && w.city ? [['districts', 'Districts']] : [['labels', 'Names'], ['towns', 'Towns and villages'], ['shops', 'Shop counts'], ['ruins', 'Ruins'], ['tolls', 'Tolls'], ['party', 'Party, route and trail'], ['tpins', 'The party’s own pins'], ['grid', 'Travel roads (what the app uses)']].concat(isDM() && !TABLE ? MODE_LAYERS : []);
     var lg = w && w.city && w.city.level.districts ? '<p class="eyebrow">Legend</p><ul style="list-style:none;padding:0;margin:0 0 12px">' + w.city.level.districts.map(function (d) { return '<li style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:' + d.color + ';flex:none;margin-top:3px"></span><span><b>' + esc(d.name) + '</b>' + (d.elder ? ' · ' + esc(d.elder.name) : ' · no elder') + '<br><small>' + esc(d.theme || '') + '</small></span></li>'; }).join('') + '</ul>' : '';
-    document.getElementById('at-layers').innerHTML = lg + '<p class="eyebrow">Show on the map</p>' + opts.map(function (o) { return '<label class="check"><input type="checkbox" data-layer="' + o[0] + '"' + (L[o[0]] ? ' checked' : '') + '> ' + esc(o[1]) + '</label>'; }).join('') + (isDM() && !TABLE && w && w.map && !w.city ? '<div class="actions" style="margin-top:8px"><a class="btn small" href="#/map-edit/' + encodeURIComponent(w.map.id) + '">Edit this map</a><a class="btn small quiet" href="#/pins/' + encodeURIComponent(w.map.id) + '">Edit pins</a></div>' : '');
+    document.getElementById('at-layers').innerHTML = lg + '<p class="eyebrow">Show on the map</p>' + opts.map(function (o) { return '<label class="check"><input type="checkbox" data-layer="' + o[0] + '"' + (L[o[0]] ? ' checked' : '') + '> ' + esc(o[1]) + '</label>'; }).join('') + (isDM() && !TABLE && w && w.map && !w.city ? MODE_LAYERS.filter(function (l) { return L[l[0]] && MODE_HELP[l[0]]; }).map(function (l) { return '<p class="note" style="margin:6px 0 0"><b>' + esc(l[1]) + ':</b> ' + esc(MODE_HELP[l[0]]) + '</p>'; }).join('') : '') + (isDM() && !TABLE && w && w.map && !w.city ? '<div class="actions" style="margin-top:8px"><a class="btn small" href="#/map-edit/' + encodeURIComponent(w.map.id) + '">Edit this map</a><a class="btn small quiet" href="#/pins/' + encodeURIComponent(w.map.id) + '">Edit pins</a></div>' : '');
   }
 
   /* ---------- View math ---------- */
@@ -16267,7 +16382,8 @@
       if (!a) { title.textContent = 'Not found'; body.innerHTML = '<div class="empty">That article is gone.</div>'; return; }
       title.textContent = a.title;
       var pin = pinForArticle(a), isCity = CITIES && CITIES[a.slug];
-      html = '<div class="at-acts">' +
+      var ppl = places.filter(function (x) { return x.article_id === a.id; })[0], pim = islesMap(), ppk = isDM() && !TABLE && pin && ppl && pim && pin.map_id === pim.id ? portKind(pim, pin, ppl) : '';
+      html = (ppk ? '<p class="note" style="margin:0 0 6px">' + (ppk === 'river' ? 'River port' : 'Sea port') + (num(ppl.size, 2) >= 3 ? ', a major one.' : ', a minor landing.') + '</p>' : '') + '<div class="at-acts">' +
         (a.slug === 'the-dornish-isles' && isWorld() ? '<button type="button" class="btn small primary" data-at="isles">Open the isles map</button>' : '') +
         (pin ? '<button type="button" class="btn small" data-at="fly" data-x="' + pin.x + '" data-y="' + pin.y + '">Show on map</button>' : '') +
         (isCity && cityOpenable(a.slug) && AT.key.indexOf('city:' + a.slug + ':') !== 0 ? '<button type="button" class="btn small primary" data-at="enter" data-slug="' + esc(a.slug) + '">Open city map</button>' : '') +
