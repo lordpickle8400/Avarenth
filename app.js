@@ -14047,18 +14047,29 @@
     if (hard) {
       places.forEach(function (p) {
         var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
-        var o = { id: a.id, dk: econDistrict(a.id) || 'elsewhere', sz: num(p.size, 2), trade: hasTag(p, 'port') || hasTag(p, 'trade') };
+        var o = { id: a.id, title: a.title, dk: econDistrict(a.id) || 'elsewhere', sz: num(p.size, 2), trade: hasTag(p, 'port') || hasTag(p, 'trade') };
         all.push(o); (byD[o.dk] = byD[o.dk] || []).push(o);
       });
       var dists = Object.keys(byD).filter(function (d) { return d !== 'elsewhere'; });
       var add = function (y, f) { y = Math.max(0, Math.min(years - 1, Math.round(y))); (shocks[y] = shocks[y] || []).push(f); };
       var rr = function (lo, hi) { return lo + Math.random() * (hi - lo); };
       var hit = function (list, lo, hi, share, bigx) { list.forEach(function (o) { if (Math.random() > share) return; var d = rr(lo, hi) * (o.sz >= 3 ? bigx : 1); E.pop[o.id] = Math.max(0.6, (E.pop[o.id] == null ? 1 : E.pop[o.id]) * (1 - d)); }); };
-      add(rr(25, 60), function () { dists.forEach(function (d) { hit(byD[d], 0.07, 0.16, 1, 1.2); }); });                      // the great plague, everywhere
-      add(rr(72, 92), function () { dists.forEach(function (d) { hit(byD[d], 0.02, 0.06, 0.9, 1.15); }); });                      // a lesser one near the end
-      for (var f = 0; f < 3; f++) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(rr(5, 95), function () { hit(byD[d] || [], 0.05, 0.1, 0.7, 1); }); })();   // famines
-      for (var wy = rr(4, 12); wy < years; wy += rr(10, 16)) (function () { var d = dists[Math.floor(Math.random() * dists.length)]; add(wy, function () { hit(byD[d] || [], 0.06, 0.18, 0.3, 1); }); })();   // wars
-      if (byD.wildreach) for (var cy = rr(48, 58); cy < years; cy += rr(2, 4)) (function (late) { add(cy, function () { hit(byD.wildreach, late ? 0.06 : 0.04, late ? 0.14 : 0.1, late ? 0.25 : 0.15, 1); }); })(cy > years - 15);   // the spider cult in the west
+      var Y = function (ago) { return years - ago; };   // 'ago' = years before the campaign starts
+      var war = function (ago, len, spec) { for (var k = 0; k < len; k++) add(Y(ago) + k, function () { Object.keys(spec).forEach(function (d) { var q = spec[d]; hit(byD[d] || [], q[0], q[1], q[2], q[3] || 1); }); }); };
+      war(22, 2, { crownlands: [0.04, 0.1, 0.5], emberwood: [0.02, 0.06, 0.3], 'greywall holds': [0.02, 0.05, 0.3] });   // the crown war: the nobles after the present king was crowned
+      war(52, 4, { 'strait march': [0.04, 0.1, 0.6], emberwood: [0.01, 0.04, 0.3], 'greywall holds': [0.01, 0.03, 0.25] });   // the first fog war with the Mournfells
+      war(14, 3, { 'strait march': [0.04, 0.1, 0.6], emberwood: [0.01, 0.04, 0.3] });                                         // the second fog war
+      war(67, 5, { 'golden coast': [0.03, 0.08, 0.6, 1.3] });                                                                 // the coast war: pirates and mercenaries against Caspian's navy
+      war(40, 4, { wildreach: [0.04, 0.1, 0.5] });                                                                            // the serf war: House Marloo against the serfs, with the cult behind them
+      add(Y(60), function () { dists.forEach(function (d) { hit(byD[d], 0.07, 0.16, 1, 1.2); }); });                          // the great plague
+      add(Y(80), function () { hit(byD['greywall holds'] || [], 0.05, 0.1, 0.7, 1); });                                      // famine in the Greywall Holds
+      add(Y(37), function () { hit(byD.emberwood || [], 0.05, 0.1, 0.7, 1); });                                              // famine in the Emberwood
+      for (var cf = 0; cf < 3; cf++) add(Y(32) + cf, function () {                                                            // famine in Calder: the grain runs short, bread is dear, and the ports and trade towns that carry it do well
+        all.forEach(function (o) { if (o.trade && E.pop[o.id] != null) E.pop[o.id] = Math.min(1.35, E.pop[o.id] * 1.03); else if (E.pop[o.id] != null) E.pop[o.id] = Math.max(0.6, E.pop[o.id] * 0.99); });
+      });
+      for (var cy = Y(60); cy < Y(15); cy += 3) add(cy, function () { hit(byD.wildreach || [], 0.02, 0.05, 0.15, 1); });       // the spider cult, small and hidden, working through the serfs
+      for (var cr = Y(15); cr < Y(10); cr++) add(cr, function () { hit(byD.wildreach || [], 0.04, 0.1, 0.3, 1); });           // grown, raiding
+      add(Y(11), function () { all.forEach(function (o) { if (o.title === 'Briarholt') E.pop[o.id] = Math.max(0.6, (E.pop[o.id] == null ? 1 : E.pop[o.id]) * 0.85); }); });   // the raid on Briarholt; then ten quiet years while they regroup
     }
     var lastYear = -1;
     try {
