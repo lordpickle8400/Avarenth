@@ -12956,8 +12956,9 @@
   }
   // Names the wiki or the DM has settled for people behind a lord, applied once so a later edit is never overwritten.
   function lifeNamed(R) {
-    var L = R.life, D = L && L.p && L.p.dorn; if (!L || L.named || !D || !D.anc || !D.anc.f) return; L.named = 1; lifeChanged = true;
-    D.anc.f.n = 'King Rook Dorn I'; D.anc.f.x = 'm'; delete D.anc.f.inv; D.anc.f.g = 0;
+    var L = R.life, D = L && L.p && L.p.dorn; if (!L || !D || !D.anc) return;
+    if (!L.named && D.anc.f) { L.named = 1; lifeChanged = true; D.anc.f.n = 'King Rook Dorn I'; D.anc.f.x = 'm'; delete D.anc.f.inv; D.anc.f.g = 0; }
+    if (!L.named2 && D.anc.m) { L.named2 = 1; lifeChanged = true; D.anc.m.n = 'Queen Maren Dorn'; D.anc.m.x = 'f'; delete D.anc.m.inv; }
   }
   function lifeFamily(R, now) {
     var L = R.life; if (!L || !L.p) return;
