@@ -10426,12 +10426,18 @@
   function bossTitle(h) { return hasPeople(h) || h.kind === 'workshop' ? 'Steward' : h.kind === 'caravan' ? 'Wagon master' : 'Captain'; }
   function bossOf(h) { var b = (h.data || {}).boss; return b && b.name ? b : null; }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
-  function rollBoss(role) {
-    var tot = BOSS_RACES.reduce(function (s, r) { return s + r[1]; }, 0), x = Math.random() * tot, race = 'Human';
-    for (var i = 0; i < BOSS_RACES.length; i++) { x -= BOSS_RACES[i][1]; if (x < 0) { race = BOSS_RACES[i][0]; break; } }
+  /* Stewards and captains age on the D&D clock. Shellbacks and kobolds aren't in the great-house table, so they get their own. */
+  var BOSS_SPAN_X = { Shellback: 120, Kobold: 120 };
+  function bossSpan(race) { return BOSS_SPAN_X[race] || LIFE_SPAN[race] || 75; }
+  function bossAgeRoll(race, young) { var sp = bossSpan(race); return Math.max(18, Math.round(sp * (young ? 0.2 + Math.random() * 0.22 : 0.22 + Math.random() * 0.38))); }
+  function bossAge(b, day) { return b && b.born != null ? Math.max(0, Math.floor((day - b.born) / 365)) : null; }
+  function bossAgeNow(h) { var t = travel[h.campaign_id]; return bossAge(bossOf(h), t ? t.day : 0); }
+  function rollBoss(role, race0, young) {
+    var tot = BOSS_RACES.reduce(function (s, r) { return s + r[1]; }, 0), x = Math.random() * tot, race = race0 || 'Human';
+    if (!race0) for (var i = 0; i < BOSS_RACES.length; i++) { x -= BOSS_RACES[i][1]; if (x < 0) { race = BOSS_RACES[i][0]; break; } }
     var nm = BOSS_NAMES[race] || BOSS_NAMES.Human, last = pick(nm[1]);
     var shape = Math.floor(Math.random() * 4);   // 0 both, 1 trait only, 2 flaw only, 3 neither
-    return { name: pick(nm[0]) + (last ? ' ' + last : ''), race: race,
+    return { name: pick(nm[0]) + (last ? ' ' + last : ''), race: race, age: bossAgeRoll(race, young),
       trait: shape === 0 || shape === 1 ? pick(BOSS_TRAITS[role]).k : '', flaw: shape === 0 || shape === 2 ? pick(BOSS_FLAWS[role]).k : '' };
   }
   // The combined effects of whoever is in charge: their trait and their flaw.
@@ -10464,6 +10470,22 @@
     if (!pool.length) return;
     var t = pick(pool); b.more = (b.more || []).concat([{ k: t.k, f: !good }]);
     rep.push(b.name + (good ? ' has proved ' : ' has turned ') + t.n.toLowerCase() + ': ' + t.what.toLowerCase() + '.');
+  }
+  /* Once a month at payday. Past about two thirds of a lifespan they may step down, and near the end they may die. Either way a deputy takes over, so the place keeps running. */
+  function bossAging(h, d, secret, rep, day) {
+    var b = d.boss, role = bossRole(h); if (!b || !b.name || !role || !RLon(h.campaign_id, 'steward')) return b;
+    var span = bossSpan(b.race);
+    if (b.born == null) b.born = day - bossAgeRoll(b.race) * 365;
+    var yrs = (day - b.born) / 365, f = yrs / span, gone = '';
+    if (f > 0.9 && Math.random() < Math.min(0.6, (f - 0.88) * 0.5)) gone = 'died';
+    else if (f > 0.68 && Math.random() < Math.min(0.5, (f - 0.66) * 0.5)) gone = 'retired';
+    if (!gone) return b;
+    var nb = rollBoss(role, Math.random() < 0.65 ? b.race : null, true), y2 = nb.age; delete nb.age;
+    nb.born = day - y2 * 365; nb.xp = 0; nb.order = b.order || 'pay';
+    ['wage', 'reserve', 'send'].forEach(function (k) { if (b[k] != null) nb[k] = b[k]; });
+    d.boss = nb; secret.boss = 5; if (d.units) d.units.boss = null;
+    rep.push(bossTitle(h) + ' ' + b.name + (gone === 'died' ? ' has died, aged ' + Math.floor(yrs) + '.' : ' has stepped down, aged ' + Math.floor(yrs) + '.') + ' ' + nb.name + ', ' + y2 + ', takes over.');
+    return nb;
   }
   function bossLine(h) {
     var b = bossOf(h), role = bossRole(h); if (!b) return '';
@@ -10553,7 +10575,7 @@
     var b = bossOf(h), d = h.data || {}, touch = canTouch(h), title = bossTitle(h), html = '';
     if (!b) return '<p class="note" style="margin:6px 0">No ' + title.toLowerCase() + '. ' + (role === 'steward' ? 'Wages still get paid, but nobody chases debts, so income is a tenth lower and the place won’t grow.' : 'Nobody aboard can act on letters.') + '</p>';
     var line = bossLine(h);
-    html += '<div class="tbl" style="margin:6px 0"><div class="tbl-row"><div class="main"><b>' + esc(title + ': ' + b.name) + '</b><span>' + esc((b.race || '') + (line ? ' · ' + line : ' · no strong points, no bad habits')) + '</span></div></div></div>';
+    html += '<div class="tbl" style="margin:6px 0"><div class="tbl-row"><div class="main"><b>' + esc(title + ': ' + b.name) + '</b><span>' + esc((b.race || '') + (bossAgeNow(h) != null ? ', ' + bossAgeNow(h) : '') + (line ? ' · ' + line : ' · no strong points, no bad habits')) + '</span></div></div></div>';
     var snd = b.send || {}, sendTxt = snd.to ? 'Sends the surplus to ' + (snd.to === 'party' ? 'the party' : ((holdingById(snd.to) || {}).name || 'the seat')) + ' by ' + ((SEND_METHODS[snd.method] || SEND_METHODS.carrier).n.toLowerCase()) + '.' : 'Keeps the surplus here.';
     if (role === 'steward') html += '<p class="note" style="margin:0 0 6px">Orders: ' + esc(BOSS_ORDERS[b.order || 'pay']) + '. Keeps ' + (b.reserve != null ? gp(b.reserve) : 'about three months’ costs') + ' in reserve. ' + esc(sendTxt) + '</p>';
     else html += '<p class="note" style="margin:0 0 6px">' + esc(sendTxt) + ((d.letters || []).length ? ' ' + d.letters.length + (d.letters.length === 1 ? ' letter' : ' letters') + ' on the way, read at payday.' : '') + '</p>';
@@ -10593,7 +10615,7 @@
       .then(function () { toast(kind === 'orders' ? 'Orders sent to ' + bossOf(h).name : 'Letter sent. ' + bossOf(h).name + ' will read it at payday.'); render(); })
       .catch(function (err) { fail(err, String(err && err.message || '').indexOf('No') === 0 || String(err && err.message || '').indexOf('Not') === 0 ? err.message : 'Could not send that letter.'); });
   }
-  function bossFormHtml(kind, d, loy) {
+  function bossFormHtml(kind, d, loy, day) {
     var role = POP_DEF[kind] || kind === 'workshop' ? 'steward' : (kind === 'ship' || kind === 'airship' || kind === 'caravan') ? 'captain' : '';
     if (!role) return '';
     var b = ui.bossDraft || (d.boss && d.boss.name ? d.boss : null) || {}, title = POP_DEF[kind] || kind === 'workshop' ? 'Steward' : kind === 'caravan' ? 'Wagon master' : 'Captain';
@@ -10603,6 +10625,7 @@
       '<div class="field"><label for="hb-race">Race</label><select id="hb-race">' + BOSS_RACES.map(function (r) { return '<option' + (r[0] === (b.race || 'Human') ? ' selected' : '') + '>' + r[0] + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label for="hb-trait">Trait</label>' + sel('hb-trait', BOSS_TRAITS[role], b.trait) + '</div>' +
       '<div class="field"><label for="hb-flaw">Flaw</label>' + sel('hb-flaw', BOSS_FLAWS[role], b.flaw) + '</div>' +
+      '<div class="field"><label for="hb-age">Age, years</label><input type="number" id="hb-age" min="16" step="1" inputmode="numeric" value="' + esc(b.age != null ? b.age : (b.born != null ? bossAge(b, day || 0) : '')) + '"></div>' +
       '<div class="field"><label for="hb-wage">Wage a month, gp</label><input type="number" id="hb-wage" min="0" step="1" value="' + esc(b.wage != null ? b.wage : BOSS_WAGE[role]) + '"></div>' +
       '<div class="field"><label for="hb-loy">Loyalty (only you see this)</label><input type="number" id="hb-loy" min="1" max="10" step="1" value="' + esc(loy) + '"></div></div>' +
       '<div class="actions tight"><button type="button" class="btn small" data-act="boss-roll" data-role="' + role + '">Roll one</button><button type="button" class="btn small quiet" data-act="boss-clear">Nobody</button></div></div>';
@@ -11406,7 +11429,7 @@
     if (kind === 'airship') html += '<label class="check"><input type="checkbox" id="hd-dwarves"' + (d.dwarves ? ' checked' : '') + '> Trained dwarf hull-wrights aboard (+30 gp a month; they can mend the hull fully)</label>';
     var loyF = function (unit, label) { if (isNew && POP_DEF[kind]) return ''; var l = h ? loyOf(h, unit) : 5; return '<div class="field"><label for="hd-loy-' + unit + '">' + label + ' loyalty (only you see this)</label><select id="hd-loy-' + unit + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<option value="' + n + '"' + (n === l ? ' selected' : '') + '>' + n + ' · ' + band(n) + '</option>'; }).join('') + '</select></div>'; };
     html += '<div class="two">' + loyF('crew', HOLD_LAND[kind] ? 'Household' : 'Crew') + (HOLD_LAND[kind] && kind !== 'workshop' ? loyF('garrison', 'Garrison') : '') + '</div>';
-    html += bossFormHtml(kind, d, h ? loyOf(h, 'boss') : 5);
+    html += bossFormHtml(kind, d, h ? loyOf(h, 'boss') : 5, t ? t.day : 0);
     html += '<div class="field"><label for="hd-notes">Notes (players see these)</label><textarea id="hd-notes" rows="2" maxlength="400">' + esc(d.notes || '') + '</textarea></div>';
     html += '<div class="actions"><button type="submit" class="btn primary">' + (isNew ? 'Add holding' : 'Save') + '</button><button type="button" class="btn" data-act="hold-cancel">Cancel</button>' +
       (h ? '<button type="button" class="btn quiet" data-act="hold-del" data-id="' + esc(h.id) + '">' + (ui.holdDel === h.id ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div></form>';
@@ -11455,6 +11478,10 @@
       if (!bn) d.boss = null;
       else d.boss = Object.assign({}, d.boss && d.boss.name ? (d.boss.name === bn ? d.boss : { order: d.boss.order || 'pay' }) : { order: 'pay' }, { name: bn, race: val('hb-race'), trait: val('hb-trait') || '', flaw: val('hb-flaw') || '', wage: n('hb-wage', 20) });
       var bl = Math.max(1, Math.min(10, Math.round(n('hb-loy', 5))));
+      if (d.boss && val('hb-age') !== '' && val('hb-age') != null) {
+        var tday = (travel[campId] && travel[campId].day) || 0, ag = Math.max(16, Math.round(n('hb-age', 30)));
+        if (d.boss.born == null || bossAge(d.boss, tday) !== ag) d.boss.born = tday - ag * 365;
+      }
     }
     var owner = val('hd-owner') || null;
     if (val('hd-title') != null) d.title = val('hd-title').trim().slice(0, 60);
@@ -11791,6 +11818,7 @@
         rep.push(boss.name + ' is gone, and ' + gp(took) + ' from the coffer with them.' + (HOLD_MOVES[h.kind] ? ' The crew say they went ashore and never came back.' : ''));
         d.boss = null; boss = null; delete secret.boss; d.units.boss = null;
       }
+      if (boss) boss = bossAging(h, d, secret, rep, day);
       if (boss) bossGrow(h, d.boss, (short || crewBand === 'Restless' || crewBand === 'Treacherous' || (hasPeople(h) && unrest >= 6) || (bx.cofLoss > 0)) ? -1 : (hasPeople(h) ? unrest <= 3 : crewBand !== 'Restless') ? 1 : 0, rep);
       if (boss) cof = bossActs(h, d, cof, rep, e, day, shipping);
       cof = Math.round(cof * 100) / 100;
@@ -14370,7 +14398,7 @@
       case 'hold-hp': case 'hold-patch': case 'hold-repair': var hhp = holdingById(el.getAttribute('data-id')); if (hhp) holdHp(hhp, act === 'hold-hp' ? num(el.getAttribute('data-dir'), -1) : act.slice(5)); break;
       case 'wag-add': case 'wag-del': case 'wag-hp': case 'wag-fit': case 'wag-unfit': case 'wag-patch': case 'wag-repair': var hwg = holdingById(el.getAttribute('data-id')); if (hwg) wagonAct(hwg, act.slice(4), num(el.getAttribute('data-i'), 0), el.getAttribute('data-dir')); break;
       case 'boss-orders': case 'boss-letter': var hbo = holdingById(el.getAttribute('data-id')); if (hbo) bossLetter(hbo, act === 'boss-orders' ? 'orders' : 'letter'); break;
-      case 'boss-roll': ui.bossDraft = rollBoss(el.getAttribute('data-role')); ui.bossDraft.wage = BOSS_WAGE[el.getAttribute('data-role')]; ['hb-name', 'hb-race', 'hb-trait', 'hb-flaw', 'hb-wage'].forEach(function (id, i) { var f = document.getElementById(id); if (f) f.value = [ui.bossDraft.name, ui.bossDraft.race, ui.bossDraft.trait, ui.bossDraft.flaw, ui.bossDraft.wage][i]; }); ui.bossDraft = null; break;
+      case 'boss-roll': ui.bossDraft = rollBoss(el.getAttribute('data-role')); ui.bossDraft.wage = BOSS_WAGE[el.getAttribute('data-role')]; ['hb-name', 'hb-race', 'hb-trait', 'hb-flaw', 'hb-wage', 'hb-age'].forEach(function (id, i) { var f = document.getElementById(id); if (f) f.value = [ui.bossDraft.name, ui.bossDraft.race, ui.bossDraft.trait, ui.bossDraft.flaw, ui.bossDraft.wage, ui.bossDraft.age][i]; }); ui.bossDraft = null; break;
       case 'boss-clear': ['hb-name', 'hb-trait', 'hb-flaw'].forEach(function (id) { var f = document.getElementById(id); if (f) f.value = ''; }); break;
       case 'ship-deliver': deliverShipment(el.getAttribute('data-camp'), el.getAttribute('data-sid')); break;
       case 'bt-pick': ui.battle = el.getAttribute('data-id'); render(); break;
