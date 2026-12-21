@@ -1657,4 +1657,4 @@ body.switching #app { opacity: .25; transition: opacity .15s; pointer-events: no
 input.input.mini[id^="hlevy-"] { width: 104px; }
 /* Big coin counts fit; the search button stays off dialogs */
 .inv-top .coins input { min-width: 0; width: 100%; padding-left: 2px; padding-right: 2px; font-size: 16px; }
-body:has(.ask-wrap) .sheet-fab { display: none; }
+body:has(.ask-wrap) .sheet-fab, body:has(.ask-wrap) #helper { display: none; }

@@ -6686,7 +6686,7 @@
     if (!t) { $view.innerHTML = '<div class="page"><div class="empty">Loading the journey…</div></div>'; return; }
     var cal = calOf(t), today = dayDate(t), view = ui.calView && ui.calView.camp === camp.id ? ui.calView : (ui.calView = { camp: camp.id, y: today.y, m: today.m || 13 });
     var logByAbs = {}, wxs = wxStore(t);
-    travelLog.filter(function (l) { return l.campaign_id === camp.id; }).forEach(function (l) { var a = calAbs(t, l.day); (logByAbs[a] = logByAbs[a] || []).push(l.text); });
+    travelLog.filter(function (l) { return l.campaign_id === camp.id; }).forEach(function (l) { var a = calAbs(t, logDay(l)); (logByAbs[a] = logByAbs[a] || []).push(l.text); });
     var mo = CAL_MONTHS[view.m - 1];
     var html = '<div class="page"><p class="crumbs"><a href="#/travel/' + encodeURIComponent(camp.slug) + '">Journey</a></p><h1 class="page-title">Calendar<small>' + esc(calText(today, false)) + '</small></h1>' + wxTabs(camp.slug, 'calendar');
     if (!cal.set) html += '<div class="note-box">The journey hasn’t been given a date yet, so day 1 is the 1st of Akortide, 412 AC. Set today’s date below.</div>';
@@ -11593,14 +11593,14 @@
     var dm = dmView();
     var r = rulesOf(t);
     var j = journey(t);
-    var log = travelLog.filter(function (l) { return l.campaign_id === camp.id; }).sort(function (a, b) { return num(b.day, 0) - num(a.day, 0); });
+    var log = travelLog.filter(function (l) { return l.campaign_id === camp.id; }).sort(function (a, b) { return logDay(b) - logDay(a); });
     var sel = function (id, key, opts) {
       if (!dm) return '<div class="vital"><span class="k">' + key + '</span><span class="v" style="font-size:17px">' + esc(t[key.toLowerCase()]) + '</span></div>';
       return '<div class="field"><label for="' + id + '">' + key + '</label><select id="' + id + '" data-travel="' + key.toLowerCase() + '">' + (Array.isArray(opts) ? opts : Object.keys(opts)).map(function (k) { return '<option' + (k === t[key.toLowerCase()] ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>';
     };
     var html = mode === 'panel' ? '<div class="jr-panel"><p class="hero-date" style="margin:0 0 8px">' + esc(dayLine(t)) + ' <a class="btn small" href="#/calendar/' + encodeURIComponent(camp.slug) + '">Calendar</a> <a class="btn small" href="#/weather/' + encodeURIComponent(camp.slug) + '">Weather</a>' + '</p>'
       : '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>' + esc(dateShort(t)) + '</h1><p class="hero-date">' + esc(dayLine(t)) + ' <a class="btn small" href="#/calendar/' + encodeURIComponent(camp.slug) + '">Calendar</a> <a class="btn small" href="#/weather/' + encodeURIComponent(camp.slug) + '">Weather</a>' + '</p></div></section><div class="page">';
-    if (dm) html += '<div class="actions"><button type="button" class="btn primary" data-act="next-day" data-camp="' + esc(camp.id) + '">Next day →</button><button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + '>Undo last entry</button></div>';
+    if (dm) html += '<div class="actions"><button type="button" class="btn primary" data-act="next-day" data-camp="' + esc(camp.id) + '">Next day →</button><button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + (isCodm() ? ' hidden' : '') + '>Undo last entry</button></div>';
     html += arrivalBlock(camp);
     if (isDM() && loaded.realm) { publishTalk(camp); chronVisitSync(camp); visitSync(camp); }
     if (isDM()) { if (loaded.holdings) seenSync(camp); else if (!seenLoading) { seenLoading = true; loadHoldings().then(function () { seenLoading = false; seenSync(camp); }).catch(function () { seenLoading = false; }); } }
@@ -11654,7 +11654,7 @@
     }
     html += '</section>';
     html += '<section class="block"><h2 class="sec-title">Journey log<small>' + log.length + (log.length === 1 ? ' entry' : ' entries') + '</small></h2>' +
-      (log.length ? '<div class="tbl">' + log.map(function (l) { return '<div class="tbl-row"><div class="main"><b>' + esc(dateShort(t, l.day)) + '</b><span>' + esc(l.text) + '</span></div>' + (Number(l.miles) ? '<span class="num">' + fmtMiles(Number(l.miles)) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '<div class="empty">Nothing logged yet. Each “Next day” adds an entry.</div>') + '</section>';
+      (log.length ? '<div class="tbl">' + log.map(function (l) { return '<div class="tbl-row"><div class="main"><b>' + esc(dateShort(t, logDay(l))) + '</b><span>' + esc(l.text) + '</span></div>' + (Number(l.miles) ? '<span class="num">' + fmtMiles(Number(l.miles)) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '<div class="empty">Nothing logged yet. Each “Next day” adds an entry.</div>') + '</section>';
 
     var rulesAt = html.length;
     if (dm) {
@@ -12445,7 +12445,7 @@
   function townTabs(camp, ar, a, known, facts) {
     var t = travel[camp.id], tab = ui.townTab || 'about', day = num(t.day, 0), m = realmMapOf(camp.id), xy = placeXY(camp.id, ar.slug, ar.label);
     var tabs = [['about', 'About'], ['shops', 'Shops'], ['rumours', 'Rumours'], ['happen', 'Happenings']], body = '';
-    var head = '<section class="block arrival"><h2 class="sec-title">You’ve arrived at ' + esc(ar.label) + '<small>' + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
+    var head = '<section class="block arrival"><h2 class="sec-title">' + (t.day > ar.day ? 'You’re in ' : 'You’ve arrived at ') + esc(ar.label) + '<small>' + (t.day > ar.day ? 'since ' : '') + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
       '<div class="actions tight" role="tablist" style="margin:0 0 8px">' + tabs.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (tab === x[0]) + '" class="btn small' + (tab === x[0] ? ' primary' : ' quiet') + '" data-act="town-tab" data-tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (tab === 'shops') {
       if (!a) body = '<p class="note" style="margin:0">No wiki page for ' + esc(ar.label) + ' yet, so no shops can be filed under it.</p>';
@@ -12480,7 +12480,7 @@
     }
     var facts = known ? ['Type', 'Region', 'Holder', 'Ruler'].filter(function (k) { return a.fields && a.fields[k]; }).map(function (k) { return '<span><b>' + esc(k) + ':</b> ' + inline(String(a.fields[k])) + '</span>'; }) : [];
     if (compact && dm) return townTabs(camp, ar, a, known, facts);
-    var html = '<section class="block arrival"><h2 class="sec-title">You’ve arrived at ' + esc(ar.label) + '<small>' + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
+    var html = '<section class="block arrival"><h2 class="sec-title">' + (t.day > ar.day ? 'You’re in ' : 'You’ve arrived at ') + esc(ar.label) + '<small>' + (t.day > ar.day ? 'since ' : '') + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
       (known ? (a.summary ? '<p style="margin:0 0 6px">' + inline(a.summary) + '</p>' : '') + (facts.length ? '<p class="arr-facts">' + facts.join('') + '</p>' : '') + '<div class="actions" style="margin:6px 0 0"><a class="btn small" href="#/a/' + encodeURIComponent(a.slug) + '">Read about ' + esc(a.title) + '</a></div>'
         : '<p class="note" style="margin:0">' + (dm ? 'No wiki page for ' + esc(ar.label) + ' yet.' : 'Nothing written about this place yet.') + '</p>');
     if (dm) html += rumoursHere(camp.id, ar.slug, ar.label, 3) + mutterHere(camp, ar.slug, ar.label);
@@ -12495,20 +12495,22 @@
     return html + '</div></section>';
   }
 
+  function logDay(l) { return num(l.day, 0) + (/^(Traveled|Stayed|A day passed)/.test(l.text || '') ? 1 : 0); }
   function undoDay(campId) {
     var last = travelLog.filter(function (l) { return l.campaign_id === campId; })[0];
     if (!last) return;
+    if (isCodm()) return toast('A co-DM can’t undo a day: it deletes the log entry.');
     var steps = [];
     if (last.paid && last.paid.length) steps = steps.concat(moveCoins(last.paid, -1));
     if (last.map_id && last.from_x != null) {
       var pm = partyMarker(last.map_id);
       if (pm) steps.push(sb.from('map_markers').update({ x: last.from_x, y: last.from_y }).eq('id', pm.id));
     }
-    Promise.all(steps).then(function (res) {
-      res.forEach(function (r) { if (r.error) throw r.error; });
-      return sb.from('travel_log').delete().eq('id', last.id);
-    }).then(function (r) {
+    sb.from('travel_log').delete().eq('id', last.id).then(function (r) {
       if (r.error) throw r.error;
+      return Promise.all(steps);
+    }).then(function (res) {
+      res.forEach(function (r) { if (r.error) throw r.error; });
       var up = { day: last.day, food: Number(travel[campId].food || 0) + Number(last.food_used || 0) };
       if (last.from_x != null) up.arrival = null;
       return sb.from('travel_state').update(up).eq('campaign_id', campId);
@@ -15193,18 +15195,18 @@
       note = u.name + ': ' + eng + ' attack' + (tr.atk ? ' (×' + tr.atk + ')' : '') + ' against AC ' + ac + ', ' + need + ' to land a hit: ' + hits + (hits === 1 ? ' hit, ' : ' hits, ') + dmg + ' damage' + (tgt ? ' to ' + tgt.name : '') + '.';
       if (tgt) { var before = unitCount(tgt); tgt.hp = Math.max(0, num(tgt.hp, 0) - dmg); var fell = before - unitCount(tgt); if (fell) note += ' ' + fell + ' of them fall.'; }
     } else if (act === 'hurt') {
-      var dm = num((document.getElementById('btd-' + key) || {}).value, 0); if (!dm) return toast('How much damage?');
+      var dm = num((document.getElementById('btd-' + key) || {}).value, 0); if (!(dm > 0)) return toast('How much damage?');
       var bf = unitCount(u); u.hp = Math.max(0, num(u.hp, 0) - dm); note = u.name + ' takes ' + dm + ' damage: ' + (bf - unitCount(u)) + ' fall.';
     } else if (act === 'rout') { u.routed = true; note = u.name + ' breaks and runs.'; }
     else if (act === 'add' || act === 'addours') {
       var nu;
-      if (act === 'addours') { var f = partyForces(campId)[num((document.getElementById('btpf-' + b.id) || {}).value, 0)]; if (!f) return; si = num(b.ours, 0); nu = { name: f.label.replace(/ \(\d+\)$/, ''), troop: f.troop, src: f.src }; var cnt = f.n; }
-      else { cnt = num((document.getElementById('btc-' + b.id + si) || {}).value, 0); if (!cnt) return toast('How many?'); nu = { name: ((document.getElementById('btn-' + b.id + si) || {}).value || '').trim() || (document.getElementById('btk-' + b.id + si) || {}).value, troop: (document.getElementById('btk-' + b.id + si) || {}).value }; }
+      if (act === 'addours') { var f = partyForces(campId)[num((document.getElementById('btpf-' + b.id) || {}).value, 0)]; if (!f) return; si = num(b.ours, 0); if (b.sides.some(function (sd) { return sd.units.some(function (x) { return x.src && f.src && x.src.hid === f.src.hid && x.src.unit === f.src.unit; }); })) return toast('They’re already in this battle.'); nu = { name: f.label.replace(/ \(\d+\)$/, ''), troop: f.troop, src: f.src }; var cnt = f.n; }
+      else { cnt = num((document.getElementById('btc-' + b.id + si) || {}).value, 0); if (!(cnt >= 1)) return toast('How many? At least 1.'); cnt = Math.round(cnt); nu = { name: ((document.getElementById('btn-' + b.id + si) || {}).value || '').trim() || (document.getElementById('btk-' + b.id + si) || {}).value, troop: (document.getElementById('btk-' + b.id + si) || {}).value }; }
       nu.id = 'u' + Date.now().toString(36); nu.start = cnt; nu.hp = cnt * (TROOPS[nu.troop] || TROOPS.Soldier).hp;
       b.sides[si].units.push(nu); note = nu.name + ' (' + cnt + ') join ' + b.sides[si].name + '.';
     } else if (act === 'wall') {
       var wi = num(el.getAttribute('data-w'), 0), w = b.walls[wi], wd = num((document.getElementById('bwd-' + b.id + wi) || {}).value, 0);
-      if (!wd) return toast('How much damage?');
+      if (!(wd > 0)) return toast('How much damage?');
       if (wd < w.dt) return toast('Under the threshold (' + w.dt + '): no effect.');
       w.hp = Math.max(0, w.hp - wd); note = w.n + ' takes ' + wd + (w.hp <= 0 ? ' and is breached!' : ', ' + Math.round(w.hp) + ' left.');
     } else if (act === 'engine' || act === 'ourengines') {
@@ -20038,7 +20040,8 @@
     op.then(function (r) {
       if (r.error) throw r.error;
       AT.sel = { t: 'tpin', id: r.data.id };
-      return (TABLE ? loadTable() : loadTablePinsDM()).then(function () { refreshAtlas(); toast(id ? 'Saved' : 'Pinned'); });
+      toast(id ? 'Saved' : 'Pinned');
+      (TABLE ? loadTable() : loadTablePinsDM()).then(refreshAtlas).catch(function () { toast('Pinned. Reload to see it.'); });
     }).catch(function (e) { fail(e, 'Could not save the pin.'); });
   }
 
