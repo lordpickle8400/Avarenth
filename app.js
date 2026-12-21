@@ -3149,13 +3149,15 @@
   function uid() { return session && session.user ? session.user.id : null; }
   var EMBED = /[?&]embed=1/.test(location.search); if (EMBED) document.body.classList.add('embed');
   var asPlayer = false; try { asPlayer = sessionStorage.getItem('av-as-player') === '1'; } catch (e) {}
-  function realDM() { return !!profile && profile.role === 'dm'; }
+  function isCodm() { return !!profile && profile.role === 'codm'; }
+  // A co-DM runs the table like the DM; the database keeps it inside its own campaigns and blocks deleting.
+  function realDM() { return !!profile && (profile.role === 'dm' || profile.role === 'codm'); }
   function isDM() { return realDM() && !asPlayer; }
   function roleBtnHtml() {
     if (!realDM() || isTable()) return '';
     return '<button type="button" class="role-sw' + (asPlayer ? ' on' : '') + '" role="switch" data-act="view-as" aria-checked="' + asPlayer + '" aria-label="Player view" title="' + (asPlayer ? 'Showing the player screen. Tap to go back to DM.' : 'Show the player screen') + '"><span class="rs-lbl">Player</span><span class="rs-track"><span class="rs-knob"></span></span></button>';
   }
-  function isMember() { return !!profile && (profile.role === 'dm' || profile.role === 'player'); }
+  function isMember() { return realDM() || (!!profile && profile.role === 'player'); }
   function dmView() { return isDM() && preview === 'dm'; }
   function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
   function uniq(arr) { var out = []; arr.forEach(function (x) { if (x && out.indexOf(x) < 0) out.push(x); }); return out; }
@@ -3309,7 +3311,24 @@
     return sb.from('profiles').select('id, display_name, role, prefs').eq('id', uid()).maybeSingle().then(function (r) {
       if (r.error) throw r.error;
       profile = r.data;
+      var code = ''; try { code = localStorage.getItem('av-codm') || ''; } catch (e) { }
+      if (!code || !profile) return isCodm() ? blockDeletes() : null;
+      return sb.rpc('claim_codm', { code: code }).then(function (c) {
+        try { localStorage.removeItem('av-codm'); } catch (e) { }
+        if (c.error) { toast(c.error.message); return isCodm() ? blockDeletes() : null; }
+        toast('You’re in as co-DM');
+        return loadProfile();
+      });
     });
+  }
+  function blockDeletes() {
+    if (sb.noDelete) return;
+    sb.noDelete = true;
+    var from = sb.from.bind(sb);
+    var refused = { then: function (ok, bad) { var m = 'A co-DM can’t delete anything.'; toast(m); return Promise.resolve({ data: null, error: { message: m } }).then(ok, bad); } };
+    ['eq', 'neq', 'in', 'is', 'match', 'select', 'single', 'maybeSingle'].forEach(function (k) { refused[k] = function () { return refused; }; });
+    refused.catch = function (f) { return refused.then(null, f); };
+    sb.from = function (t) { var q = from(t); q['delete'] = function () { return refused; }; return q; };
   }
   function loadWiki() {
     var jobs = [
@@ -3416,7 +3435,7 @@
   var TAB_DEFAULT = { dm: ['wiki', 'map', 'party', 'screen', 'supplies'], player: ['wiki', 'map', 'party', 'spells', 'quests'] };
   function tabRole() { return isDM() ? 'dm' : 'player'; }
   function tabPins() {
-    var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; });
+    var all = (isDM() ? NAV : PLAYER_NAV).map(function (t) { return t[0]; }).filter(function (k) { return !(k === 'members' && isCodm()); });
     var p = profile && profile.prefs && profile.prefs.tabs && profile.prefs.tabs[tabRole()];
     if (!p) { try { p = JSON.parse(localStorage.getItem('av-tabs-' + tabRole()) || 'null'); } catch (e) { p = null; } }
     if (!Array.isArray(p)) p = TAB_DEFAULT[tabRole()];
@@ -3581,6 +3600,7 @@
     if (dmOnly.indexOf(r.name) >= 0 && !dmView()) {
       if (!(r.name === 'members' && isDM())) { location.replace('#/wiki'); return; }
     }
+    if (r.name === 'members' && isCodm()) { location.replace('#/wiki'); return; }
     switch (r.name) {
       case 'a': return renderArticle(r.arg);
       case 'new': return renderNew(r.arg);
@@ -4021,12 +4041,12 @@
 
   function renderAccount() {
     $view.innerHTML = '<div class="page narrow"><div><p class="eyebrow">Account</p><h1 class="page-title">' + esc(profile.display_name || 'Your account') + '</h1>' +
-      '<p class="note" style="margin:6px 0 0">' + esc(session.user.email || '') + ' · ' + (realDM() ? 'Dungeon Master' : 'Player') + '</p></div>' +
+      '<p class="note" style="margin:6px 0 0">' + esc(session.user.email || '') + ' · ' + (isCodm() ? 'Co-DM' : realDM() ? 'Dungeon Master' : 'Player') + '</p></div>' +
       '<form class="form" id="account-form" novalidate><div class="field"><label for="acc-name">Display name</label><input type="text" id="acc-name" value="' + esc(profile.display_name) + '" maxlength="60"></div>' +
       '<div class="actions"><button type="submit" class="btn primary">Save name</button><button type="button" class="btn" data-act="signout">Sign out</button></div></form>' +
       '<section class="group-box" style="margin-top:20px"><h2>Helper</h2><p class="note" style="margin-top:0">The round search button in the corner. It looks up spells, rules, items and lore without leaving the page you are on.</p><div class="actions"><button type="button" class="btn' + (helperPref() === 'on' ? ' primary' : '') + '" data-act="helper-toggle" aria-pressed="' + (helperPref() === 'on') + '">' + (helperPref() === 'on' ? 'Helper is on. Tap to turn it off' : 'Helper is off. Tap to turn it on') + '</button></div></section>' +
       (helperPref() === 'on' ? helperVoiceHtml() : '') +
-      (isDM() ? '<section class="group-box" style="margin-top:20px"><h2>Backup</h2><p class="note" style="margin-top:0">Downloads everything: the wiki, maps and pins, campaigns, characters, shops, crimes, quests, homebrew, the lot, as one file. Keep it somewhere safe. If anything is ever lost, that file puts it all back.</p>' +
+      (isDM() && !isCodm() ? '<section class="group-box" style="margin-top:20px"><h2>Backup</h2><p class="note" style="margin-top:0">Downloads everything: the wiki, maps and pins, campaigns, characters, shops, crimes, quests, homebrew, the lot, as one file. Keep it somewhere safe. If anything is ever lost, that file puts it all back.</p>' +
         '<div class="actions"><button type="button" class="btn primary" data-act="backup">Download a backup</button></div>' + (ui.lastBackup ? '<p class="note">Last one: ' + esc(ui.lastBackup) + '</p>' : '') + '</section>' : '') + '</div>';
   }
   var BACKUP_TABLES = ['articles', 'article_secrets', 'templates', 'settings', 'profiles', 'campaigns', 'campaign_members', 'campaign_pins', 'table_pins', 'maps', 'map_markers', 'places', 'characters',
@@ -4269,7 +4289,7 @@
     write.then(function (r) {
       if (r.error) throw r.error;
       var cid = r.data.id, cslug = r.data.slug;
-      var pinWrite = pin ? sb.from('campaign_pins').upsert({ campaign_id: cid, pin: pin }) : sb.from('campaign_pins').delete().eq('campaign_id', cid);
+      var pinWrite = pin ? sb.from('campaign_pins').upsert({ campaign_id: cid, pin: pin }) : !id || isCodm() ? Promise.resolve({}) : sb.from('campaign_pins').delete().eq('campaign_id', cid);
       return pinWrite.then(function (r2) {
         if (r2.error) throw r2.error;
         if (!id) return sb.from('campaign_members').insert({ campaign_id: cid, user_id: uid() }).then(function () { return cslug; });
@@ -4588,7 +4608,7 @@
     var rest = members.filter(function (m) { return m.role !== 'pending'; });
     var row = function (m) {
       var you = m.id === uid();
-      var tag = m.role === 'dm' ? '<span class="tag ok">DM</span>' : m.role === 'player' ? '<span class="tag plain">Player</span>' : '<span class="tag">Waiting</span>';
+      var tag = m.role === 'dm' ? '<span class="tag ok">DM</span>' : m.role === 'player' ? '<span class="tag plain">Player</span>' : m.role === 'codm' ? '<span class="tag ok">Co-DM</span>' : '<span class="tag">Waiting</span>';
       var btn = you || m.role === 'dm' ? '' : m.role === 'pending'
         ? '<button type="button" class="btn small primary" data-act="role" data-id="' + esc(m.id) + '" data-role="player">Approve</button>'
         : '<button type="button" class="btn small" data-act="role" data-id="' + esc(m.id) + '" data-role="pending">Remove access</button>';
@@ -4604,6 +4624,11 @@
     var html = '<div class="page narrow"><div><p class="eyebrow">Your table</p><h1 class="page-title">Players</h1>' + helpNote('members', 'Send your players the app link. When they create an account, approve them here. Then give them a campaign’s PIN, or tap a campaign under their name to add them yourself.') + '</div>';
     html += '<section class="block"><h2 class="sec-title">Waiting for approval<small>' + pending.length + '</small></h2>' + (pending.length ? '<div class="tbl">' + pending.map(row).join('') + '</div>' : '<div class="empty">Nobody is waiting right now.</div>') + '</section>';
     html += '<section class="block"><h2 class="sec-title">At the table</h2><div class="tbl">' + rest.map(row).join('') + '</div></section>';
+    var testFirst = campaigns.slice().sort(function (a, b) { return /test/i.test(b.name) - /test/i.test(a.name); });
+    html += '<section class="block"><h2 class="sec-title">Co-DM</h2><div class="group-box"><p class="note" style="margin-top:0">A link for one new account. It gets full DM control of the campaign you pick, can’t delete anything, and can’t see your other campaigns. It works once and lasts 7 days. Making a new link cancels the old one.</p>' +
+      '<div class="field"><label for="codm-camp">Campaign</label><select class="input" id="codm-camp">' + testFirst.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="actions"><button type="button" class="btn primary" data-act="codm-invite">Make invite link</button></div>' +
+      (ui.codmLink ? '<div class="field"><label for="codm-link">Send this</label><input type="text" class="input" id="codm-link" readonly value="' + esc(ui.codmLink) + '" onfocus="this.select()"></div>' : '') + '</div></section>';
     html += '<button type="button" class="btn" data-act="reload-members">Refresh</button></div>';
     $view.innerHTML = html;
   }
@@ -17753,6 +17778,14 @@
           seat.then(function () { return Promise.all([loadMembers(), loadWiki()]); }).then(function () { toast(el.getAttribute('data-role') === 'player' ? 'Approved and seated in ' + (camp0 ? camp0.name : 'the campaign') : 'Access removed'); renderMembers(); });
         });
         break;
+      case 'codm-invite':
+        sb.rpc('create_codm_invite', { cid: document.getElementById('codm-camp').value }).then(function (r) {
+          if (r.error) return fail(r.error, 'Could not make the link.');
+          ui.codmLink = location.origin + location.pathname + '#/codm/' + r.data;
+          if (navigator.clipboard) navigator.clipboard.writeText(ui.codmLink).then(function () { toast('Link copied'); }, function () { });
+          renderMembers();
+        });
+        break;
       case 'reload-members': loadMembers().then(renderMembers).catch(function (err) { fail(err); }); break;
       case 'newchar': ui.newChar = true; renderCharacters(); var f = document.getElementById('nc-name'); if (f) f.focus(); break;
       case 'newchar-cancel': ui.newChar = false; renderCharacters(); break;
@@ -20544,6 +20577,8 @@
       .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); introReady(); });
   }
   introStart();
+  var invite = /^#\/codm\/([a-z0-9]+)/i.exec(location.hash || '');
+  if (invite) { try { localStorage.setItem('av-codm', invite[1]); } catch (e) { } history.replaceState(null, '', location.pathname + location.search); }
   sb.auth.getSession().then(function (r) { onSession(r.data.session); });
   sb.auth.onAuthStateChange(function (event, s) {
     if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') onSession(s);
