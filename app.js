@@ -54,6 +54,27 @@
   var CATEGORY_HINT = { 'Places': 'Realms, regions, towns and castles', 'Groups': 'Houses, clans, armies and cults', 'Faith': 'The gods and what lies below', 'Lore & Magic': 'Magic, cultures and languages', 'People': 'Everyone worth knowing', 'Things': 'Coin, steel and relics', 'History': 'Wars and turning points', 'Campaign & Novel': 'Sessions and chapters', 'General': 'Everything else', 'Your templates': 'Your own kinds of article', 'Trash': 'Marked for deletion' };
   var CAT_ORDER = ['Places', 'Groups', 'Faith', 'Lore & Magic', 'People', 'Things', 'History', 'Campaign & Novel', 'Your templates', 'General', 'Trash'];
 
+  /* Roles and field kinds. A role is the job the engine treats a template as: it reads roles, never template names.
+     A kind says what a field holds, so the editor can offer the right helper (people, places, groups, numbers, dates). */
+  var FIELD_KINDS = [['text', 'Text'], ['person', 'Person'], ['place', 'Place'], ['group', 'Group'], ['number', 'Number'], ['date', 'Date'], ['article', 'Any article']];
+  var TEMPLATE_ROLES = [['generic', 'Anything else'], ['person', 'A person'], ['species', 'A people or creature kind'], ['culture', 'A culture'], ['rank', 'A rank or title'], ['place', 'A place'], ['settlement', 'A town, village or city'],
+    ['district', 'A district of a kingdom'], ['region', 'A region'], ['realm', 'A country or realm'], ['group', 'A group, house or faction'], ['faith', 'A religion'], ['spell', 'A spell'], ['magic', 'A magic system'],
+    ['lore', 'A myth, tradition or story'], ['language', 'A language'], ['item', 'An item'], ['vessel', 'A ship or vehicle'], ['document', 'A document'], ['event', 'Something that happened'], ['conflict', 'A war or feud'],
+    ['session', 'A game session'], ['chapter', 'A chapter']];
+  var BUILTIN_ROLES = { 'Character': ['person'], 'Species': ['species'], 'Culture': ['culture'], 'Rank / Title': ['rank'], 'Settlement': ['place', 'settlement'], 'Location': ['place'], 'District': ['place', 'district'],
+    'Region': ['place', 'region'], 'Country': ['place', 'realm'], 'Organization': ['group'], 'Religion': ['group', 'faith'], 'Spell': ['spell'], 'Magic System': ['magic'], 'Myth / Legend': ['lore'], 'Tradition': ['lore'],
+    'Language': ['language'], 'Item': ['item'], 'Ship': ['item', 'vessel'], 'Document': ['document'], 'Historical Event': ['event'], 'Conflict': ['event', 'conflict'], 'Session Notes': ['session'], 'Chapter': ['chapter'],
+    'Generic Article': ['generic'] };
+  var KIND_BY_NAME = {};
+  [['person', 'ruler|leader|leaders|holder|held by|captain|owner|author|pov character|players present|deities'],
+   ['place', 'region|home|homeland|seat|seat of power|capital|settlement|settlements|location|home port|holy site|baronies|district'],
+   ['group', 'faction|factions present|organization|ruling house|allies|enemies|rivals|members|sides|culture|religion|practitioners|clergy'],
+   ['number', 'age|crew|session #|chapter #|mana cost|density|lifespan'],
+   ['date', 'date|dates|when']].forEach(function (p) { p[1].split('|').forEach(function (n) { KIND_BY_NAME[n] = p[0]; }); });
+  TEMPLATES.forEach(function (t) { t.roles = BUILTIN_ROLES[t.name] || ['generic']; t.kinds = {}; });
+  function fieldKind(tpl, name) { var k = tpl && tpl.kinds && tpl.kinds[name]; return k || KIND_BY_NAME[String(name).toLowerCase()] || 'text'; }
+  function hasRole(tpl, role) { return !!(tpl && tpl.roles && tpl.roles.indexOf(role) >= 0); }
+
   var ABILITIES = [['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'], ['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']];
   var SKILLS = [['Acrobatics', 'dex'], ['Animal Handling', 'wis'], ['Arcana', 'int'], ['Athletics', 'str'], ['Deception', 'cha'], ['History', 'int'], ['Insight', 'wis'], ['Intimidation', 'cha'], ['Investigation', 'int'], ['Medicine', 'wis'], ['Nature', 'int'], ['Perception', 'wis'], ['Performance', 'cha'], ['Persuasion', 'cha'], ['Religion', 'int'], ['Sleight of Hand', 'dex'], ['Stealth', 'dex'], ['Survival', 'wis']];
   var SPELL_SOURCES = ['Class', 'Universal', 'Tome'];
@@ -264,7 +285,7 @@
   function loadWiki() {
     var jobs = [
       sb.from('articles').select('id, slug, title, template, summary, heard, fields, sections, hidden, campaign_id, updated_at, table_state').order('updated_at', { ascending: false }),
-      sb.from('templates').select('id, name, blurb, sidebar, sections, dm').order('name'),
+      sb.from('templates').select('id, name, blurb, sidebar, sections, dm, roles, kinds').order('name'),
       sb.from('settings').select('look').eq('id', 1).maybeSingle(),
       sb.from('campaigns').select('id, slug, name, summary, status, start_level, created_at, icon, item_keeper').order('created_at'),
       sb.from('campaign_members').select('campaign_id, user_id')
@@ -282,7 +303,7 @@
       res.splice(3, 2);
       articles = res[0].data || [];
       customTemplates = (res[1].data || []).map(function (t) {
-        return { id: t.id, name: String(t.name), blurb: String(t.blurb || ''), sidebar: (t.sidebar || []).map(String), sections: (t.sections || []).map(String), dm: (t.dm || []).map(String) };
+        return { id: t.id, name: String(t.name), blurb: String(t.blurb || ''), sidebar: (t.sidebar || []).map(String), sections: (t.sections || []).map(String), dm: (t.dm || []).map(String), roles: Array.isArray(t.roles) && t.roles.length ? t.roles.map(String) : ['generic'], kinds: t.kinds && typeof t.kinds === 'object' && !Array.isArray(t.kinds) ? t.kinds : {} };
       });
       if (res[2].data && res[2].data.look) { look = normalizeLook(res[2].data.look); applyTheme(); }
       secrets = {};
@@ -1332,7 +1353,8 @@
       '<div><p class="eyebrow">Templates</p><h1 class="page-title">Build your own template</h1></div>' +
       '<div class="field"><label for="b-name">Template name</label><input type="text" id="b-name" placeholder="e.g. Mercenary Company" maxlength="60"></div>' +
       '<div class="field"><label for="b-blurb">What it’s for</label><input type="text" id="b-blurb" placeholder="One line shown when picking a template" maxlength="140"></div>' +
-      '<div class="field"><label for="b-side">Sidebar fields</label><textarea id="b-side" placeholder="Captain&#10;Headquarters&#10;Number of blades"></textarea><span class="hint">One per line.</span></div>' +
+      '<div class="field"><label for="b-role">What kind of thing is it</label><select id="b-role">' + TEMPLATE_ROLES.map(function (r) { return '<option value="' + r[0] + '">' + esc(r[1]) + '</option>'; }).join('') + '</select><span class="hint">This is how the app knows what to do with it, like putting a place on the map.</span></div>' +
+      '<div class="field"><label for="b-side">Sidebar fields</label><textarea id="b-side" placeholder="Captain: person&#10;Headquarters: place&#10;Number of blades: number"></textarea><span class="hint">One per line. After a colon you can say what goes in it: ' + FIELD_KINDS.map(function (k) { return k[0]; }).join(', ') + '. Leave it off and it is plain text.</span></div>' +
       '<div class="field"><label for="b-sec">Article sections</label><textarea id="b-sec" placeholder="History&#10;Notable contracts"></textarea><span class="hint">One per line.</span></div>' +
       '<div class="field"><label for="b-dm">DM-only fields</label><textarea id="b-dm" placeholder="Who really pays them"></textarea><span class="hint">One per line. Players never see these.</span></div>' +
       '<div class="sticky-actions"><button type="submit" class="btn primary">Save template</button><a class="btn" href="#/new">Cancel</a></div></form></div>';
@@ -1342,7 +1364,14 @@
     var name = document.getElementById('b-name').value.trim();
     if (!name) { toast('Name the template first.'); return document.getElementById('b-name').focus(); }
     if (TEMPLATES.some(function (t) { return t.name.toLowerCase() === name.toLowerCase(); })) return toast('A built-in template already has that name.');
-    var row = { name: name, blurb: document.getElementById('b-blurb').value.trim(), sidebar: lines('b-side'), sections: lines('b-sec'), dm: lines('b-dm') };
+    var kinds = {}, side = [];
+    document.getElementById('b-side').value.split('\n').forEach(function (ln) {
+      ln = ln.trim(); if (!ln) return;
+      var i = ln.lastIndexOf(':'), k = i > 0 ? ln.slice(i + 1).trim().toLowerCase() : '', nm = ln;
+      if (k && FIELD_KINDS.some(function (x) { return x[0] === k; })) { nm = ln.slice(0, i).trim(); if (k !== 'text') kinds[nm.slice(0, 60)] = k; }
+      nm = nm.slice(0, 60); if (nm && side.indexOf(nm) < 0) side.push(nm);
+    });
+    var row = { name: name, blurb: document.getElementById('b-blurb').value.trim(), sidebar: side, sections: lines('b-sec'), dm: lines('b-dm'), roles: [document.getElementById('b-role').value || 'generic'], kinds: kinds };
     if (!row.sections.length) row.sections = ['Overview'];
     sb.from('templates').insert(row).then(function (r) {
       if (r.error) return fail(r.error, r.error.code === '23505' ? 'You already have a template with that name.' : 'Could not save the template.');
