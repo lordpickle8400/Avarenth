@@ -3428,15 +3428,7 @@
   var WX_MONTH_NOTE = ['Cold, still and clear', 'Cold rain and mud, the thaw', 'Showers, everything greening', 'Mild, the war season opens', 'Dry and clear, the best travelling', 'Warm, haymaking, thunderstorms',
     'Hottest, dry spells, calm seas for raiders', 'Harvest, misty mornings', 'Gales, the straits turn dangerous', 'Wet, fog thickening, leaves down', 'First frost, northern passes begin to close', 'Gales, sleet, snow on the hills',
     'Coldest, long nights, hard frost', 'Sleet and thaw, fools’ weather'];
-  var WX_REGIONS = {
-    lowlands: { n: 'Central lowlands', dt: 0, pm: 1, fog: 0, wind: 0, note: '' },
-    west: { n: 'Emerald Bay and the west', dt: 1, pm: 1.2, fog: 0, wind: .10, note: 'Mild and wet, with sea wind that never lets up.' },
-    south: { n: 'Golden Coast (south)', dt: 4, pm: .8, fog: -.02, wind: 0, note: 'Dry summers, and a frost only some winters.' },
-    fells: { n: 'Mournfells and the Strait March', dt: -5, pm: 1.1, fog: .20, wind: 0, note: 'Damp and cold. The fog comes down off the fells, thickest from Eighth to Tenth Pale, and never fully lifts.' },
-    woods: { n: 'Silken Woods', dt: -3, pm: 1, fog: .05, wind: -.05, note: 'Gloomy. The unnatural dark stays even at midday, and little weather reaches the forest floor.' },
-    sea: { n: 'At sea', dt: -2, pm: 1, fog: .04, wind: .15, note: 'Open water: wind and swell matter more than rain, and gales are far likelier.' },
-    greywalls: { n: 'Greywall Mountains', dt: -15, pm: 1.1, fog: 0, wind: .08, note: 'High passes like Snowcrown are snowed in from Tenth Pale through Rookstide.' }
-  };
+  var WX_REGIONS = PACK.WX_REGIONS;
   var WX_TEXT = {
     'Clear': 'A clear sky.', 'Partly cloudy': 'Broken cloud, sun on and off.', 'Overcast': 'A low grey sky, dry for now.', 'Fog': 'Fog on the ground. Sight shortens to about sixty feet and the road is easy to lose.',
     'Drizzle': 'A fine drizzle that soaks through by evening.', 'Steady rain': 'Steady rain all day. The roads turn to mud.', 'Downpour': 'A downpour. Streams rise and nothing stays dry.', 'Thunderstorm': 'Thunder and heavy rain, with lightning on open ground.',
@@ -3922,29 +3914,7 @@
   }
   // Places: dens, camps, crypts and vaults. Each item is [name, value in gp, chance, note]; a bigger place is searched more times and holds more coin.
   var LAIR_TIERS = { minor: { label: 'Minor', passes: 1, cr: 2, magic: 0 }, big: { label: 'Big', passes: 2, cr: 8, magic: 0.1 }, major: { label: 'Major', passes: 3, cr: 14, magic: 0.25 } };
-  var LAIRS = {
-    spider: { label: 'Spider den', coin: 0.3, items: [['a clutch of giant spider eggs', 40, 0.9, 'contraband in most towns'], ['spools of spider silk', 20, 0.8, 'weavers and rope-makers buy it'], ['a venom gland', 25, 0.5, 'handle with gloves'], ['a cocooned traveller, long dead', 0, 0.6, 'search them: see the purse']], list: 'victims', listChance: 0.8, about: 'Eggs, silk and whatever got caught in the webs.' },
-    spidercult: { label: 'Spider cult enclave', coin: 1, magic: 0.25, items: [['a clutch of giant spider eggs', 40, 1, 'contraband in most towns'], ['Idol of Sytha', 50, 0.7], ['Blood-Amber', 800, 0.1, 'a spell reagent'], ['Cultist Dagger', 15, 0.8, 'squiggly blade, adds venom damage'], ['Cultist robes', 5, 0.8], ['a ledger of the faithful', 0, 0.6, 'names worth a lot to the right people'], ['Spider venom (vial)', 30, 0.6], ['Giant spider hatchlings (crate)', 60, 0.3]], list: 'victims', listChance: 0.6, about: 'Eggs, idols, ritual blades and the names of the faithful.' },
-    bandits: { label: 'Bandit camp', coin: 1.5, items: [['crates of stolen trade goods', 30, 0.8, 'someone will want these back'], ['a cask of good wine', 10, 0.6], ['a rack of scimitars', 25, 0.5], ['stolen horses', 75, 0.4], ['a map with the next ambush marked', 0, 0.5], ['a ransom note, unsent', 0, 0.3], ['Forged papers', 25, 0.15], ['Stolen crown livery', 30, 0.12], ['Dreamsmoke (twist)', 5, 0.25]], about: 'Coin, stolen goods and plans.' },
-    goblins: { label: 'Goblin warren', coin: 0.6, items: [['a heap of shiny junk', 2, 0.9], ['stolen chickens', 1, 0.6], ['crude spears', 1, 0.6], ['the boss’s tin crown', 5, 0.5], ['a captive farmer, who would like to go home', 0, 0.3]], about: 'Junk, stolen livestock and a bit of coin.' },
-    kobolds: { label: 'Kobold warren', coin: 0.5, items: [['traps, still armed', 0, 0.8, 'careful'], ['mining picks', 2, 0.6], ['a shrine to a dragon, with offerings', 30, 0.5], ['a large cracked eggshell', 10, 0.3, 'whose?']], gems: 0.5, about: 'Traps, tools and dragon-shrine offerings.' },
-    orcs: { label: 'Orc war camp', coin: 1, items: [['war trophies', 10, 0.8], ['a war banner', 15, 0.6], ['greataxes', 20, 0.6], ['stolen cattle', 50, 0.4]], about: 'Trophies, weapons and plunder.' },
-    cult: { label: 'Cult hideout', coin: 1, magic: 0.2, items: [['Cultist Dagger', 15, 0.8, 'squiggly blade, adds venom damage'], ['black candles', 1, 0.9], ['an idol', 100, 0.6], ['robes', 1, 0.8], ['letters from a patron', 0, 0.5, 'someone is paying for this'], ['Demonic idol', 75, 0.25], ['Cult holy symbol', 10, 0.5], ['Cult memorabilia', 20, 0.4], ['a list of members', 0, 0.5, 'worth more to the right people']], about: 'Ritual gear, an idol and who’s involved.' },
-    crypt: { label: 'Crypt or tomb', coin: 0.8, magic: 0.2, items: [['burial jewellery', 50, 0.7], ['an old sword in a dead knight’s hands', 25, 0.4], ['funeral urns', 10, 0.5], ['Draconic Imperium relic', 100, 0.2], ['Ghostcap Mushroom', 12, 0.6, 'a spell reagent'], ['Grave Lotus Petal', 20, 0.4, 'a spell reagent']], list: 'grave', listChance: 1, about: 'Grave goods and old coin.' },
-    dragon: { label: 'Dragon lair', coin: 6, gems: 6, magic: 0.8, items: [['a mountain of mixed coin', 0, 1, 'see the coin'], ['art objects', 250, 0.9, 'statuettes, goblets, crowns'], ['Wyrm-Scale Flake', 1000, 0.6, 'shed scales, a spell reagent'], ['a dead adventurer’s gear', 50, 0.5], ['Draconic Imperium relic', 100, 0.6]], about: 'The hoard.' },
-    crater: { label: 'Fallen star crater', coin: 0, gems: 1, magic: 0.1, items: [['a fused glass ring in the soil', 20, 0.8, 'melted sand'], ['Fallen Star Core', 1500, 0.35, 'warm to the touch'], ['strange black iron nuggets', 60, 0.7]], about: 'Glass, black iron and maybe a core.' },
-    sirenrocks: { label: 'Siren rocks', coin: 0.8, gems: 1, items: [['bones of drowned sailors', 0, 1], ['Siren Pearl', 60, 0.5], ['a ship’s figurehead, scraped bare', 40, 0.5], ['a drowned captain’s strongbox', 0, 0.4, 'see the coin']], about: 'Bones, pearls and wreckage.' },
-    mothglade: { label: 'Moth glade', coin: 0, items: [['shimmering wing-dust on every leaf', 5, 0.9], ['Rift-Moth Wing', 40, 0.7], ['Glowfly Gland', 15, 0.6], ['a lost traveller’s pack, seams of light running through it', 10, 0.4]], about: 'Wings, glands and a lost pack.' },
-    beast: { label: 'Beast den', coin: 0.3, items: [['gnawed bones', 0, 1], ['a dead hunter’s bow', 25, 0.4], ['a purse among the bones', 0, 0.4, 'see the coin']], about: 'Bones, and what the last victims carried.' },
-    mine: { label: 'Abandoned mine', coin: 0.4, gems: 1.5, items: [['raw ore', 5, 0.9, 'by the cartload'], ['miners’ picks', 2, 0.7], ['a forgotten payroll chest', 0, 0.3, 'see the coin']], about: 'Ore, stones and forgotten pay.' },
-    smugglers: { label: 'Smugglers’ cave', coin: 1.2, items: [['barrels of untaxed brandy', 25, 0.8], ['bolts of silk', 40, 0.6], ['a crate of giant spider eggs', 40, 0.3, 'contraband in most towns'], ['a ledger of bribes', 0, 0.6, 'names who’s paid whom'], ['Unmarked Dornish steel (ingot)', 80, 0.3, 'no Stonehelm forge mark'], ['Unmarked Emberwood timber (cartload)', 30, 0.3], ['Poached Crownmere pearl', 100, 0.25], ['Unstamped silver (bar)', 50, 0.25], ['Forged strait toll writ', 15, 0.3], ['Delvecap (pouch)', 25, 0.25], ['Dreamsmoke (twist)', 5, 0.4], ['Pirate plunder (crate)', 40, 0.35], ['Dwarven rune fragment', 150, 0.1], ['Live giant spider (caged)', 150, 0.08], ['Drake hatchling', 300, 0.05], ['Counterfeit coins (pouch)', 10, 0.25], ['Forged bank note', 20, 0.25], ['Forged papers', 25, 0.25]], about: 'Contraband and who’s on the take.' },
-    manor: { label: 'Noble manor or vault', coin: 3, gems: 2, magic: 0.2, items: [['family silver', 150, 0.8], ['a portrait', 50, 0.5, 'worth more to the family'], ['deeds to land', 0, 0.4], ['fine wine', 30, 0.6], ['Dornish Steel Longsword', 45, 0.3, 'dwarf-forged: +1 damage']], about: 'Silver, jewels and papers.' },
-    warehouse: { label: 'Merchant warehouse', coin: 0.5, items: [['crates of trade goods', 50, 0.9], ['spices', 30, 0.6], ['bolts of cloth', 20, 0.7], ['a strongbox', 0, 0.4, 'see the coin']], about: 'Trade goods.' },
-    wizard: { label: 'Wizard’s tower', coin: 0.6, magic: 0.6, items: [['a spellbook', 0, 0.6, 'spells to learn from'], ['alchemy supplies', 50, 0.8], ['a jar of something still alive', 10, 0.4], ['strange components', 25, 0.7], ['Spellsalt', 5, 0.8, 'a spell reagent'], ['Mirrorglass Dust', 50, 0.3, 'a spell reagent'], ['Thread of Spun Dream', 1200, 0.1, 'a spell reagent']], about: 'Books, supplies and magic.' },
-    shipwreck: { label: 'Shipwreck', coin: 1, gems: 1, items: [['waterlogged cargo', 10, 0.8], ['the ship’s bell', 30, 0.5], ['the captain’s log', 0, 0.6], ['a sea chest', 0, 0.4, 'see the coin']], about: 'Sea-soaked cargo and coin.' },
-    temple: { label: 'Ruined temple', coin: 0.7, magic: 0.2, items: [['a holy relic', 100, 0.4], ['silver candlesticks', 25, 0.7], ['an offering bowl', 5, 0.7], ['Draconic Imperium relic', 100, 0.25]], about: 'Relics and offerings.' },
-    fort: { label: 'Abandoned fort or watchtower', coin: 0.3, items: [['an old armory: spears and shields', 20, 0.7], ['old orders, sealed', 0, 0.5], ['Draconic Imperium relic', 100, 0.15], ['a rusted portcullis winch', 0, 0.2]], about: 'Old arms and old orders.' }
-  };
+  var LAIRS = PACK.LAIRS;
   LOOT_LISTS.victims = ['a webbed-up traveller’s pack', 'a cocooned deer', 'a dead adventurer’s sword', 'a lantern', 'a merchant’s ledger', 'a pair of good boots', 'a pilgrim’s holy symbol'];
   function lootPlace(key, tier) {
     var L = LAIRS[key], T = LAIR_TIERS[tier] || LAIR_TIERS.minor, items = [];
@@ -6179,51 +6149,7 @@
   /* ---------- Workshop: characters make things with their tools, to keep, to sell, or to order ----------
      Built on the 2024 crafting rules: materials cost half the item's value, and it takes about a day's work for every 10 gp of value.
      The player rolls their own tool check when it's done; the total sets how well it turned out. */
-  var CRAFTS = {
-    'Glassblower’s tools': { need: 'a glass furnace', rent: 0.5, make: [['Vial', 1, 'Alchemist,Magic shop,Herbalist'], ['Glass bottle', 2, 'Alchemist,General store,Tavern & inn'], ['a string of glass beads', 1, 'General store,Tailor & outfitter'],
-      ['a glass goblet', 3, 'Tavern & inn'], ['a glass lamp chimney', 1, 'General store'], ['a glass net float', 0.5, 'Shipwright & chandler'], ['a set of window panes', 5, 'General store,Temple'], ['an art-glass vase', 15, "Artist's studio"],
-      ['a lens', 10, 'Tinker & toolmaker'], ['a pair of spectacles', 20, 'Tinker & toolmaker,Bookseller'], ['Hourglass', 25, 'Tinker & toolmaker,Magic shop'], ['Arcane focus: crystal', 10, 'Magic shop'], ['Arcane focus: orb', 20, 'Magic shop'],
-      ['a pair of glass eyes for a clockwork companion', 15, 'Clockworks'], ['a stained-glass panel', 50, 'Temple'], ['Magnifying glass', 100, 'Tinker & toolmaker,Bookseller'], ['a stained-glass window', 300, 'Temple']] },
-    'Smith’s tools': { need: 'a forge', rent: 0.5, note: 'Every metal weapon and every metal armour. Dornish steel is Clan Anvilborn’s alone: a smith can work it but not make it.', make: [['a set of horseshoes', 0.5, 'Stables'], ['Iron spikes (10)', 1, 'General store'], ['Hammer', 1, 'General store'], ['Iron pot', 2, 'General store,Tavern & inn'],
-      ['Crowbar', 2, 'General store'], ['Shovel', 2, 'General store'], ['Chain (10 feet)', 5, 'Shipwright & chandler,General store'], ['Hunting trap', 5, 'General store'],
-      ['Dart', 0.05, 'Bowyer & fletcher'], ['Sling bullets (20)', 0.04, 'Bowyer & fletcher'], ['Sickle', 1, 'General store'], ['Spear', 1, 'Blacksmith'], ['Dagger', 2, 'Blacksmith'],
-      ['Light hammer', 2, 'Blacksmith'], ['Javelin', 0.5, 'Blacksmith'], ['Handaxe', 5, 'Blacksmith'], ['Mace', 5, 'Blacksmith'], ['Pike', 5, 'Blacksmith'],
-      ['Trident', 5, 'Blacksmith,Shipwright & chandler'], ['War pick', 5, 'Blacksmith'], ['Battleaxe', 10, 'Blacksmith'], ['Flail', 10, 'Blacksmith'], ['Lance', 10, 'Blacksmith,Stables'],
-      ['Maul', 10, 'Blacksmith'], ['Shortsword', 10, 'Blacksmith'], ['Longsword', 15, 'Blacksmith'], ['Morningstar', 15, 'Blacksmith'], ['Warhammer', 15, 'Blacksmith'],
-      ['Glaive', 20, 'Blacksmith'], ['Halberd', 20, 'Blacksmith'], ['Rapier', 25, 'Blacksmith'], ['Scimitar', 25, 'Blacksmith'], ['Greataxe', 30, 'Blacksmith'],
-      ['Greatsword', 50, 'Blacksmith'], ['Shield', 10, 'Armorer'], ['Ring mail', 30, 'Armorer'], ['Chain shirt', 50, 'Armorer'], ['Scale mail', 50, 'Armorer'],
-      ['Chain mail', 75, 'Armorer'], ['Splint armor', 200, 'Armorer'], ['Breastplate', 400, 'Armorer'], ['Half plate', 750, 'Armorer'], ['Plate armor', 1500, 'Armorer']] },
-    'Leatherworker’s tools': { rent: 0, make: [['Waterskin', 0.2, 'General store'], ['Pouch', 0.5, 'General store,Tailor & outfitter'], ['Quiver', 1, 'Bowyer & fletcher'], ['Sling', 0.1, 'Bowyer & fletcher'],
-      ['Whip', 2, 'Blacksmith'], ['Backpack', 2, 'General store,Tailor & outfitter'], ['Bit and bridle', 2, 'Stables'], ['Saddlebags', 4, 'Stables'], ['Leather armor', 10, 'Armorer'],
-      ['Hide armor', 10, 'Armorer'], ['Riding saddle', 10, 'Stables'], ['Studded leather armor', 45, 'Armorer']] },
-    'Carpenter’s tools': { rent: 0, make: [['Club', 0.1, 'General store'], ['Greatclub', 0.2, 'Blacksmith'], ['Quarterstaff', 0.2, 'General store'], ['a stool', 0.2, 'Tavern & inn'], ['Barrel', 2, 'Tavern & inn,Shipwright & chandler,General store'], ['a cart wheel', 2, 'Stables'], ['a table', 2, 'Tavern & inn'], ['Chest', 5, 'General store'],
-      ['a set of shelves', 3, 'Bookseller,General store'], ['a sea chest', 5, 'Shipwright & chandler'], ['Cart', 15, 'Stables']] },
-    'Woodcarver’s tools': { rent: 0, note: 'The bowyer’s craft too: bows, crossbows and their ammunition.', make: [['a carved bowl and spoons', 0.2, 'General store'], ['Arrows (20)', 1, 'Bowyer & fletcher'], ['Crossbow bolts (20)', 1, 'Bowyer & fletcher'], ['Blowgun needles (50)', 1, 'Bowyer & fletcher'], ['a carved figure', 1, 'General store'],
-      ['Arcane focus: wand', 10, 'Magic shop'], ['Druidic focus: yew wand', 10, 'Herbalist'], ['Blowgun', 10, 'Bowyer & fletcher'], ['a carved shrine panel', 15, 'Temple'],
-      ['Shortbow', 25, 'Bowyer & fletcher'], ['Light crossbow', 25, 'Bowyer & fletcher'], ['Longbow', 50, 'Bowyer & fletcher'], ['Heavy crossbow', 50, 'Bowyer & fletcher'],
-      ['Hand crossbow', 75, 'Bowyer & fletcher']] },
-    'Jeweler’s tools': { rent: 0, note: 'Working silver and gold needs a royal licence: finished silver and gold is the Crown’s trade. Anyone can still make it, but without a licence it’s illegal: sell it to a fence, or try to slip it past an honest keeper.', make: [['a copper ring', 1, 'General store'], ['a brass brooch', 2, 'Tailor & outfitter'],
-      ['Holy symbol: amulet', 5, 'Temple'], ['Signet ring', 5, 'Tailor & outfitter'], ['a polished-stone pendant', 5, 'Tailor & outfitter'], ['a cut gem set in copper', 25, 'Magic shop,Fence'],
-      ['a silver ring', 10, 'Tailor & outfitter', 'lic'], ['a silver chain', 15, 'Tailor & outfitter', 'lic'], ['a silver holy symbol', 20, 'Temple', 'lic'], ['a silver brooch', 20, 'Tailor & outfitter', 'lic'],
-      ['a gold ring', 50, 'Tailor & outfitter', 'lic'], ['a gold signet ring', 75, 'Tailor & outfitter', 'lic'], ['a gold chain', 100, 'Tailor & outfitter', 'lic'], ['a gem pendant set in gold', 250, 'Magic shop', 'lic']] },
-    'Enchanter’s runes': { rent: 0, note: 'Enchanting needs the knowledge and the runes: you trained with them, you bring the item, and the materials cost half. Works above your rank roll with disadvantage, like any craft.', make: [['Enchant a weapon, +1 (you bring the weapon)', 200, 'Enchanter,Magic shop'], ['Enchant armour or a shield, +1 (you bring it)', 250, 'Enchanter,Armorer'], ['Enchant a wand or focus with charges', 150, 'Enchanter,Magic shop'], ['Enchanter’s ink (1 oz)', 25, 'Enchanter,Magic shop'], ['Blank scroll', 3, 'Enchanter,General store'], ['Scroll with one cantrip', 25, 'Enchanter,Magic shop'], ['Scroll with one 1st-level spell', 50, 'Enchanter,Magic shop'], ['Recharge a magic item', 100, 'Enchanter']] },
-    'Potter’s tools': { need: 'a kiln', rent: 0.3, make: [['Jug or pitcher', 0.02, 'Tavern & inn'], ['a clay pot', 0.02, 'General store'], ['a storage crock', 0.1, 'Alchemist,General store'], ['a set of plates', 0.2, 'Tavern & inn'], ['roof tiles (a hundred)', 1, 'General store'],
-      ['a glazed vase', 2, "Artist's studio"], ['a temple offering bowl', 3, 'Temple']] },
-    'Mason’s tools': { need: 'a stone yard', rent: 0.2, make: [['a stone trough', 2, 'Stables'], ['a carved headstone', 5, 'Temple'], ['a millstone', 10, 'General store'], ['a carved mantelpiece', 10, 'Tavern & inn'], ['a carved statue', 25, "Artist's studio,Temple"]] },
-    'Weaver’s tools': { rent: 0, make: [['Sack', 0.01, 'General store'], ['Blanket', 0.5, 'General store'], ['Common clothes', 0.5, 'Tailor & outfitter'], ['Hempen rope (50 feet)', 1, 'Shipwright & chandler,General store'], ['Robes', 1, 'Temple'], ['Net', 1, 'Shipwright & chandler'], ['Padded armor', 5, 'Armorer'],
-      ['a bolt of cloth', 1, 'Tailor & outfitter'], ['Fine clothes', 15, 'Tailor & outfitter'], ['a tapestry', 25, "Artist's studio,Temple"]] },
-    'Cobbler’s tools': { rent: 0, make: [['a pair of slippers', 0.5, 'Tailor & outfitter'], ['a pair of boots', 1, 'Tailor & outfitter,General store'], ['a pair of riding boots', 3, 'Stables,Tailor & outfitter'], ['a pair of fine shoes', 5, 'Tailor & outfitter']] },
-    'Brewer’s supplies': { need: 'a brewhouse', rent: 0.3, make: [['a cask of ale', 2, 'Tavern & inn'], ['a cask of cider', 2, 'Tavern & inn'], ['a cask of stout', 3, 'Tavern & inn'], ['a cask of mead', 5, 'Tavern & inn']] },
-    'Alchemist’s supplies': { rent: 0, note: 'Poisons too: household ones sell anywhere; restricted ones are remembered; lethal ones are contraband, for fences only.', make: [['rat poison (a tin)', 0.5, 'General store,Alchemist'], ['pest powder (a pouch)', 0.2, 'General store'], ['weed killer (a jug)', 0.3, 'General store'], ['a purgative', 0.5, 'Herbalist,Alchemist'], ['numbing drops', 1, 'Temple,Herbalist'], ['a sleeping draught', 2, 'Alchemist,Herbalist'], ['Torpor', 600, 'Alchemist'], ['Pale tincture', 250, 'Alchemist'], ['Essence of ether', 300, 'Alchemist'], ['Soap', 0.02, 'General store'], ['Oil (flask)', 0.1, 'General store'], ['Perfume (vial)', 5, 'Tailor & outfitter'], ['Ink (1 ounce bottle)', 10, 'Bookseller'], ['Acid (vial)', 25, 'Alchemist'], ['Alchemist’s fire (flask)', 50, 'Alchemist'], ['Antitoxin (vial)', 50, 'Alchemist,Temple'],
-      ['Basic poison (vial)', 100, 'Fence'], ['Truth serum', 150, 'Fence'], ['Dark Elf poison', 200, 'Alchemist'], ['Assassin’s blood', 150, 'Fence'], ['Serpent venom', 200, 'Fence'], ['Carrion crawler mucus', 200, 'Fence'],
-      ['Malice', 250, 'Fence'], ['Oil of taggit', 400, 'Fence'], ['Burnt othur fumes', 500, 'Fence'], 
-      ['Wyvern poison', 1200, 'Fence'], ['Midnight tears', 1500, 'Fence'], ['Purple worm poison', 2000, 'Fence']] },
-    'Herbalism kit': { rent: 0, make: [['dried herbs (a bundle)', 0.1, 'Alchemist,Herbalist'], ['a healing salve', 1, 'Temple,Herbalist'], ['Antitoxin (vial)', 50, 'Alchemist,Temple'], ['Potion of healing', 50, 'Alchemist,Temple,Herbalist']] },
-    'Tinker’s tools': { rent: 0, make: [['Bell', 1, 'General store,Temple'], ['Ball bearings (1,000)', 1, 'Tinker & toolmaker'], ['Hooded lantern', 5, 'General store'], ['a set of clockwork gears', 5, 'Clockworks'], ['Bullseye lantern', 10, 'General store'], ['Lock', 10, 'General store,Tinker & toolmaker']] },
-    'Calligrapher’s supplies': { rent: 0, make: [['a letter written fair', 0.1, 'General store'], ['a copied scroll', 2, 'Bookseller,Temple'], ['a fine charter', 10, 'Bookseller'], ['Book', 25, 'Bookseller,Magic shop']] },
-    'Cartographer’s tools': { rent: 0, make: [['a local map', 2, 'General store,Bookseller'], ['a sea chart', 10, 'Shipwright & chandler'], ['a map of the realm', 25, 'Bookseller']] },
-    'Painter’s supplies': { rent: 0, make: [['a painted sign', 2, 'Tavern & inn,General store'], ['a painted icon', 5, 'Temple'], ['a landscape', 10, "Artist's studio"], ['a portrait', 20, "Artist's studio"]] }
-  };
+  var CRAFTS = PACK.CRAFTS;
   // Cooks: real cooking, for inns, feasts and the road.
   CRAFTS['Cook’s utensils'] = { rent: 0, make: [['Rations (1 day)', 0.5, 'General store'],
       ['Rations, fish (1 day)', 0.4, 'General store'], ['Rations, vegetarian (1 day)', 0.4, 'General store'], ['Rations, vegan (1 day)', 0.35, 'General store'],
@@ -9279,7 +9205,7 @@
      Spring is the lean time before harvest, summer is sailing season, autumn brings the harvest and the fogs, winter slows the
      roads and empties the larders. Food prices follow, land travel slows in winter, and the Brinewolves sail most in summer. */
   var SEASONS = [null, 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter', 'winter', 'winter', 'winter'];
-  var SEASON_NOTE = { spring: 'Spring: the lean months, larders low until harvest.', summer: 'Summer: sailing season, the Brinewolves are out.', autumn: 'Autumn: harvest, and the fog lies thick off the Mournfells.', winter: 'Winter: roads slow and food dear.' };
+  var SEASON_NOTE = PACK.SEASON_NOTE;
   function seasonOf(t, day) { var dt = dayDate(t, day == null ? (t ? t.day : 1) : day); return dt.m ? SEASONS[dt.m] : 'winter'; }
   function harvestTime(t) { var dt = dayDate(t, t ? t.day : 1); return (dt.m === 7 && dt.d >= 21) || (dt.m === 8 && dt.d <= 14); }
   function foodMult(campId) {
@@ -10459,26 +10385,7 @@
   }
   /* Stewards (land), captains (ships, airships) and wagon masters (caravans): a named person in charge while the owner is away.
      A rolled one may have a trait, a flaw, both, or neither. Their loyalty is a unit of its own, 'boss'. */
-  var BOSS_TRAITS = {
-    captain: [
-      { k: 'oldsalt', n: 'Old salt', what: 'Foul weather slows the ship half as much', fx: { weather: 1 } },
-      { k: 'trader', n: 'Born trader', what: '+10% profit', fx: { profit: 0.1 } },
-      { k: 'corsair', n: 'Corsair', what: 'Raid rolls +2', fx: { raidRoll: 2 } },
-      { k: 'beloved', n: 'Beloved', what: 'The crew warm to them faster', fx: { quarters: 1 } },
-      { k: 'hard', n: 'Hard-handed', what: 'The crew never mutiny, and never become devoted', fx: { hard: 1 } },
-      { k: 'fool', n: 'Lucky fool', what: 'Disasters become poor runs; windfalls become good runs', fx: { fool: 1 } },
-      { k: 'wary', n: 'Road-wise', what: 'Defense +1', fx: { def: 1 } },
-      { k: 'coralyn', n: 'Friend of Coralyn', what: 'Welcome in Coralyn, and trades with the sea elves, who pay well for what the deep cannot make', fx: { coralyn: 1 } }
-    ],
-    steward: [
-      { k: 'honest', n: 'Honest', what: 'Never skims, however restless the household', fx: { honest: 1 } },
-      { k: 'builder', n: 'Builder', what: 'What they build costs 10% less', fx: { builder: 1 } },
-      { k: 'soldierly', n: 'Soldierly', what: 'Soldiers count double for keeping order', fx: { order: 1 } },
-      { k: 'folk', n: 'Beloved of the folk', what: 'Unrest eases 1 more each month', fx: { unrest: -1 } },
-      { k: 'grasping', n: 'Grasping', what: 'Income +10%, but unrest +1 a month', fx: { inc: 0.1, unrest: 1 } },
-      { k: 'shrewd', n: 'Shrewd', what: 'Income +5%', fx: { inc: 0.05 } }
-    ]
-  };
+  var BOSS_TRAITS = PACK.BOSS_TRAITS;
   var BOSS_FLAWS = {
     captain: [
       { k: 'drinks', n: 'Drinks', what: 'Trade and raid rolls −1', fx: { rollMod: -1 } },
@@ -10504,19 +10411,7 @@
   var BOSS_WAGE = { steward: 20, captain: 30 };
   var SEND_METHODS = { caravan: { n: 'Our own caravan', fee: 0 }, carrier: { n: 'Hired carrier', fee: 0.05 }, bonded: { n: 'Bonded courier', fee: 0.1, safe: 1 } };
   var BOSS_RACES = [['Human', 40], ['Dwarf', 12], ['Halfling', 10], ['Gnome', 8], ['Orc', 7], ['Infernite', 6], ['Goliath', 5], ['Shellback', 4], ['Elf', 3], ['Dragonborn', 3], ['Kobold', 2]];
-  var BOSS_NAMES = {
-    Human: [['Alric', 'Bertram', 'Cedric', 'Dunstan', 'Edwin', 'Godric', 'Hamon', 'Ivo', 'Jory', 'Kendall', 'Leofric', 'Osric', 'Piers', 'Ranulf', 'Simon', 'Tobias', 'Walter', 'Wystan', 'Gareth', 'Oswin', 'Adela', 'Beatrix', 'Cecily', 'Edith', 'Elspeth', 'Godiva', 'Hawise', 'Ottilie', 'Joan', 'Lettice', 'Mabel', 'Matilda', 'Nest', 'Petronel', 'Rohese', 'Sabine', 'Wenna', 'Alys', 'Maud', 'Agnes'], ['Ashdown', 'Barrow', 'Cooper', 'Dunmore', 'Fletcher', 'Gale', 'Hartwell', 'Holt', 'Kemble', 'Larkin', 'Marsh', 'Northey', 'Pell', 'Reeve', 'Salter', 'Thatcher', 'Tolly', 'Underhill', 'Wainwright', 'Yarrow']],
-    Dwarf: [['Bjarni', 'Asgaut', 'Gorm', 'Halvard', 'Ivar', 'Kolbjorn', 'Orm', 'Ragnvald', 'Sten', 'Thrain', 'Ulf', 'Arn', 'Egil', 'Haakon', 'Knut', 'Leif', 'Asta', 'Dagny', 'Freydis', 'Gudrun', 'Helga', 'Jorunn', 'Ragna', 'Solveig', 'Thora', 'Vigdis', 'Yrsa', 'Brynja', 'Sigrid'], ['Anvilborn', 'Slagfist', 'Frostmantle', 'Deepdelve', 'Ironvein', 'Coalbeard', 'Stonewright', 'Hammerfell']],
-    Halfling: [['Alton', 'Cade', 'Eldon', 'Garret', 'Lyle', 'Milo', 'Osborn', 'Perrin', 'Roscoe', 'Wellby', 'Bree', 'Callie', 'Daisy', 'Jilly', 'Tansy', 'Posy', 'Merla', 'Nedda', 'Clover', 'Verna'], ['Reedmoor', 'Lakeside', 'Stiltwater', 'Eelbrook', 'Marshwell', 'Rushbank', 'Fenhollow', 'Willowdock', 'Mudfoot', 'Tallreed']],
-    Gnome: [['Alvyn “Al”', 'Brocc “Bix”', 'Dimble “Dim”', 'Fonkin “Fonk”', 'Orryn “Rin”', 'Pellidrin “Pell”', 'Carlin “Carl”', 'Wennaflo “Wen”', 'Nissaberra “Niss”', 'Zannimel “Zan”'], ['of Tickwhistle Works', 'of the Brass Lantern', 'of Copperwheel', 'of Gearsprung', 'of Fiddlebolt', 'of the Ninth Spring', 'of Sparkwright’s', 'of Tumbler & Key', 'of Glasswing', 'of Clockmere']],
-    Orc: [['Grul', 'Krag', 'Mog', 'Ront', 'Thokk', 'Ugar', 'Vrak', 'Dush', 'Gorza', 'Hruna', 'Kesh', 'Murza', 'Ovak', 'Shagga', 'Tarsk', 'Yrga', 'Bolg', 'Garra', 'Nazka', 'Ruk'], ['Og’knack', 'Mor’tak', 'Gor’mul', 'Vra’zun', 'Tul’gash', 'Sha’dok', 'Kra’vek', 'Dur’nash']],
-    Infernite: [['Ash', 'Mercy', 'Patience', 'Hope', 'Ember', 'Temperance', 'Solace', 'Vigil', 'Penance', 'Sorrow', 'Grace', 'Quiet', 'Faith', 'Thorn', 'Wren'], ['']],
-    Goliath: [['Thokar', 'Ulmeka', 'Raavik', 'Bhaltu', 'Kessra', 'Morga', 'Ruvak', 'Enneth', 'Tavu', 'Ilka', 'Orruk', 'Vashti', 'Gorrun', 'Halek', 'Maulo', 'Senna'], ['Rockcarrier', 'Longstride', 'Wolfwatcher', 'Stormwalker', 'Bearkiller', 'Highclimber', 'Fireheart', 'Threeblood', 'Ridgetaker', 'Snowfoot']],
-    Shellback: [['Gnabu', 'Ojo', 'Quoba', 'Sheshi', 'Tibor', 'Ubok', 'Wuxa', 'Yoren', 'Shellsby', 'Old Ponder'], ['']],
-    Elf: [['Aerindel', 'Calathae', 'Elowyn', 'Faelir', 'Ithrien', 'Lauriel', 'Mirathel', 'Nirilien', 'Quelassa', 'Sylvaen', 'Thalindor', 'Varethil'], ['']],
-    Dragonborn: [['Arkath', 'Belaxin', 'Draveth', 'Grisax', 'Hyrrin', 'Kaldrath', 'Maruvax', 'Nythin', 'Orrath', 'Pyraxin', 'Rhovax', 'Sevrin', 'Thalrath', 'Zorvath'], ['Ignis']],
-    Kobold: [['Brikki', 'Chizzik', 'Drekk', 'Fizzik', 'Gribbik', 'Hekka', 'Jikkit', 'Krizz', 'Mekkik', 'Nibbik', 'Pazzik', 'Rikkit', 'Skrik'], ['Ignis']]
-  };
+  var BOSS_NAMES = PACK.BOSS_NAMES;
   function bossRole(h) { return hasPeople(h) || h.kind === 'workshop' ? 'steward' : (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'caravan') ? 'captain' : ''; }
   function bossTitle(h) { return hasPeople(h) || h.kind === 'workshop' ? 'Steward' : h.kind === 'caravan' ? 'Wagon master' : 'Captain'; }
   function bossOf(h) { var b = (h.data || {}).boss; return b && b.name ? b : null; }
@@ -12253,24 +12148,7 @@
   var realm = {};
   var TEMPERS = { Ambitious: 'Reaches for more: raids, land, marriages', Cautious: 'Holds what it has; musters but rarely strikes', Greedy: 'Follows the money', Methodical: 'Plays the long game; every gift and every move has a purpose', Honourable: 'Keeps its word; won’t scheme', Zealous: 'Strikes at its enemies, whatever it costs', Scheming: 'Works in the dark: spies, bribes, knives' };
   var FACTION_KINDS = { house: 'Houses', shadow: 'Shadows', power: 'Powers' };
-  var REALM_SEED = [
-    ['dorn', 'House Dorn', 'house', 'house-dorn', 'Honourable', 5, 5, 3],
-    ['marloo', 'House Marloo', 'house', 'house-marloo', 'Cautious', 3, 3, 1],
-    ['ignis', 'House Ignis', 'house', 'house-ignis', 'Scheming', 4, 4, 1],
-    ['anvilborn', 'Clan Anvilborn', 'house', 'clan-anvilborn', 'Cautious', 4, 4, 1],
-    ['caspian', 'House Caspian', 'house', 'house-caspian', 'Methodical', 5, 3, 2],
-    ['ashvane', 'House Ashvane', 'house', 'house-ashvane', 'Ambitious', 2, 1, 0],
-    ['vornak', 'House Vor’nak', 'house', 'house-vornak', 'Honourable', 1, 4, 3],
-    ['orock', 'The Tribe of Orock', 'house', 'the-tribe-of-orock', 'Cautious', 1, 3, 0],
-    ['cult', 'The Spider Cult', 'shadow', 'spider-cult', 'Zealous', 3, 3, -3],
-    ['scales', 'The Red Scales', 'shadow', 'the-red-scales', 'Scheming', 4, 3, -3],
-    ['hand', 'The Black Hand', 'shadow', 'the-black-hand', 'Greedy', 3, 2, -2],
-    ['wolves', 'The Brinewolves', 'shadow', 'the-brinewolves', 'Greedy', 2, 3, -3],
-    ['church', 'The Church', 'power', 'akorianism', 'Zealous', 4, 2, 2],
-    ['empire', 'The Aurelian Empire', 'power', 'aurelian-empire', 'Ambitious', 5, 5, 2],
-    ['coralyn', 'Coralyn', 'power', 'the-city-state-of-coralyn', 'Cautious', 3, 3, 0],
-    ['thorn', 'The Thornwardens', 'power', 'the-thornwardens', 'Honourable', 2, 2, 1]
-  ];
+  var REALM_SEED = PACK.REALM_SEED;
   var REL_SEED = [['dorn', 'church', 1], ['dorn', 'empire', 1], ['dorn', 'wolves', -2], ['caspian', 'wolves', -3], ['ignis', 'ashvane', -2], ['ignis', 'anvilborn', 1],
     ['cult', 'scales', 2], ['cult', 'church', -3], ['cult', 'thorn', -3], ['hand', 'scales', -1], ['hand', 'cult', 1], ['ignis', 'hand', 3], ['orock', 'cult', -2], ['marloo', 'cult', -2], ['coralyn', 'cult', -2], ['church', 'ignis', -1], ['caspian', 'dorn', 3], ['church', 'thorn', 2], ['empire', 'scales', -2], ['marloo', 'hand', -1],
     ['vornak', 'dorn', 3], ['vornak', 'ignis', -1], ['vornak', 'caspian', -1], ['vornak', 'marloo', 1], ['vornak', 'thorn', 2], ['vornak', 'wolves', -2], ['vornak', 'cult', -1]];
@@ -12278,80 +12156,11 @@
   var VEILS = { scales: 'scaled folk in hoods', cult: 'something down in the dark', hand: 'people nobody will name', orock: 'giants in the hills, if you believe that sort of thing', coralyn: 'folk under the waves, if you believe sailors' };
   /* Minor factions: barons, small houses and elders, separate guilds, street gangs, and the inquisitor. Mostly quiet; trade and squabbles. */
   // [id, name, type, wiki slug, leader, liege/boss id, seat]
-  var MINOR_SEED = [
-    ['garrow', 'House Garrow', 'minorhouse', 'house-garrow', 'the Garrows', 'dorn', 'Loreaon'], ['voyle', 'House Voyle', 'minorhouse', 'house-voyle', 'the Voyles', 'marloo', 'Marloo'],
-    ['ogknack', 'House Og’knack', 'minorhouse', 'house-ogknack', 'the Og’knacks', 'marloo', 'Marloo'], ['dncouncil', 'The Dragonsneck Council', 'elders', 'the-dragonsneck-council', 'the six elders', 'ignis', 'Dragonsneck'],
-    ['merchants', 'The Merchants’ Company', 'guild', 'the-guilds-of-doresmere', 'the Company', 'caspian', 'Crisfey'], ['shipwrights', 'The Shipwrights of Keelhaven', 'guild', 'the-guilds-of-doresmere', 'the master shipwrights', 'caspian', 'Keelhaven'],
-    ['salters', 'The Salters', 'guild', 'the-guilds-of-doresmere', 'the salt-masters', 'caspian', 'Brinewick'], ['weavers', 'The Weavers and Dyers', 'guild', 'the-guilds-of-doresmere', 'the guild masters', 'caspian', 'Dyer’s Ford'],
-    ['ferrymen', 'The Ferrymen and Bargemen', 'guild', 'the-guilds-of-doresmere', 'the river masters', 'dorn', 'the Kingsrun'], ['millers', 'The Millers', 'guild', 'the-guilds-of-doresmere', 'the Millers’ masters', '', 'every mill'],
-    ['tinkers', 'The Tinkers’ Guild', 'guild', 'gnomes-of-the-isles', 'the workshop masters', 'anvilborn', 'Stonehelm'],
-    ['lamplighters', 'The Lamplighters', 'gang', 'the-dornish-underworld', 'their night-boss', 'hand', 'Loreaon'], ['tidecutters', 'The Tidecutters', 'gang', 'the-dornish-underworld', 'their skippers', 'hand', 'Crisfey'],
-    ['forgers', 'The Hornmarket forgers', 'gang', 'the-dornish-underworld', 'the coiners', 'hand', 'Hornmarket'], ['highwaymen', 'The Crown Road highwaymen', 'gang', 'the-dornish-underworld', 'their captain', 'hand', 'the Crown Lands'],
-    ['inquisitor', 'The Imperial Inquisitor', 'envoy', 'aurelian-empire', 'the inquisitor', 'empire', 'his ship'],
-    ['hydra', 'Hydra’s Hold', 'company', 'hydras-hold', 'Marten Coyle', '', 'Hydra’s Hold']
-  ];
+  var MINOR_SEED = PACK.MINOR_SEED;
   // Knights hold the castles; barons hold the towns and cities. Equal in rank, both sworn to the district lord.
-  var KNIGHTS = [['anvilgate', 'Anvilgate', 'Ser Bodvar Anvilborn', 'anvilborn'], ['ashgrove', 'Ashgrove', 'Dame Brenna Thorne', 'marloo'], ['brinehold', 'Brinehold', 'Dame Maren Crane', 'caspian'],
-    ['caspian-castle', 'Caspian Castle', 'Ser Aldous Penn', 'caspian'], ['crowns-rest', 'Crown’s Rest', 'Ser Garrick Holt', 'dorn'], ['dornhold', 'Dornhold', 'Ser Hugh Maddox', 'dorn'],
-    ['fangwatch', 'Fangwatch', 'Ser Sarkh Ignis', 'ignis'], ['fernhold', 'Fernhold', 'Ser Godric Marsh', 'marloo'], ['galecliff', 'Galecliff', 'Ser Osric Wendell', 'caspian'],
-    ['greywatch', 'Greywatch', 'Dame Astrid Anvilborn', 'anvilborn'], ['kestrel-tower', 'Kestrel Tower', 'Dame Cecily Dunmore', 'caspian'], ['kingswatch', 'Kingswatch', 'Sir Roderick Garrow', 'dorn'],
-    ['lagoonwatch', 'Lagoonwatch', 'Ser Tomas Fenwick', 'marloo'], ['queenswatch', 'Queenswatch', 'Sir Osmund Garrow', 'dorn'], ['redcrest', 'Redcrest', 'Dame Durga Vor’nak', 'vornak'],
-    ['rivercross', 'Rivercross', 'Ser Wat Pellam', 'vornak'], ['scalehold', 'Scalehold', 'Dame Vessa Ignis', 'ignis'], ['seaward', 'Seaward', 'Ser Edric Saltonstall', 'caspian'],
-    ['snowcrown', 'Snowcrown', 'Ser Hrolf Shieldbrow', 'anvilborn'], ['thornbury', 'Thornbury', 'Ser Piers Ashby', 'caspian'], ['westmoor', 'Westmoor', 'Ser Hob Ainsley', 'marloo'],
-    ['shieldrock', 'Shieldrock', 'Ser Maud Fenner', 'vornak'], ['stormhold', 'Stormhold', 'Ser Wystan Carrow', 'vornak'], ['wyrmgate', 'Wyrmgate', 'Ser Kazrith Ignis', 'ignis'],
-    ['tuskpoint', 'Tuskpoint', 'Ser Hrask Mor’tak', 'vornak'], ['gorthul', 'Gor’thul', 'Ser Brakk Vor’nak', 'vornak'], ['mournwatch', 'Mournwatch', 'Ser Aldric Venn', 'vornak'], ['brackenhold', 'Brackenhold', 'Dame Isolde Brack', 'vornak'],
-    ['tidehold', 'Tidehold', 'Ser Corvax Ashvane', 'ignis'], ['clawrock', 'Clawrock', 'Ser Drazhar Ignis', 'ignis'], ['westclaw', 'Westclaw', 'Dame Ssirra Ignis', 'ignis'],
-    ['duskmoor', 'Duskmoor', 'Ser Corin Vale', 'marloo'],
-    ['stagholt', 'Stagholt', 'Ser Hamon Leigh', 'dorn'], ['silverguard', 'Silverguard', 'Ser Wilmot Grey', 'dorn'], ['southgate', 'Southgate', 'Dame Elys Morrow', 'dorn'], ['saltgate', 'Saltgate', 'Ser Tobin Rook', 'dorn'],
-    ['eastwatch', 'Eastwatch', 'Ser Lucan Tamsin', 'caspian'], ['highcliff', 'Highcliff', 'Dame Rowena Caspian', 'caspian'], ['riverholt', 'Riverholt', 'Ser Bertram Coombe', 'caspian'],
-    ['ironbrow', 'Ironbrow', 'Dame Sigrun Shieldbrow', 'anvilborn'], ['chasewatch', 'Chasewatch', 'Ser Torvald Ironwheel', 'anvilborn'], ['hammerhold', 'Hammerhold', 'Ser Brokk Slagfist', 'anvilborn']];
+  var KNIGHTS = PACK.KNIGHTS;
   // [slug, name, liege, dwarf town?]
-  var BARONS = [
-    ['akorsrest', 'Akorsrest', 'caspian', 0, 'Baron Dunstan Larkin'],
-    ['pilgrims-cross', 'Pilgrim’s Cross', 'caspian', 0, 'Baron Oswald Penrose'],
-    ['aldermere', 'Aldermere', 'dorn', 0, 'Baroness Maud Ashdown'],
-    ['highford', 'Highford', 'vornak', 0, 'Baron Piers Ashdown'],
-    ['kingsdelve', 'Kingsdelve', 'dorn', 1, 'Baron Leif Ironvein'],
-    ['oxbow', 'Oxbow', 'dorn', 0, 'Baron Dunstan Hartwell'],
-    ['reedmarsh', 'Reedmarsh', 'dorn', 0, 'Baron Kendall Underhill'],
-    ['crownsgate', 'Crownsgate', 'dorn', 0, 'Lord Severin Caspian'],
-    ['kingsmere', 'Kingsmere', 'dorn', 0, 'Baron Aldo Crane'],
-    ['silverton', 'Silverton', 'dorn', 0, 'Baron Merek Dunn'],
-    ['blackpit', 'Blackpit', 'ignis', 0, 'Baron Nythin Ignis'],
-    ['cindervein', 'Cindervein', 'ignis', 1, 'Baron Krizz Ignis'],
-    ['emberford', 'Emberford', 'ignis', 0, 'Baron Grisax Ignis'],
-    ['petalhaven', 'Petalhaven', 'vornak', 0, 'Baron Hamund Reeve'],
-    ['fogmeet', 'Fogmeet', 'vornak', 0, 'Baroness Ghora Mor’tak'],
-    ['greyslope', 'Greyslope', 'vornak', 0, 'Baron Tobin Hale'],
-    ['pinehollow', 'Pinehollow', 'ignis', 0, 'Baron Vosk Ignis'],
-    ['timberfall', 'Timberfall', 'ignis', 0, 'Baron Vorrek Ignis'],
-    ['sootbury', 'Sootbury', 'ignis', 0, 'Baroness Tikka Ignis'],
-    ['redhollow', 'Redhollow', 'ignis', 0, 'Baron Oswin Pike'],
-    ['bronzewater', 'Bronzewater', 'ignis', 0, 'Baron Ilvax Ashvane'],
-    ['coldwater', 'Coldwater', 'anvilborn', 0, 'Baron Ulf Anvilborn'],
-    ['deepholm', 'Deepholm', 'anvilborn', 1, 'Baron Asgaut Frostmantle'],
-    ['fallowmead', 'Fallowmead', 'anvilborn', 0, 'Baron Ragnvald Coalbeard'],
-    ['highvale', 'Highvale', 'anvilborn', 1, 'Baron Knut Anvilborn'],
-    ['hollinford', 'Hollinford', 'anvilborn', 0, 'Baron Ivo Gale'],
-    ['hornmarket', 'Hornmarket', 'anvilborn', 0, 'Baron Egil Coalbeard'],
-    ['ironhearth', 'Ironhearth', 'anvilborn', 1, 'Baron Egil Frostmantle'],
-    ['brinewick', 'Brinewick', 'caspian', 0, 'Baron Hamon Hartwell'],
-    ['dyers-ford', 'Dyer’s Ford', 'caspian', 0, 'Baron Gareth Dunmore'],
-    ['gullcrest', 'Gullcrest', 'caspian', 0, 'Baron Tobias Thatcher'],
-    ['horsefair', 'Horsefair', 'caspian', 0, 'Baron Wystan Thatcher'],
-    ['keelhaven', 'Keelhaven', 'caspian', 0, 'Baroness Cecily Wainwright'],
-    ['marblecut', 'Marblecut', 'caspian', 1, 'Baron Halvard Granitehand'],
-    ['tarrow', 'Tarrow', 'caspian', 0, 'Baron Alric Cooper'],
-    ['vinewall', 'Vinewall', 'caspian', 0, 'Baron Wystan Ashdown'],
-    ['whitesands', 'Whitesands', 'caspian', 0, 'Baron Piers Dunmore'],
-    ['copperbrook', 'Copperbrook', 'caspian', 1, 'Baroness Ragna Greenvein'],
-    ['shepherds-rest', 'Shepherd’s Rest', 'marloo', 0, 'Baroness Rohese Hartwell'],
-    ['thornwick', 'Thornwick', 'marloo', 0, 'Baron Ranulf Cooper'],
-    ['bellowsbrook', 'Bellowsbrook', 'marloo', 1, 'Baron Rurik Bellows'],
-    ['hogshead', 'Hogshead', 'marloo', 0, 'Baron Alric Wainwright'],
-    ['north-coast-town', 'Hermitsbay', 'marloo', 0, 'Baroness Agnes Hartwell'],
-    ['downside', 'Downside', 'marloo', 0, 'Baron Edwy Tallow'],
-    ['lastfield', 'Lastfield', 'marloo', 0, 'Baroness Wenna Fairley']];
+  var BARONS = PACK.BARONS;
   // A Dornish name and title for a baron or knight nobody has named yet: dwarves in dwarf towns, Ignis blood in the Emberwood.
   function rollLord(kind, liege, dwarf) {
     var race = dwarf || liege === 'anvilborn' && Math.random() < 0.7 ? 'Dwarf' : liege === 'ignis' && Math.random() < 0.7 ? 'Dragonborn' : 'Human';
@@ -12450,14 +12259,7 @@
   /* Mindsets: what each great house does with the money left after its fixed costs.
      start = months of income in the coffers at the start; court, mil and inv are shares of what is free each month; the rest is saved.
      Military spending sets how strong the house stays. Investment goes into the house's own district and slowly lifts what it earns. */
-  var ECON_MIND = {
-    dorn: { repay: 0.25, lend: 0.2, borrow: 0.8, start: 6, cap: 9, court: 0.50, mil: 0.14, inv: 0.18, dist: 'crownlands', line: 'Keeps a great court and a standing army, and pays for roads, walls and markets across the Crownlands.', buys: ['mends the king’s roads', 'raises a new market hall', 'repairs the walls', 'builds a bridge'] },
-    caspian: { lend: 1, borrow: 0, start: 10, cap: 14, court: 0.38, mil: 0.10, inv: 0.34, dist: 'golden coast', line: 'Merchant lords who put their money back into ports, warehouses and ships, and keep a deep purse.', buys: ['widens the quays', 'builds a new warehouse row', 'dredges the harbour', 'lays a new slipway'] },
-    ignis: { repay: 0.6, lend: 0.3, borrow: 0.5, start: 5, cap: 7, court: 0.40, mil: 0.16, inv: 0.16, dist: 'emberwood', line: 'Spends on hired hands, favours and intrigue as much as on timber and roads, and keeps its books close.', buys: ['cuts a new timber road', 'builds a sawmill', 'opens a new charcoal ground', 'raises a toll house'] },
-    anvilborn: { lend: 0.5, borrow: 0, start: 11, cap: 16, court: 0.22, mil: 0.16, inv: 0.24, dist: 'greywall holds', line: 'Hoards gold like the dwarves it is, and spends on mines, forges and deep halls.', buys: ['sinks a new shaft', 'builds a bigger forge', 'cuts a new hall', 'paves the mountain road'] },
-    marloo: { lend: 0, borrow: 0.5, start: 3, cap: 5, court: 0.52, mil: 0.15, inv: 0.12, dist: 'wildreach', line: 'Cautious and modest: a comfortable household, a small garrison and a little put by for the wild country.', buys: ['clears new fields', 'mends the river road', 'builds a granary', 'raises a watchtower'] },
-    vornak: { repay: 0.5, lend: 0, borrow: 1, start: 1.3, cap: 2.3, court: 0.22, mil: 0.62, inv: 0.04, dist: 'strait march', line: 'Poor and proud: nearly everything goes on soldiers and cutters, and little is left to build with.', buys: ['patches the fog road', 'mends a granary roof'] }
-  };
+  var ECON_MIND = PACK.ECON_MIND;
   function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
   var ECON_LORD = PACK.ECON_LORD;
@@ -13964,7 +13766,7 @@
     war: { label: 'War', d: [-4, -8, -14], len: 180, bad: true, labour: [1.05, 1.1, 1.2], lux: [1.05, 1.1, 1.2], cost: [0.08, 0.15, 0.25], say: 'War has come to the district' },
     plague: { label: 'Plague', d: [-5, -10, -16], len: 120, bad: true, labour: [1.1, 1.2, 1.4], say: 'A sickness is spreading' }
   };
-  var EV_SEA = { 'Golden Coast': 10, 'Emberwood': 5 };   // summer pirate chance by district: the ports that live off the sea lanes
+  var EV_SEA = PACK.EV_SEA;   // summer pirate chance by district: the ports that live off the sea lanes
   function evStrName(e) { return (EV_KINDS[e.kind] && EV_KINDS[e.kind].bad ? EV_STR : ['small', 'fair', 'great'])[e.str]; }
   function evRegion(articleId) { var a = articleId ? articleById(articleId) : null, f = (a && a.fields) || {}; return String(f.Region || '').replace(/\[\[|\]\]/g, '').toLowerCase(); }
   function evActive(campId) {
@@ -14012,7 +13814,7 @@
   var HIST = null;
   function loadHistory() {
     if (HIST) return Promise.resolve(HIST);
-    return fetch('history.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) { HIST = d || {}; return HIST; });
+    return fetch(PACK.historyFile, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) { HIST = d || {}; return HIST; });
   }
   // The baked start: every campaign takes the same hundred years of history from history.json, so a world always begins the same way.
   function histApply(R, campId) {
@@ -14255,25 +14057,7 @@
   function bump(R, a, bId, d) { if (bId === 'party') { a.party = clamp(num(a.party, 0) + d, -3, 3); return; } var b = R.factions.filter(function (x) { return x.id === bId; })[0]; a.rel[bId] = clamp(relOf(a, bId) + d, -3, 3); if (b) b.rel[a.id] = clamp(relOf(b, a.id) + d, -3, 3); }
   // One month for one faction: returns { text (truth), rumour (what folk say), party (touches the party) }.
   // Petty doings: most months, this is all that happens. [truth, rumour] — rumours about secret factions are veiled later.
-  var REALM_FLAVOR = {
-    dorn: [['King Rook rides out to a tourney and unhorses three knights. The court is very pleased with itself.', 'The king won the joust at Loreaon again. Of course he did.'], ['Prince Desmond and Prince Rook quarrel over a horse. The queen settles it.', 'The twin princes aren’t speaking this week.'], ['The king asks, again, why his airship isn’t finished. Nobody has a good answer.', 'They say the king shouted at a gnome.'], ['Princess Elinor turns down another suitor.', 'Princess Elinor sent another suitor home with his gifts.'], ['The crown argues with the Church over who tries a drunken priest.', '']],
-    marloo: [['Lord Edmund Marloo takes in another cartload of runaway serfs, and another western lord complains.', 'Marloo’s taking in runaways again.'], ['Corwin Marloo loses a great deal at dice.', 'Young Corwin Marloo owes half the taverns in town.'], ['Marloo’s elders argue for a week over a new well.', ''], ['A western lord sends Marloo an angry letter about his missing serfs. Marloo sends back a polite one.', ''], ['Marloo hires more watchmen for the walls, just in case.', 'More guards on Marloo’s walls lately.']],
-    ignis: [['Lord Vaerath Ignis hosts a feast under the red ancestor’s head. Half the guests are frightened, which is the point.', 'Dragonsneck threw a feast. The guests are still talking about the skull.'], ['An Ignis elder quietly blocks a vote on another house’s council.', ''], ['The Flamekeeper adds three names to the blood rolls.', 'Three new blooded Ignis this month.'], ['Ignis troglodytes get into a brawl with Dragonsneck dockhands.', 'Lizard-men and dockers at it again in Dragonsneck.'], ['Ignis turns away a petition from House Ashvane without reading it.', '']],
-    anvilborn: [['Lord Wulf Anvilborn refuses, again, to share the secret of Dornish Steel with the human smiths.', 'Steel’s gone up again. Blame the dwarves.'], ['A dwarf and a gnome come to blows in Stonehelm over a rune.', 'Dwarves and gnomes brawling in Stonehelm. Must be a day ending in y.'], ['The clans of Stonehelm squabble over who gets a new hall.', ''], ['A Stonehelm caravan comes down the mountain late, and the merchants grumble.', 'The steel caravans are running late.'], ['An Anvilborn clansman goes missing in the deep tunnels. The clan doesn’t talk about it.', '']],
-    caspian: [['Lord Harold Caspian presses the crown again for a share of the strait tolls.', 'Caspian wants a cut of the strait tolls. The king’s not keen.'], ['A Caspian galley is launched at Keelhaven. The whole town turns out.', 'A new galley went down the slipway at Keelhaven.'], ['Matchmakers circle the young Lord Caspian. He isn’t interested.', 'Every mother in Crisfey is after Lord Caspian.'], ['The navy hangs two Brinewolves at Crisfey.', 'Two pirates hanged at Crisfey harbour.'], ['Caspian raises the harbour dues in Crisfey by a penny. The merchants howl.', 'Harbour dues are up at Crisfey.']],
-    ashvane: [['Tazmira Ashvane wins a vote for the common quarter on the Dragonsneck council, against Ignis.', 'The Commonspeaker beat Ignis on the council.'], ['An Ashvane ship comes home with a good cargo.', ''], ['An Ashvane ship beats an Ignis ship into Dragonsneck harbour by a day, and the whole common quarter hears about it.', 'The bronzes beat the reds home again.'], ['Ashvane kobolds and Ignis kobolds trade insults at the market.', '']],
-    vornak: [['Grosh Vor’nak rides the fog roads himself for a week, and three outlaws hang at a crossroads.', 'The old Marshal’s been out on the roads again.'], ['A Vor’nak cutter runs down a toll-dodger in the strait and tows her into Shieldrock.', 'Somebody tried to slip the strait toll. They didn’t.'], ['The Vor’naks bury another old soldier on the battle slopes, with the whole garrison standing in the fog.', ''], ['Lord Caspian writes to the Marshal about the tolls again. The Marshal sends the letter on to the king, unanswered.', 'Caspian’s asking the orcs for a cut of the tolls. Good luck to him.'], ['An Ignis envoy and a Vor’nak captain spend a whole dinner being very polite to each other.', ''], ['Travellers go missing on the fog road. The Vor’naks blame the fog and double the night patrols.', 'Folk are going missing on the fog road again.']],
-    orock: [['The goliaths take part of a merchant’s cargo in the hills, and leave him with bruises and a story.', 'Another merchant swears giants robbed him in the Quivering Hills.'], ['Kavak Stonehand is challenged for the chieftaincy, and wins.', ''], ['The goliaths kill a giant spider at the edge of the hills.', 'A huge dead spider was found near the river, its head crushed.']],
-    cult: [['The cult takes a few goats and a shepherd’s boy from a village on the edge of the Silken Woods.', 'The woods took another child.'], ['The cult breeds a new clutch of spiders in its dens.', ''], ['Seryth Orridane’s raiders scout a western village and move on.', 'Strange webs on the fences in a western village.'], ['A cult agent in the east is promoted for good work.', '']],
-    scales: [['Vorin ’Rdomnai culls a member he doesn’t trust.', ''], ['The Scales pay their usual gold into the Broodgate.', ''], ['A Red Scales envoy is kept comfortable in the Quiet Warrens for a week.', '']],
-    hand: [['The Hand fences a nobleman’s stolen rings in three towns at once.', 'A lord’s rings turned up for sale in Crisfey.'], ['A Hand forger is very busy this month.', 'There are a lot of new travel papers going round.'], ['The Hand sells protection to a new tavern.', ''], ['The Hand buys silk and venom at the Undermarket.', '']],
-    wolves: [['A Caspian merchantman vanishes off the north coast. Nothing from her hold ever turns up for sale.', 'Another Caspian ship gone in the north. The wolves never sell Caspian cargo, they say. Odd, that.'], ['The Brinewolves take a fishing boat and let the crew row home.', 'Pirates took a fishing boat off the north coast.'], ['The Brinewolves sit quiet at Wreckholm.', ''], ['A Brinewolf ship is seen off the coast and gone by morning.', 'Black sails off the north coast at dawn.']],
-    guilds: [['The weavers threaten to lay down their shuttles over the price of wool.', 'The weavers are grumbling again.'], ['The salters catch a smuggler and make an example of him.', 'The salters hanged a man for selling his own salt.'], ['The Merchants’ Company throws a dinner, and three lords owe it favours afterwards.', ''], ['The shipwrights of Keelhaven fine a man for teaching his nephew the trade.', ''], ['A human smith complains loudly about the price of Dornish Steel.', 'Steel prices, again.']],
-    church: [['Father Aelthir preaches against the Hollow Court in the Grand Temple.', 'The High Father’s sermon this week was a fierce one.'], ['A village priest is accused of selling indulgences.', ''], ['The Church and the crown argue about the tithe.', 'The bishops and the king are at it over money again.'], ['Pilgrims crowd the road to Petalhaven.', 'The pilgrim road is packed this month.'], ['A saint’s bones are said to have wept. The Church sends someone to look.', 'They say a saint’s bones wept in a village church.']],
-    empire: [['An imperial merchant house opens a new office in Crisfey.', 'Imperial merchants are setting up in Crisfey.'], ['An imperial envoy visits Loreaon, dines with the king, and leaves.', ''], ['Word from the mainland: a far kingdom of the empire has a new prince.', 'News from the mainland: some prince or other.'], ['The imperial inquisitor’s ship is said to be on its way.', 'An inquisitor is coming from the mainland, they say.']],
-    coralyn: [['Coralyn nudges another current to keep ships off its reefs.', 'Sailors say the currents off the Quilted Sea have shifted again.'], ['Queen Maerys sends a quiet warning to the sea elves: stay away from the isles.', ''], ['Sea elves pull a drowning sailor from the water and ask him to keep quiet.', 'A sailor swears an elf pulled him out of the sea.']],
-    thorn: [['Grandmaster Halric Vane sends a patrol into the woods near the strait.', 'Thornwardens were seen riding west.'], ['The Thornwardens burn a nest of spiders on the coast.', 'The paladins burned a spiders’ nest near the strait.'], ['A Thornwarden knight is consecrated on the Blooming Isle.', '']]
-  };
+  var REALM_FLAVOR = PACK.REALM_FLAVOR;
   // How a d100 turns into a month: mostly nothing, some petty doings, now and then a real move, and very rarely something big.
   function realmBand(n) { return n <= 40 ? 'quiet' : n <= 70 ? 'petty' : n <= 90 ? 'small' : n <= 97 ? 'notable' : n <= 99 ? 'rare' : 'great'; }
   var SMALL_D20 = [10, 11, 13, 14, 15, 17, 18, 4, 13, 10], NOTABLE_D20 = [5, 6, 12, 16, 19, 3, 2];
@@ -15706,7 +15490,7 @@
   var ENTER_AT = 6.5;         // zoom (times the fitted size) at which a city opens
   var EXIT_AT = 0.72;         // zoom out below this on a city map to go back to the isles
   var WORLD_ENTER = 34;       // zoom (times the fitted size) at which the isles open from the world map
-  var WORLD = { w: 2048, h: 1024, src: 'maps/world-flat.webp', name: 'Avarenth', isles: [0.7529, 0.2822], dots: [], loaded: false };
+  var WORLD = PACK.WORLD;
   function isWorld() { return AT.key === 'world'; }
   function loadWorld() {
     if (WORLD.loaded) return Promise.resolve(WORLD);
