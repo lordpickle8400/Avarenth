@@ -3107,7 +3107,6 @@
 
   var ABILITIES = [['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'], ['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']];
   var SKILLS = [['Acrobatics', 'dex'], ['Animal Handling', 'wis'], ['Arcana', 'int'], ['Athletics', 'str'], ['Deception', 'cha'], ['History', 'int'], ['Insight', 'wis'], ['Intimidation', 'cha'], ['Investigation', 'int'], ['Medicine', 'wis'], ['Nature', 'int'], ['Perception', 'wis'], ['Performance', 'cha'], ['Persuasion', 'cha'], ['Religion', 'int'], ['Sleight of Hand', 'dex'], ['Stealth', 'dex'], ['Survival', 'wis']];
-  var SPELL_SOURCES = ['Class', 'Universal', 'Tome'];
 
   /* ================= State ================= */
   var cfg = window.AVARENTH_CONFIG || {};
@@ -3561,7 +3560,7 @@
       return;
     }
     $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', wealth: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', monsters: 'monsters', fauna: 'monsters', npcs: 'npcs', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
+    var section = ({ '': 'map', map: 'map', pins: 'map', 'map-edit': 'map', wiki: 'wiki', a: 'wiki', 'new': 'wiki', edit: 'wiki', builder: 'wiki', customize: 'wiki', campaign: 'wiki', 'campaign-edit': 'wiki', party: 'party', supplies: 'supplies', travel: 'map', 'journey-rules': 'journey-rules', shops: 'shops', shop: 'shops', 'shop-edit': 'shops', holdings: 'holdings', realm: 'realm', wealth: 'realm', battles: 'battles', reputation: 'reputation', crimes: 'crimes', spells: 'spells', 'spell-new': 'spells', 'spell-edit': 'spells', homebrew: 'homebrew', fauna: 'monsters', calendar: 'map', weather: 'map', subclasses: 'party', characters: 'party', c: 'party', build: 'party', 'level-up': 'party', multiclass: 'party', rules: 'rules', members: 'members', support: 'support', now: 'screen', recap: 'screen', combat: 'screen', loot: 'screen', quests: 'screen', npcs: 'screen', monsters: 'screen', screen: 'screen'})[r.name] || '';
     var camp = activeCamp(), cs = camp ? '/' + encodeURIComponent(camp.slug) : '';
     $tabs.innerHTML = tabsHtml(NAV, section, function (k) { return k === 'wiki' && camp ? '#/campaign/' + encodeURIComponent(camp.slug) : k === 'map' ? '#/map/isles' : '#/' + k + (CAMP_ROUTES[k] ? cs : ''); });
     $tabs.hidden = false;
@@ -3632,9 +3631,7 @@
       case 'recap': return renderRecap();
       case 'combat': return renderCombat();
       case 'loot': return renderLoot();
-      case 'supplies': return renderSupplies();
       case 'quests': return renderQuests();
-      case 'party': case 'supplies': return renderSupplies();
       case 'calendar': return renderCalendar(r.arg);
       case 'weather': return renderWeather(r.arg);
       default: return renderAtlas('');
@@ -4033,7 +4030,7 @@
         '<div class="actions"><button type="button" class="btn primary" data-act="backup">Download a backup</button></div>' + (ui.lastBackup ? '<p class="note">Last one: ' + esc(ui.lastBackup) + '</p>' : '') + '</section>' : '') + '</div>';
   }
   var BACKUP_TABLES = ['articles', 'article_secrets', 'templates', 'settings', 'profiles', 'campaigns', 'campaign_members', 'campaign_pins', 'table_pins', 'maps', 'map_markers', 'places', 'characters',
-    'crimes', 'reputation', 'travel_state', 'travel_log', 'shops', 'holdings', 'holding_secrets', 'estates', 'realm', 'custom_subclasses', 'spells', 'libraries', 'library_tomes', 'homebrew', 'quests', 'quest_notes', 'combats'];
+    'crimes', 'reputation', 'travel_state', 'travel_log', 'shops', 'holdings', 'holding_secrets', 'estates', 'realm', 'custom_subclasses', 'spells', 'libraries', 'library_tomes', 'homebrew', 'quests', 'quest_notes', 'combats', 'party_resources', 'holding_requests', 'tickets', 'ticket_votes'];
   function downloadBackup() {
     toast('Gathering everything…');
     var out = { app: 'Meridian Worlds', made: new Date().toISOString(), tables: {} }, PAGE = 1000;
@@ -4051,7 +4048,7 @@
     }
     BACKUP_TABLES.reduce(function (p, t) { return p.then(function () { return grab(t); }); }, Promise.resolve()).then(function () {
       var day = new Date().toISOString().slice(0, 10), blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'avarenth-backup-' + day + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      a.href = URL.createObjectURL(blob); a.download = 'meridian-backup-' + day + '.json'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       var n = Object.keys(out.tables).reduce(function (t, k) { return t + (Array.isArray(out.tables[k]) ? out.tables[k].length : 0); }, 0);
       try { localStorage.setItem('av-last-backup', day); } catch (e) { }
@@ -8521,11 +8518,6 @@
   /* ================= Maps ================= */
   function mapById(id) { for (var i = 0; i < maps.length; i++) if (maps[i].id === id) return maps[i]; return null; }
   function mapsFor(campId) { return maps.filter(function (m) { return (m.campaign_id || null) === (campId || null) && (dmView() || m.visible_to_players); }); }
-  function mapList(list) {
-    return '<div class="list">' + list.map(function (m) {
-      return '<a class="row" href="#/map/' + encodeURIComponent(m.id) + '"><span class="row-main"><b>' + esc(m.name) + '</b><span>Map' + (dmView() && !m.visible_to_players ? ' · hidden from players' : '') + '</span></span></a>';
-    }).join('') + '</div>';
-  }
   function mapImageUrl(path) {
     if (/^(\.\/|https?:)/.test(String(path || ''))) return Promise.resolve(path);   // a picture shipped with the app itself
     var hit = mapUrls[path];
@@ -9311,7 +9303,6 @@
   var CRAFT_Q = [['Rough', 0.5], ['Sound', 1], ['Good', 1.25], ['Fine', 1.5], ['Masterwork', 2]];
   function craftQ(total) { total = num(total, 0); return total >= 25 ? 4 : total >= 20 ? 3 : total >= 15 ? 2 : total >= 10 ? 1 : 0; }
   function craftOf(s) { var k = s.craft && typeof s.craft === 'object' ? s.craft : (s.craft = {}); ['tools', 'jobs', 'offers', 'log'].forEach(function (x) { if (!Array.isArray(k[x])) k[x] = []; }); if (!k.fame || typeof k.fame !== 'object') k.fame = {}; return k; }
-  function craftKey(t) { return String(t).replace(/['’]/g, '’'); }
   // Tools the character is trained with: from their class and background, plus any they tick here.
   function craftTools(s) {
     var cd = classOf(s), bg = SRD && s.background ? SRD.backgrounds[s.background] : null, txt = [(cd && cd.tools) || '', bgToolText(s, bg)].join(' ').toLowerCase().replace(/['’]/g, '');
@@ -9655,7 +9646,6 @@
   var WEAPON_ARMOR = ['sw', 'mw', 'rw', 'am', 'la', 'ma', 'ha', 'sh'];
   var SELL_MULT = { Hostile: null, Cold: 1.25, Neutral: 1, Friendly: 0.95, Allied: 0.9, Devoted: 0.8 };   // what they charge
   var BUY_MULT = { Hostile: null, Cold: 0.4, Neutral: 0.5, Friendly: 0.55, Allied: 0.6, Devoted: 0.65 };  // what they pay for your goods
-  var RECOG_DC = 15;
   var shops = [], places = [];
 
   function loadShops() {
@@ -9846,18 +9836,6 @@
   function toggleImportant(shop, i) {
     var r = (shop.stock || [])[i]; if (!r) return;
     r.imp = !r.imp; saveShop(shop, r.imp ? 'Marked important: it sells slowly and never vanishes' : 'No longer marked important'); render();
-  }
-  function usedGoodsSection(campId) {
-    var day = travel[campId] ? num(travel[campId].day, 1) : null, rows = [];
-    shops.filter(function (sh) { return sh.campaign_id === campId; }).forEach(function (sh) {
-      (sh.stock || []).forEach(function (r) { if (r.used) rows.push({ r: r, sh: sh }); });
-    });
-    if (!rows.length) return '';
-    rows.sort(function (a, b) { return (b.r.imp ? 1 : 0) - (a.r.imp ? 1 : 0) || a.r.n.localeCompare(b.r.n); });
-    return '<section class="block"><h2 class="sec-title">Second-hand goods<small>What the party has sold, and where it is now</small></h2><div class="tbl">' + rows.map(function (x) {
-      var away = !onShelf(x.r, day);
-      return '<a class="tbl-row" href="#/shop/' + encodeURIComponent(x.sh.id) + '" style="color:inherit;text-decoration:none"><div class="main"><b>' + (x.r.imp ? '★ ' : '') + esc(x.r.n) + '</b><span>' + esc(away ? 'On its way to ' + x.sh.name + ' (day ' + x.r.hold + ')' : 'At ' + x.sh.name) + (x.r.by ? ' · sold by ' + esc(x.r.by) : '') + (x.r.hops ? ' · changed hands ' + x.r.hops + (x.r.hops === 1 ? ' time' : ' times') : '') + '</span></div></a>';
-    }).join('') + '</div><p class="note" style="margin:6px 0 0">Anything the party sells stays on the shelf until someone buys it. Most of it is bought within a few weeks; now and then it turns up in another shop. ★ Important pieces sell slowly, and when they do sell they always turn up somewhere else.</p></section>';
   }
 
   // Opening a shop: empty shelves get stocked, and shelves left alone for a couple of days or more drift.
@@ -10500,7 +10478,7 @@
     "Artist's studio": 'artist', Clockworks: 'clockwork tinker' };
   var KEEPER_ROAD = { 'Wandering blacksmith': 'smith', 'Roving armorer': 'armourer', 'Traveling alchemist': 'alchemist', Herbalist: 'herbalist', Tinker: 'tinker', Bowyer: 'bowyer', 'Cloth merchant': 'tailor', 'Map seller': 'cartographer', 'Instrument seller': 'instrument maker' };
   // The goods a trade makes, beyond weapons, armour, tools and potions: these take the keeper's quality too.
-  var TRADE_GOODS = { "Artist's studio": ['art'], Clockworks: ['hp', 'hc', 'cw'], 'Tailor & outfitter': ['c'], 'Map seller': ['g'], 'Instrument seller': ['i'] };
+  var SHOP_GOODS = { "Artist's studio": ['art'], Clockworks: ['hp', 'hc', 'cw'], 'Tailor & outfitter': ['c'], 'Map seller': ['g'], 'Instrument seller': ['i'] };
   // Food, drink and ships don't take quality or ranks.
   var NO_QUALITY_TOOLS = ['Brewer’s supplies'];
   function keeperWord(shop) { return !shop ? '' : KEEPER_TRADE[shop.kind] || (shop.kind === 'Wandering merchant' ? KEEPER_ROAD[shop.trade] || '' : ''); }
@@ -10517,7 +10495,7 @@
     if (!row || row.k === 's' || row.magic) return null;
     if (row.made) return Math.max(0, QUALITY_NAMES.indexOf(row.made));
     if (row.ql != null) return num(row.ql, 1);
-    if (!qualityKind(row.k) && (TRADE_GOODS[shop.kind] || TRADE_GOODS[shop.trade] || []).indexOf(row.k) < 0) return null;
+    if (!qualityKind(row.k) && (SHOP_GOODS[shop.kind] || SHOP_GOODS[shop.trade] || []).indexOf(row.k) < 0) return null;
     var rk = keeperRank(shop), odds = rk < 0 ? RESELL_ODDS : RANK_ODDS[rk], h = shopHash(shop.id + ':' + row.n + ':' + (row.seen || 0)) % 100, acc = 0;
     for (var i = 0; i < 5; i++) { acc += odds[i]; if (h < acc) return i; }
     return 1;
@@ -10585,11 +10563,6 @@
       var f = s.faction_id ? articleById(s.faction_id) : null;
       return '<a class="row" href="#/shop/' + encodeURIComponent(s.id) + '"><span class="row-main"><b>' + esc(s.name) + '</b><span>' + esc([s.trade && isWanderer(s) ? s.trade : s.kind, String(s.keeper || '').replace(/\[\[|\]\]/g, ''), f ? f.title : ''].filter(Boolean).join(' · ')) + '</span></span><span class="tag plain">' + (s.stock || []).length + ' items</span></a>';
     }).join('') + '</div>';
-  }
-  function placeShopsBlock(a, campId) {
-    return '<section class="block shops-block"><h2 class="sec-title"><a class="link" href="#/a/' + encodeURIComponent(a.slug) + '">' + esc(a.title) + '</a><small>' + esc(placeSummary(placeOf(a.id))) + '</small></h2>' +
-      placeSettings(a) + shopRows(shopsAt(a.id)) +
-      '<div class="actions"><button type="button" class="btn small" data-act="new-shop" data-place="' + esc(a.id) + '" data-campaign="' + esc(campId || a.campaign_id || '') + '">+ Shop in ' + esc(a.title) + '</button></div></section>';
   }
   // Shown on a settlement's article, to the DM only.
   // DM only: what the game knows about this page's subject. Where the party is, the talk, wanted posters and quests for a place;
@@ -11498,26 +11471,6 @@
       html += '<p class="watch-ev">' + esc(parts[0]) + '</p>' + (parts[1] && dmView() ? '<p class="note watch-play" style="margin:4px 0 0"><b>Play:</b> ' + esc(parts.slice(1).join(' Play: ')) + '</p>' : '') + (r.from ? '<p class="note" style="margin:4px 0 0;font-size:12px">' + esc(r.from) + '</p>' : '');
     } else html += '<p class="note" style="margin:0">Now they roll a d100.</p>';
     return html;
-  }
-  function watchBlock(camp) {
-    var chars = campaignChars(camp.id);
-    return '<section class="block"><h2 class="sec-title">Day and night<small>Rolled at the table</small></h2>' +
-      '<p class="note" style="margin:0 0 8px">Someone rolls a d20 for the day and someone for the night. 5 or lower is bad, 15 or higher is good, anything else is neutral, and a natural 1 or 20 is a disaster or something legendary. Then they roll a d100 for what happens.</p>' +
-      (dmView() ? (function () {
-        var auto = autoRegion(camp.id), pick = (ui.regionPick || {})[camp.id] || '';
-        return '<div class="field" style="margin:0 0 8px"><label for="wt-region">Where they are</label><select id="wt-region" data-camp="' + esc(camp.id) + '"><option value="">' + esc(auto ? 'Worked out from the map: ' + REGION_LABEL[auto] : 'Not sure: use the all-isles lists') + '</option>' +
-          Object.keys(REGION_LABEL).map(function (k) { return '<option value="' + k + '"' + (pick === k ? ' selected' : '') + '>' + esc(REGION_LABEL[k]) + '</option>'; }).join('') + '</select></div>';
-      })() : '') +
-      ['Day', 'Night'].map(function (W) {
-        var w = W.toLowerCase(), st = watchState(camp.id, w);
-        return '<div class="group-box watch-box"><p class="eyebrow" style="margin:0 0 6px;font-size:11px">' + W + '</p>' +
-          '<div class="two"><div class="field"><label for="wt-who-' + w + '">Who rolls</label><select id="wt-who-' + w + '" data-watch="' + w + '" data-wfield="who" data-camp="' + esc(camp.id) + '"><option value="">Someone</option>' +
-          chars.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === st.who ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
-          '<div class="two"><div class="field"><label for="wt-d20-' + w + '">d20</label><input type="number" id="wt-d20-' + w + '" min="1" max="20" inputmode="numeric" value="' + esc(st.d20) + '" data-watch="' + w + '" data-wfield="d20" data-camp="' + esc(camp.id) + '"></div>' +
-          '<div class="field"><label for="wt-d100-' + w + '">d100</label><input type="number" id="wt-d100-' + w + '" min="1" max="100" inputmode="numeric" value="' + esc(st.d100) + '" data-watch="' + w + '" data-wfield="d100" data-camp="' + esc(camp.id) + '"></div></div></div>' +
-          '<div id="wt-res-' + w + '">' + watchResultHtml(camp.id, w) + '</div>' +
-          '<div class="actions"><button type="button" class="btn small" data-act="log-watch" data-watch="' + w + '" data-camp="' + esc(camp.id) + '">Add to journey log</button><button type="button" class="btn small quiet" data-act="clear-watch" data-watch="' + w + '" data-camp="' + esc(camp.id) + '">Clear</button></div></div>';
-      }).join('') + '<div class="actions">' + meetButton(camp.id, false) + '</div></section>';
   }
   /* ---------- Next day: the night roll, then the day roll ----------
      Tapping Next day opens a prompt that can't be clicked away: first the night's d20 and d100, then the new day's.
@@ -14508,7 +14461,7 @@
       '<div class="tbl"><div class="tbl-row"><div class="main"><b>The folk</b><span>' + esc(num(d.pop, POP_DEF[h.kind]).toLocaleString() + ' people · ' + (d.tax || 'Normal') + ' tax · defense ' + defenseOf(h) + (dmView() ? ' · unrest ' + num(d.unrest, 2) + '/10' : '')) + '</span></div>' + folkTag(d.unrest) + '</div></div>';
     html += '<p class="note" style="margin:6px 0 0">' + (built.length ? 'Standing: ' + esc(built.map(function (k) { var l = builtOf(h)[k]; return l > 1 ? k + ' ' + roman(l) : k; }).join(', ')) + '.' : 'Nothing built yet.') +
       (going.length ? ' Being built: ' + esc(going.map(function (p) { var l = num(p.done, 0) - day; return (p.name === '@level' ? 'Raising to ' + (PLACE_LV[h.kind] || [])[num(p.lvl, 2) - 1] : p.name + (num(p.lvl, 1) > 1 ? ' ' + roman(num(p.lvl, 1)) : '')) + ' (' + l + (l === 1 ? ' day' : ' days') + ')'; }).join(', ')) + '.' : '') + '</p>' +
-      (canTouch(h) ? going.map(function (p) { return '<div class="actions tight" style="margin:2px 0">' + (p.rushed ? '' : '<button type="button" class="btn small" data-act="hold-rush" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Rush ' + esc(p.name === '@level' ? 'the works' : p.name) + '</button>') + '<button type="button" class="btn small quiet" data-act="hold-cancel" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Cancel</button></div>'; }).join('') : '');
+      (canTouch(h) ? going.map(function (p) { return '<div class="actions tight" style="margin:2px 0">' + (p.rushed ? '' : '<button type="button" class="btn small" data-act="hold-rush" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Rush ' + esc(p.name === '@level' ? 'the works' : p.name) + '</button>') + '<button type="button" class="btn small quiet" data-act="hold-stop" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Cancel</button></div>'; }).join('') : '');
     if (canTouch(h)) {
       var bl = builtOf(h), can = BUILDINGS.filter(function (b) { return (bl[b.n] || 0) < 3 && !going.some(function (p) { return p.name === b.n; }); });
       html += '<div class="actions tight" style="flex-wrap:wrap;align-items:center;margin-top:6px">' +
@@ -15412,7 +15365,7 @@
     return { lord: lord, seat: seat };
   }
   function econDistrict(aid) { var r = evRegion(aid); for (var k in ECON_LORD) if (r.indexOf(k) >= 0) return k; return ''; }
-  function gp(n) { n = Math.round(n); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' gp'; }
+  function wholeGp(n) { n = Math.round(n); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' gp'; }
   function econWord(gold, income) {   // how many months of its income it has put by
     var m = income > 0 ? gold / income : (gold > 0 ? 99 : 0);
     return gold < 0 ? 'In debt' : m >= 8 ? 'Rich' : m >= 5 ? 'Comfortable' : m >= 3 ? 'Modest' : m >= 1 ? 'Poor' : 'Broke';
@@ -15504,7 +15457,6 @@
       e.income = parts.reduce(function (a, x) { return a + x[1]; }, 0); e.exp = costs.reduce(function (a, x) { return a + x[1]; }, 0); e.net = e.income - e.exp; return e;
     }
     function fromInc(id) { var m = out.inc[id] || {}; return Object.keys(m).map(function (k) { return [k, m[k]]; }); }
-    function share(parts, f, label) { var inc = parts.reduce(function (a, x) { return a + x[1]; }, 0); return [[label, f * inc]]; }
     var famAll = 0, churchInc = 0;
     Object.keys(out.agg).forEach(function (d) {
       var A = out.agg[d], nm = d === 'elsewhere' ? 'the outlying isles' : 'the ' + dTitle(d);
@@ -15566,7 +15518,7 @@
       var cap = (ECON_MIND[l.to] ? ECON_MIND[l.to].cap : 10) * inc(l.to);
       if (E.gold[l.to] > 0.9 * cap && l.bal > 0) { var r = Math.min(l.bal, Math.round((0.03 * l.bal + 0.02 * inc(l.to)) * ((ECON_MIND[l.to] || {}).repay || 1))); E.gold[l.to] -= r; E.gold[l.from] += r; l.bal -= r; }   // flush: pays it down
       if (E.gold[l.from] < 1.2 * inc(l.from) && l.bal > 0 && E.gold[l.to] > 2 * inc(l.to) && (day - (l.called || -999)) > 180) {   // short: asks for some back
-        var ask = Math.min(l.bal, Math.round(0.2 * l.bal)); if (E.gold[l.to] >= ask) { E.gold[l.to] -= ask; E.gold[l.from] += ask; l.bal -= ask; l.called = day; say(nm[l.from] + ' calls in ' + gp(ask) + ' of what ' + nm[l.to].replace(/^The crown$/, 'the crown') + ' owes.', 'They say ' + nm[l.from] + ' is asking for its money back.', l.from, ask >= 10000); }
+        var ask = Math.min(l.bal, Math.round(0.2 * l.bal)); if (E.gold[l.to] >= ask) { E.gold[l.to] -= ask; E.gold[l.from] += ask; l.bal -= ask; l.called = day; say(nm[l.from] + ' calls in ' + wholeGp(ask) + ' of what ' + nm[l.to].replace(/^The crown$/, 'the crown') + ' owes.', 'They say ' + nm[l.from] + ' is asking for its money back.', l.from, ask >= 10000); }
       }
     });
     Object.keys(ECON_MIND).forEach(function (id) {
@@ -15581,7 +15533,7 @@
       var amt = Math.round(Math.min(1.5 * I, room, 0.5 * best.spare) / 100) * 100; if (amt < 500) return;
       var ex = L.filter(function (x) { return x.from === best.id && x.to === id; })[0]; if (ex) ex.bal += amt; else L.push({ from: best.id, to: id, bal: amt, rate: 0.008, day: day });
       E.gold[id] += amt; E.gold[best.id] -= amt;
-      say(nm[best.id] + ' lends ' + nm[id].replace(/^The crown$/, 'the crown') + ' ' + gp(amt) + '.', 'They say ' + nm[id].replace(/^The crown$/, 'the crown') + ' has been borrowing from ' + nm[best.id] + '.', best.id, amt >= 15000);
+      say(nm[best.id] + ' lends ' + nm[id].replace(/^The crown$/, 'the crown') + ' ' + wholeGp(amt) + '.', 'They say ' + nm[id].replace(/^The crown$/, 'the crown') + ' has been borrowing from ' + nm[best.id] + '.', best.id, amt >= 15000);
     });
     E.loans = L.filter(function (x) { return x.bal > 50; });
   }
@@ -16073,7 +16025,7 @@
       fa.rel = fa.rel || {}; fb.rel = fb.rel || {};
       fa.rel[fb.id] = fb.rel[fa.id] = Math.min(3, num(fa.rel[fb.id], 0) + 1);
       var big = !!(LIFE_CANON[w.a] || LIFE_CANON[w.b]), hf = byId[w.host];
-      lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf, campId) + '. ' + hf.name + ' spent ' + gp(cost) + ' on the feast, and ' + (byId[guestId] || {}).name + ' sent a dowry of ' + gp(dowry) + '.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf, campId) + ', and the feast went on three days.', big);
+      lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf, campId) + '. ' + hf.name + ' spent ' + wholeGp(cost) + ' on the feast, and ' + (byId[guestId] || {}).name + ' sent a dowry of ' + wholeGp(dowry) + '.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf, campId) + ', and the feast went on three days.', big);
       if (w.inv) { w.st = 'held'; w.cost = cost; w.dowry = dowry; } else L.wed = L.wed.filter(function (x) { return x !== w; });
     });
     if (L.wed.length >= 4) return;
@@ -16167,7 +16119,7 @@
       var why = AID_WHY[Math.floor(Math.random() * AID_WHY.length)], paid = 0, n = 0;
       lieges[lid].forEach(function (v) { var ch = c.fac[v.id], need = 3 * Math.max(0, ch.paidBase != null ? ch.paidBase : ch.paidUp); if (!(need > 0)) return; var pay = Math.min(Math.max(0, E.gold[v.id] || 0), need); E.gold[v.id] = (E.gold[v.id] || 0) - pay; E.gold[lid] = (E.gold[lid] || 0) + pay; paid += pay; n++; E.loyHit[v.id] = (E.loyHit[v.id] || 0) - (pay < need ? 1.2 : 0.6); });
       E.aid[lid] = { day: day, why: why };
-      news(lid, byId[lid].name + ' calls an aid for ' + why + (n ? '. ' + n + (n === 1 ? ' vassal pays ' : ' vassals pay ') + gp(paid) + ' between them.' : '.'), 'They say ' + byId[lid].name + ' is asking its vassals for coin again.');
+      news(lid, byId[lid].name + ' calls an aid for ' + why + (n ? '. ' + n + (n === 1 ? ' vassal pays ' : ' vassals pay ') + wholeGp(paid) + ' between them.' : '.'), 'They say ' + byId[lid].name + ' is asking its vassals for coin again.');
     });
     vas.forEach(function (v) {
       var lid = liegeIdOf(v), L = byId[lid], ch = c.fac[v.id], lh = c.fac[lid], base = LOY_TEMPER[v.temper] || 6;
@@ -16202,7 +16154,7 @@
           if (Math.random() < pL) {
             var fine = Math.min(Math.max(0, E.gold[v.id] || 0), 3 * Math.max(0, ch.paidBase || 0)); E.gold[v.id] -= fine; E.gold[lid] += fine;
             delete E.vs[v.id]; E.loy[v.id] = 4.5; E.low[v.id] = 0;
-            news(lid, v.name + ' submits to ' + L.name + ' and pays a fine of ' + gp(fine) + '.', 'They say ' + v.name + ' has knelt to ' + L.name + ' at last.', v.seat, true);
+            news(lid, v.name + ' submits to ' + L.name + ' and pays a fine of ' + wholeGp(fine) + '.', 'They say ' + v.name + ' has knelt to ' + L.name + ' at last.', v.seat, true);
           } else {
             E.loy[v.id] = Math.min(10, E.loy[v.id] + 1);
             lieges[lid].forEach(function (o) { if (o.id !== v.id) E.loyHit[o.id] = (E.loyHit[o.id] || 0) - 0.5; });
@@ -16437,7 +16389,7 @@
       html += '<p class="eyebrow" style="margin:12px 0 4px;font-size:11px">Weddings</p><div class="tbl">' + weds.map(function (w) {
         var host = byId[w.host], seat = host ? lifeSeat(host, camp.id) : '', cost = Math.round(Math.max(0, num(R.econ && R.econ.gold && R.econ.gold[w.host], 0)) * 0.06), dt = lifeDateText(w.on);
         var letter = 'The ' + (host ? host.name : 'house') + ' requests the pleasure of your company at the wedding of ' + w.an + ' and ' + w.bn + ', at ' + seat + ', on ' + (dt.indexOf('Crowning') === 0 ? '' : 'the ') + dt + '. Come as guests of the house. Your places will be kept at the high table.';
-        return '<div class="tbl-row" style="display:block"><b>' + esc(w.an) + ' and ' + esc(w.bn) + '</b><span class="note" style="display:block;margin:2px 0 6px">' + esc((byId[w.a] || {}).name) + ' and ' + esc((byId[w.b] || {}).name) + '. ' + (w.st === 'held' ? 'Held on ' + esc(dt) + ' at ' + esc(seat) + ', and ' + esc(host ? host.name : '') + ' spent ' + gp(w.cost || 0) + ', with a dowry of ' + gp(w.dowry || 0) + '.' : 'Set for ' + esc(dt) + ' at ' + esc(seat) + '. The feast will cost ' + esc(host ? host.name : '') + ' about ' + gp(cost) + ', and the other house sends a dowry.') + '</span>' +
+        return '<div class="tbl-row" style="display:block"><b>' + esc(w.an) + ' and ' + esc(w.bn) + '</b><span class="note" style="display:block;margin:2px 0 6px">' + esc((byId[w.a] || {}).name) + ' and ' + esc((byId[w.b] || {}).name) + '. ' + (w.st === 'held' ? 'Held on ' + esc(dt) + ' at ' + esc(seat) + ', and ' + esc(host ? host.name : '') + ' spent ' + wholeGp(w.cost || 0) + ', with a dowry of ' + wholeGp(w.dowry || 0) + '.' : 'Set for ' + esc(dt) + ' at ' + esc(seat) + '. The feast will cost ' + esc(host ? host.name : '') + ' about ' + wholeGp(cost) + ', and the other house sends a dowry.') + '</span>' +
           (w.inv ? '<details style="margin:0 0 6px"><summary class="note">The invitation</summary><p class="rumour">\u201c' + esc(letter) + '\u201d</p></details>' : '') +
           '<div class="actions tight">' + (w.st === 'held' ? '<button type="button" class="btn small" data-act="wed-came" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">The party came</button><button type="button" class="btn small" data-act="wed-gift" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Came with a gift of</button><input type="number" min="0" step="10" inputmode="numeric" placeholder="about ' + lifeGiftWant(R, w.host) + '" id="wg-' + esc(w.id) + '" style="width:96px"><button type="button" class="btn small quiet" data-act="wed-missed" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">They did not</button>'
             : (w.inv ? '<span class="tag">The party is invited</span>' : '<button type="button" class="btn small" data-act="wed-invite" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Invite the party</button>') + '<button type="button" class="btn small quiet" data-act="wed-off" data-id="' + esc(w.id) + '" data-camp="' + esc(camp.id) + '">Call it off</button>') + '</div></div>';
@@ -16536,7 +16488,7 @@
     var by = {}; pts.forEach(function (p) { by[p.f.id] = p; });
     var sel = ui.webSel, svg = webDebtSvg(list.map(function (e) { return { a: e.a, b: e.b, sw: Math.min(5, 1.2 + e.n * 0.5), col: !dm ? '#d6a84a' : e.profit >= 0 ? '#5fa67e' : '#c4483c', dash: e.way && !e.n }; }), pts, by, sel);
     var rows = list.filter(function (e) { return !sel || e.a === sel || e.b === sel; }).sort(function (a, b) { return b.n - a.n; }).map(function (e) {
-      return '<div class="tbl-row"><div class="main"><b>' + esc(e.a) + ' → ' + esc(e.b) + '</b><span>' + (e.n ? e.n + (e.n === 1 ? ' voyage' : ' voyages') : 'underway') + ' · ' + esc(Object.keys(e.goods).join(', ') || 'no cargo') + ' · ' + esc(Object.keys(e.ships).join(', ')) + (dm && e.n ? ' · ' + (e.profit >= 0 ? 'net ' : 'lost ') + gp(Math.abs(e.profit)) : '') + '</span></div></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + esc(e.a) + ' → ' + esc(e.b) + '</b><span>' + (e.n ? e.n + (e.n === 1 ? ' voyage' : ' voyages') : 'underway') + ' · ' + esc(Object.keys(e.goods).join(', ') || 'no cargo') + ' · ' + esc(Object.keys(e.ships).join(', ')) + (dm && e.n ? ' · ' + (e.profit >= 0 ? 'net ' : 'lost ') + wholeGp(Math.abs(e.profit)) : '') + '</span></div></div>';
     }).join('');
     return svg + '<p class="note" style="text-align:center;margin:6px 0 0">The arrow runs from the town a cargo left to the town it reached; more voyages make it thicker.' + (dm ? ' Green routes have turned a profit, red ones have lost money.' : '') + ' Each ship keeps its last ten voyages.</p><section class="block"><h2 class="sec-title">Routes<small>' + list.length + '</small></h2><div class="tbl">' + rows + '</div></section>';
   }
@@ -16798,23 +16750,23 @@
     var row = function (f, id) {
       var h = c.fac[id]; if (!h) return '';
       var gold = num(E.gold[id], 0), word = econWord(gold, h.income), held = (c.held[id] || []).filter(function (x) { return !x.castle; }).sort(function (x, y) { return y.v - x.v; }), castles = (c.held[id] || []).filter(function (x) { return x.castle; });
-      var parts = ['Rent and tithe from ' + h.n + ' place' + (h.n === 1 ? '' : 's') + ': ' + gp(h.gross)];
-      if (h.tribute) parts.push('From vassals: ' + gp(h.tribute)); if (h.got) parts.push('Taxes from the lords: ' + gp(h.got));
-      h.specParts.forEach(function (s) { parts.push(s[0] + ': ' + gp(s[1])); });
-      if (h.paidUp) parts.push('Passed up to the lord: -' + gp(h.paidUp)); if (h.scutage) parts.push('Paid to the crown: -' + gp(h.scutage));
-      if (h.stipend) parts.push('Kept up by its lord: ' + gp(h.stipend));
+      var parts = ['Rent and tithe from ' + h.n + ' place' + (h.n === 1 ? '' : 's') + ': ' + wholeGp(h.gross)];
+      if (h.tribute) parts.push('From vassals: ' + wholeGp(h.tribute)); if (h.got) parts.push('Taxes from the lords: ' + wholeGp(h.got));
+      h.specParts.forEach(function (s) { parts.push(s[0] + ': ' + wholeGp(s[1])); });
+      if (h.paidUp) parts.push('Passed up to the lord: -' + wholeGp(h.paidUp)); if (h.scutage) parts.push('Paid to the crown: -' + wholeGp(h.scutage));
+      if (h.stipend) parts.push('Kept up by its lord: ' + wholeGp(h.stipend));
       var lent = (E.loans || []).filter(function (x) { return x.from === id; }).reduce(function (a, x) { return a + x.bal * x.rate; }, 0), owes = (E.loans || []).filter(function (x) { return x.to === id; }).reduce(function (a, x) { return a + x.bal * x.rate; }, 0);
-      if (lent > 0) parts.push('Interest on what it has lent: ' + gp(lent));
-      var costs = []; if (owes > 0) costs.push('Interest on what it owes: ' + gp(owes)); if (h.stipendOut) costs.push('Keeping up castles the fiefs cannot pay for: ' + gp(h.stipendOut)); if (h.garrison) costs.push('Garrison pay: ' + gp(h.garrison)); if (h.relief) costs.push('Famine relief: ' + gp(h.relief)); if (id === 'dorn') costs.push('The Navy: ' + gp(ECON.navy)); if (ECON_MIND[id]) { costs.push('Household and court: ' + gp(h.court)); costs.push('Soldiers and ships: ' + gp(h.mil)); costs.push('Building up its own lands: ' + gp(h.inv)); } else costs.push('Household and court: ' + gp(ECON.house * Math.max(0, h.income - (h.stipend || 0))));
-      return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(f.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + gp(gold) + ' · ' + arrow(h.net) + ' ' + gp(h.net) + '/month</span></summary>' +
+      if (lent > 0) parts.push('Interest on what it has lent: ' + wholeGp(lent));
+      var costs = []; if (owes > 0) costs.push('Interest on what it owes: ' + wholeGp(owes)); if (h.stipendOut) costs.push('Keeping up castles the fiefs cannot pay for: ' + wholeGp(h.stipendOut)); if (h.garrison) costs.push('Garrison pay: ' + wholeGp(h.garrison)); if (h.relief) costs.push('Famine relief: ' + wholeGp(h.relief)); if (id === 'dorn') costs.push('The Navy: ' + wholeGp(ECON.navy)); if (ECON_MIND[id]) { costs.push('Household and court: ' + wholeGp(h.court)); costs.push('Soldiers and ships: ' + wholeGp(h.mil)); costs.push('Building up its own lands: ' + wholeGp(h.inv)); } else costs.push('Household and court: ' + wholeGp(ECON.house * Math.max(0, h.income - (h.stipend || 0))));
+      return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(f.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + wholeGp(gold) + ' · ' + arrow(h.net) + ' ' + wholeGp(h.net) + '/month</span></summary>' +
         (ECON_MIND[id] ? '<p class="note" style="margin:6px 0 2px"><i>' + esc(ECON_MIND[id].line) + '</i></p><p class="note" style="margin:0 0 2px">The ' + esc(dTitle(ECON_MIND[id].dist)) + ' are built up ' + Math.round(100 * (((E.dev || {})[ECON_MIND[id].dist]) || 0)) + '% beyond what they started as.</p>' : '') +
         '<p class="note" style="margin:6px 0 2px"><b>Comes in:</b></p><p class="note" style="margin:0">' + parts.map(esc).join('<br>') + '</p>' +
         '<p class="note" style="margin:6px 0 2px"><b>Goes out:</b></p><p class="note" style="margin:0">' + costs.map(esc).join('<br>') + '</p>' +
         (held.length ? '<p class="note" style="margin:6px 0 0"><b>Holds:</b> ' + held.slice(0, 10).map(function (x) { return esc(x.n); }).join(', ') + (held.length > 10 ? ' and ' + (held.length - 10) + ' more' : '') + (castles.length ? '. Castle: ' + castles.map(function (x) { return esc(x.n); }).join(', ') : '') + '.</p>' : (castles.length ? '<p class="note" style="margin:6px 0 0"><b>Castle:</b> ' + castles.map(function (x) { return esc(x.n); }).join(', ') + '</p>' : '')) + '</details>';
     };
     var erow = function (e, name) {
-      var gold = num(E.gold[e.id], 0), word = econWord(gold, e.income), pl = function (a) { return a.filter(function (x) { return x[1] >= 1; }).map(function (x) { return esc(x[0] + ': ' + gp(x[1])); }).join('<br>') || 'Nothing to speak of'; };
-      return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(name || e.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + gp(gold) + ' · ' + arrow(e.net) + ' ' + gp(e.net) + '/month</span></summary>' +
+      var gold = num(E.gold[e.id], 0), word = econWord(gold, e.income), pl = function (a) { return a.filter(function (x) { return x[1] >= 1; }).map(function (x) { return esc(x[0] + ': ' + wholeGp(x[1])); }).join('<br>') || 'Nothing to speak of'; };
+      return '<details class="group-box" style="margin-bottom:6px"><summary><b>' + esc(name || e.name) + '</b> <span class="tag">' + word + '</span> <span class="note">' + wholeGp(gold) + ' · ' + arrow(e.net) + ' ' + wholeGp(e.net) + '/month</span></summary>' +
         '<p class="note" style="margin:6px 0 2px"><b>Comes in:</b></p><p class="note" style="margin:0">' + pl(e.parts) + '</p>' +
         '<p class="note" style="margin:6px 0 2px"><b>Goes out:</b></p><p class="note" style="margin:0">' + pl(e.costs) + '</p></details>';
     };
@@ -16851,8 +16803,8 @@
     html += '<section class="block"><h2 class="sec-title">The elders<small>every place has a voice</small></h2>';
     Object.keys(dist).sort().forEach(function (d) {
       var ids = dist[d].sort(function (x, y) { return num(E.purse[y], 0) - num(E.purse[x], 0); }), tot = ids.reduce(function (a, id) { return a + num(E.purse[id], 0); }, 0);
-      var line = function (id) { var p = c.purse[id]; return '<div class="tbl-row"><div class="main"><b>' + esc(p.n) + '</b><span>' + elderWord(p.size) + ' · ' + gp(num(E.purse[id], 0)) + ' · ' + arrow(p.net) + ' ' + gp(p.net) + '/month</span></div></div>'; };
-      html += '<details style="margin-bottom:6px"><summary><b>' + esc(dTitle(d)) + '</b> <span class="note">(' + ids.length + ' places · ' + gp(tot) + ' between them)</span></summary><div class="tbl">' + ids.slice(0, 8).map(line).join('') + '</div>' +
+      var line = function (id) { var p = c.purse[id]; return '<div class="tbl-row"><div class="main"><b>' + esc(p.n) + '</b><span>' + elderWord(p.size) + ' · ' + wholeGp(num(E.purse[id], 0)) + ' · ' + arrow(p.net) + ' ' + wholeGp(p.net) + '/month</span></div></div>'; };
+      html += '<details style="margin-bottom:6px"><summary><b>' + esc(dTitle(d)) + '</b> <span class="note">(' + ids.length + ' places · ' + wholeGp(tot) + ' between them)</span></summary><div class="tbl">' + ids.slice(0, 8).map(line).join('') + '</div>' +
         (ids.length > 8 ? '<details><summary class="note">The other ' + (ids.length - 8) + '</summary><div class="tbl">' + ids.slice(8).map(line).join('') + '</div></details>' : '') + '</details>';
     });
     html += '</section>';
@@ -16894,11 +16846,11 @@
     var cs = ents('common'), ms = ents('merchant'), ppl = 0; Object.keys(c.agg).forEach(function (d) { ppl += c.agg[d].people; });
     var sum = function (l, k) { return l.reduce(function (a, e) { return a + (k === 'gold' ? num(E.gold[e.id], 0) : e[k]); }, 0); };
     var cInc = sum(cs, 'income'), cGold = sum(cs, 'gold');
-    if ((E.loans || []).length) html += '<section class="block"><h2 class="sec-title">Debts<small>who owes whom</small></h2><p class="note">' + E.loans.slice().sort(function (x, y) { return y.bal - x.bal; }).map(function (l) { var nm = function (i) { var f = byId[i]; return i === 'dorn' ? 'The crown' : f ? f.name : i; }; return esc(nm(l.to)) + ' owes ' + esc(nm(l.from)) + ' ' + gp(l.bal) + ' (about ' + Math.round(l.rate * 1200) / 100 + '% a year).'; }).join('<br>') + '</p></section>';
+    if ((E.loans || []).length) html += '<section class="block"><h2 class="sec-title">Debts<small>who owes whom</small></h2><p class="note">' + E.loans.slice().sort(function (x, y) { return y.bal - x.bal; }).map(function (l) { var nm = function (i) { var f = byId[i]; return i === 'dorn' ? 'The crown' : f ? f.name : i; }; return esc(nm(l.to)) + ' owes ' + esc(nm(l.from)) + ' ' + wholeGp(l.bal) + ' (about ' + Math.round(l.rate * 1200) / 100 + '% a year).'; }).join('<br>') + '</p></section>';
     var pl = Object.keys(c.party || {}).map(function (k) { return c.party[k]; });
-    if (pl.length) html += '<section class="block"><h2 class="sec-title">Lands the party holds<small>no lord’s purse gets them</small></h2><p class="note">' + pl.map(function (r) { var hh = holdingById(r.hid); return esc(r.n) + ' · held by ' + esc(hh ? ownerName(hh).replace(/’s$/, '') + '’s ' + hh.name : 'the party') + ' · the land earns about ' + gp(r.L) + ' a month' + (hh && hh.data && hh.data.liege ? ', ' + (hh.data.refuse ? 'dues to ' + esc(hh.data.liege) + ' refused' : 'dues to ' + esc(hh.data.liege) + ' paid') : ', answers to no one') + '.'; }).join('<br>') + '</p></section>';
+    if (pl.length) html += '<section class="block"><h2 class="sec-title">Lands the party holds<small>no lord’s purse gets them</small></h2><p class="note">' + pl.map(function (r) { var hh = holdingById(r.hid); return esc(r.n) + ' · held by ' + esc(hh ? ownerName(hh).replace(/’s$/, '') + '’s ' + hh.name : 'the party') + ' · the land earns about ' + wholeGp(r.L) + ' a month' + (hh && hh.data && hh.data.liege ? ', ' + (hh.data.refuse ? 'dues to ' + esc(hh.data.liege) + ' refused' : 'dues to ' + esc(hh.data.liege) + ' paid') : ', answers to no one') + '.'; }).join('<br>') + '</p></section>';
     html += worldHtml(R, camp.id);
-    html += '<section class="block"><h2 class="sec-title">Everyone, rolled up</h2><p class="note">About ' + Math.round(ppl).toLocaleString('en-US') + ' people. Common folk hold ' + gp(cGold) + ' between them, ' + (cInc > 0 ? (cGold / cInc).toFixed(1) : '0') + ' months of earnings, and are <b>' + econWord(cGold, cInc) + '</b>. Merchants hold ' + gp(sum(ms, 'gold')) + ' and are <b>' + econWord(sum(ms, 'gold'), sum(ms, 'income')) + '</b>.</p></section>';
+    html += '<section class="block"><h2 class="sec-title">Everyone, rolled up</h2><p class="note">About ' + Math.round(ppl).toLocaleString('en-US') + ' people. Common folk hold ' + wholeGp(cGold) + ' between them, ' + (cInc > 0 ? (cGold / cInc).toFixed(1) : '0') + ' months of earnings, and are <b>' + econWord(cGold, cInc) + '</b>. Merchants hold ' + wholeGp(sum(ms, 'gold')) + ' and are <b>' + econWord(sum(ms, 'gold'), sum(ms, 'income')) + '</b>.</p></section>';
     html += '<p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
     $view.innerHTML = html + '</div>';
   }
@@ -16981,81 +16933,7 @@
     Object.keys(H.town || {}).forEach(function (k) { if (id[k]) E.town[id[k]] = JSON.parse(JSON.stringify(H.town[k])); });
     E.burn = H.years || 100;
   }
-  var BURN_YEARS = 100;   // econBurnIn is the tool that made history.json. The app never runs it.
-  function econBurnIn(campId, R, years, hard) {
-    var t = travel[campId], saved = realm[campId], day0 = num(t.day, 1), saveDay = t.day;
-    var TABLE = { spring: [['frost', 6], ['cut_road', 3]], summer: [['drought', 7], ['plague', 1]], autumn: [['harvest_bad', 12], ['harvest_good', 15], ['plague', 1]], winter: [['winter', 8], ['cut_road', 5], ['plague', 2]] };
-    var E = R.econ; E.town = {}; E.vil = {}; E.pop = {};   // always from a fresh start, so a second run does not pile onto the first
-    R.events = []; R.evKeys = {}; R.news = []; E.wNews = {};
-    var w = day0 - Math.round(years * 365), steps = 0, w00 = w;
-    // The hard hundred years: scheduled blows on top of the usual weather, and a slow recovery, so places end well apart. Years are counted from the start.
-    var shocks = {}, byD = {}, all = [];
-    if (hard) {
-      places.forEach(function (p) {
-        var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
-        var o = { id: a.id, title: a.title, dk: econDistrict(a.id) || 'elsewhere', sz: num(p.size, 2), trade: hasTag(p, 'port') || hasTag(p, 'trade') };
-        all.push(o); (byD[o.dk] = byD[o.dk] || []).push(o);
-      });
-      var dists = Object.keys(byD).filter(function (d) { return d !== 'elsewhere'; });
-      var add = function (y, f) { y = Math.max(0, Math.min(years - 1, Math.round(y))); (shocks[y] = shocks[y] || []).push(f); };
-      var rr = function (lo, hi) { return lo + Math.random() * (hi - lo); };
-      var hit = function (list, lo, hi, share, bigx) { list.forEach(function (o) { if (Math.random() > share) return; var d = rr(lo, hi) * (o.sz >= 3 ? bigx : 1); E.pop[o.id] = Math.max(0.6, (E.pop[o.id] == null ? 1 : E.pop[o.id]) * (1 - d)); }); };
-      var Y = function (ago) { return years - ago; };   // 'ago' = years before the campaign starts
-      var war = function (ago, len, spec) { for (var k = 0; k < len; k++) add(Y(ago) + k, function () { Object.keys(spec).forEach(function (d) { var q = spec[d]; hit(byD[d] || [], q[0], q[1], q[2], q[3] || 1); }); }); };
-      war(22, 2, { crownlands: [0.04, 0.1, 0.5], emberwood: [0.02, 0.06, 0.3], 'greywall holds': [0.02, 0.05, 0.3] });   // the crown war: the nobles after the present king was crowned
-      war(52, 4, { 'strait march': [0.04, 0.1, 0.6], emberwood: [0.01, 0.04, 0.3], 'greywall holds': [0.01, 0.03, 0.25] });   // the first fog war with the Mournfells
-      war(14, 3, { 'strait march': [0.04, 0.1, 0.6], emberwood: [0.01, 0.04, 0.3] });                                         // the second fog war
-      war(67, 5, { 'golden coast': [0.03, 0.08, 0.6, 1.3] });                                                                 // the coast war: pirates and mercenaries against Caspian's navy
-      war(40, 4, { wildreach: [0.04, 0.1, 0.5] });                                                                            // the serf war: House Marloo against the serfs, with the cult behind them
-      add(Y(60), function () { dists.forEach(function (d) { hit(byD[d], 0.07, 0.16, 1, 1.2); }); });                          // the great plague
-      add(Y(80), function () { hit(byD['greywall holds'] || [], 0.05, 0.1, 0.7, 1); });                                      // famine in the Greywall Holds
-      add(Y(37), function () { hit(byD.emberwood || [], 0.05, 0.1, 0.7, 1); });                                              // famine in the Emberwood
-      for (var cf = 0; cf < 3; cf++) add(Y(32) + cf, function () {                                                            // famine in Calder, the isles' great grain trader: every district's bread is short and dear, and the ports and trade towns that carry the grain do well out of it
-        EV_DISTRICTS.forEach(function (d) { R.events.push({ id: 'calder' + w + d.charAt(0), district: d, kind: 'harvest_bad', str: 1, start: w, end: w + 270, status: 'active', rumour: '' }); });
-        all.forEach(function (o) { if (o.trade && E.pop[o.id] != null) E.pop[o.id] = Math.min(1.35, E.pop[o.id] * 1.03); });
-      });
-      for (var cy = Y(60); cy < Y(15); cy += 3) add(cy, function () { hit(byD.wildreach || [], 0.02, 0.05, 0.15, 1); });       // the spider cult, small and hidden, working through the serfs
-      for (var cr = Y(15); cr < Y(10); cr++) add(cr, function () { hit(byD.wildreach || [], 0.04, 0.1, 0.3, 1); });           // grown, raiding
-      add(Y(11), function () { all.forEach(function (o) { if (o.title === 'Briarholt') E.pop[o.id] = Math.max(0.6, (E.pop[o.id] == null ? 1 : E.pop[o.id]) * 0.85); }); });   // the raid on Briarholt; then ten quiet years while they regroup
-    }
-    var lastYear = -1;
-    try {
-      realm[campId] = R;
-      while (w < day0) {
-        w += 7; t.day = w; steps++;
-        if (hard) {
-          var yr = Math.floor((w - w00) / 365);
-          if (yr !== lastYear) {
-            lastYear = yr; (shocks[yr] || []).forEach(function (fn) { fn(); });
-            all.forEach(function (o) { if (o.trade && o.sz >= 2 && E.pop[o.id] != null) E.pop[o.id] = Math.min(1.35, E.pop[o.id] * 1.003); });   // the trade towns do a little better each year
-          }
-          all.forEach(function (o) { var pm = E.pop[o.id]; if (pm != null && pm < 1) E.pop[o.id] = pm + (1 - pm) * 0.004 * (7 / 30); });   // a ruined place fills back up, slowly
-        }
-        var dt = dayDate(t, w), se = seasonOf(t, w);
-        EV_DISTRICTS.forEach(function (d) {
-          var key = dt.y + '-' + se + '|' + d; if (R.evKeys[key]) return; R.evKeys[key] = 1;
-          var table = (TABLE[se] || []).slice(); if (se === 'summer' && EV_SEA[d]) table.push(['pirates', EV_SEA[d]]);
-          if (hard) table = table.map(function (x) { return x[0].indexOf('harvest_good') === 0 ? x : [x[0], x[1] * 1.3]; });
-          var r = Math.random() * 100, acc = 0, kind = null;
-          for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r < acc) { kind = table[i][0]; break; } }
-          if (!kind) return;
-          var sr = Math.random(), str = sr < 0.6 ? 0 : sr < 0.9 ? 1 : 2, K = EV_KINDS[kind];
-          R.events.push({ id: 'b' + steps + d.charAt(0), district: d, kind: kind, str: str, start: w, end: w + K.len, status: 'active', rumour: '' });
-        });
-        R.events = R.events.filter(function (e) { return e.end >= w - 30; });
-        econWorld(R, campId, w, 7 / 30);
-      }
-      R.events = [];   // the last weeks run quiet, so no village is left mid-famine with nothing to explain it
-      for (var q = 0; q < 8; q++) { w += 7; t.day = w; econWorld(R, campId, w, 7 / 30); }
-    } finally { realm[campId] = saved; t.day = saveDay; }
-    if (hard) all.forEach(function (o) { if (o.title === 'Briarholt') { E.pop[o.id] = 0.6; if (E.vil[o.id] != null) E.vil[o.id] = Math.min(E.vil[o.id], 0.5); } });   // Briarholt was wiped out in the raid and has not come back
-    // A fed land grows a little every month, so a hundred years lifts everyone. Put the average back at normal and keep only the differences between places.
-    var ks = Object.keys(E.pop), mean = ks.length ? ks.reduce(function (a, k) { return a + E.pop[k]; }, 0) / ks.length : 1;
-    if (mean > 0) ks.forEach(function (k) { E.pop[k] = Math.round(Math.max(0.6, Math.min(1.35, E.pop[k] / mean)) * 1000000) / 1000000; });
-    if (hard) all.forEach(function (o) { if (o.title === 'Briarholt') E.pop[o.id] = 0.6; });
-    R.events = []; R.evKeys = {}; R.news = []; E.wNews = {}; E.wday = day0; E.burn = years; E.burnHard = !!hard;
-    return steps;
-  }
+     // econBurnIn is the tool that made history.json. The app never runs it.
   function econAuto(campId) {
     var R0 = realm[campId], t = travel[campId]; if (!dmView() || !t || !loaded.realm || !loaded.wiki || !R0 || !R0.factions || R0.evOff) return;
     var day = num(t.day, 1), w0 = R0.econ && R0.econ.wday != null ? R0.econ.wday : null;
@@ -17467,12 +17345,12 @@
       case 'hold-pol': var hpl = holdingById(el.getAttribute('data-id')); if (hpl) saveHolding(hpl, { pol: { garrison: (document.getElementById('hpg-' + hpl.id) || {}).value, grain: (document.getElementById('hpr-' + hpl.id) || {}).value } }).then(function () { toast(hpl.name + ': policy set'); render(); }).catch(function (err) { fail(err); }); break;
       case 'hold-settle': case 'hold-empty': var hst = holdingById(el.getAttribute('data-id')); if (hst) settleHold(hst, act === 'hold-settle'); break;
       case 'hold-upgrade': var hup = holdingById(el.getAttribute('data-id')); if (hup) holdOrder(hup, 'upgrade', 'place'); break;
-      case 'hold-rush': case 'hold-cancel': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act.slice(5), el.getAttribute('data-arg')); break;
+      case 'hold-rush': case 'hold-stop': var hrc = holdingById(el.getAttribute('data-id')); if (hrc) holdOrder(hrc, act === 'hold-stop' ? 'cancel' : 'rush', el.getAttribute('data-arg')); break;
       case 'hold-tax': var htx = holdingById(el.getAttribute('data-id')); if (htx) holdOrder(htx, 'tax'); break;
       case 'hold-build': var hbd = holdingById(el.getAttribute('data-id')); if (hbd) holdOrder(hbd, 'build'); break;
       case 'talk-share': var tcid = el.getAttribute('data-camp'), tR = realm[tcid]; if (tR) { var tR2 = clone(tR); tR2.shareTalk = tR2.shareTalk !== true; saveRealm(tcid, tR2); realm[tcid] = tR2; var tcamp = campaigns.filter(function (c) { return c.id === tcid; })[0]; if (tcamp) publishTalk(tcamp); toast(tR2.shareTalk === false ? 'The table will not hear the talk' : 'The table hears the talk now'); render(); } break;
       case 'loy-dial': var dcid = el.getAttribute('data-camp'), dR = realm[dcid]; if (dR) { var dR2 = clone(dR); dR2.econ = dR2.econ || {}; var order = ['quiet', 'normal', 'restless'], cur = order.indexOf(dR2.econ.loyDial || 'normal'); dR2.econ.loyDial = order[(cur + 1) % 3]; saveRealm(dcid, dR2); toast('Lords and vassals: ' + dR2.econ.loyDial); render(); } break;
-      case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + gp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
+      case 'vas-heel': var vh = holdingById(el.getAttribute('data-id')); if (vh) { var vdd = vassalDues(vh); saveHolding(vh, { refuse: false, vstage: '', vlow: 0, vprop: 0, dues_owed: 0, aid_call: 'the fine for refusing (' + wholeGp(vdd * 3) + ')' }, { crew: 4.5 }).then(function () { toast(vh.name + ' kneels. He will pay a fine with the next dues.'); render(); }).catch(function (e) { fail(e); }); } break;
       case 'wed-invite': case 'wed-off': case 'wed-came': case 'wed-gift': case 'wed-missed': var wc = el.getAttribute('data-camp'), wR = realm[wc], wt = travel[wc], wid = el.getAttribute('data-id');
         if (isDM() && wR && wR.life && wt) {
           var wR2 = clone(wR), ww = (wR2.life.wed || []).filter(function (x) { return x.id === wid; })[0];
@@ -17480,8 +17358,8 @@
             var wfa = wR2.factions.filter(function (x) { return x.id === ww.a; })[0], wfb = wR2.factions.filter(function (x) { return x.id === ww.b; })[0], whost = ww.host === ww.a ? wfa : wfb;
             if (act === 'wed-invite') {
               ww.inv = 1; var wdt = calDate(ww.on), wcal = calOf(wt), wcamp = campaignById(wc);
-              wcal.notes.push({ y: wdt.y, doy: wdt.doy, text: 'Wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost, campId) + '. The party is invited.' }); saveCalendar(wcamp, { start: wcal.start, notes: wcal.notes });
-              var wch = (wt.chronicle || []).concat([{ id: 'c' + Date.now().toString(36), abs: ww.on, key: 'invite' + ww.id, lvl: 'known', k: 'wed', text: 'You are invited to the wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost, campId) + '. ' + (whost ? whost.name : 'The house') + ' hosts.' }]); wt.chronicle = wch; sb.from('travel_state').update({ chronicle: wch }).eq('campaign_id', wc).then(function (r2) { if (r2.error) fail(r2.error); });
+              wcal.notes.push({ y: wdt.y, doy: wdt.doy, text: 'Wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost, wc) + '. The party is invited.' }); saveCalendar(wcamp, { start: wcal.start, notes: wcal.notes });
+              var wch = (wt.chronicle || []).concat([{ id: 'c' + Date.now().toString(36), abs: ww.on, key: 'invite' + ww.id, lvl: 'known', k: 'wed', text: 'You are invited to the wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost, wc) + '. ' + (whost ? whost.name : 'The house') + ' hosts.' }]); wt.chronicle = wch; sb.from('travel_state').update({ chronicle: wch }).eq('campaign_id', wc).then(function (r2) { if (r2.error) fail(r2.error); });
             } else {
               wR2.life.wed = wR2.life.wed.filter(function (x) { return x.id !== wid; });
               var gift = 0;
@@ -17489,7 +17367,7 @@
                 var gin = document.getElementById('wg-' + wid); gift = Math.max(0, Math.round(parseFloat(gin && gin.value) || 0));
                 var tre = Number(estateOf(wc).treasury || 0);
                 if (!gift) return toast('Put in what the party gave.');
-                if (gift > tre) return toast('The party treasury only has ' + gp(tre) + '.');
+                if (gift > tre) return toast('The party treasury only has ' + wholeGp(tre) + '.');
                 wR2.econ = wR2.econ || {}; wR2.econ.gold = wR2.econ.gold || {}; wR2.econ.gold[ww.host] = num(wR2.econ.gold[ww.host], 0) + gift;
               }
               if (act === 'wed-came' || act === 'wed-gift') { [wfa, wfb].forEach(function (x) { if (x) x.party = Math.max(-3, Math.min(3, num(x.party, 0) + (act === 'wed-gift' ? (gift >= lifeGiftWant(wR2, ww.host) ? 2 : gift * 2 >= lifeGiftWant(wR2, ww.host) ? 1 : 0) : 1))); }); }
@@ -20060,22 +19938,6 @@
   // No trail on the map: the party's past route isn't drawn, on the DM map or the table.
   function trailSvg(w) {
     return '';
-    var segs = TBL.trail.filter(function (s) { return s.fx != null && s.tx != null; });
-    if (!segs.length) return '';
-    // Each logged leg follows the roads the way the journey would have gone.
-    var out = '', camp = activeCamp(), t = camp && travel[camp.id], g = w.map && grids[w.map.id];
-    TBL.legCache = TBL.legCache || {};
-    segs.forEach(function (s) {
-      var key = [s.fx, s.fy, s.tx, s.ty].map(function (v) { return Number(v).toFixed(4); }).join(',');
-      var pts = TBL.legCache[key];
-      if (!pts) {
-        var rt = g && t ? findRoute(w.map, g, t, s.fx, s.fy, s.tx, s.ty) : null;
-        pts = rt && rt.pts ? rt.pts : [{ x: s.fx, y: s.fy }, { x: s.tx, y: s.ty }];
-        TBL.legCache[key] = pts;
-      }
-      out += '<polyline class="at-trail" points="' + pts.map(function (p) { return (p.x * w.w).toFixed(1) + ',' + (p.y * w.h).toFixed(1); }).join(' ') + '"></polyline>';
-    });
-    return out;
   }
 
   // A wiki page as the party knows it.
@@ -20529,29 +20391,6 @@
   var SHEET_OPEN = false;
   var FAB_PAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>';
   var FAB_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  function sheetTarget() {
-    var camp = activeCamp(), mine = characters.filter(function (c) { return c.owner_id === uid() && (!camp || c.campaign_id === camp.id); });
-    if (mine.length === 1) return '#/c/' + encodeURIComponent(mine[0].id);
-    var last = readLocal('av-last-char'), pick = mine.filter(function (c) { return c.id === last; })[0];
-    return pick ? '#/c/' + encodeURIComponent(pick.id) : '#/characters';
-  }
-  function sheetOpen() {
-    var ov = document.getElementById('sheet-ov');
-    if (!ov) {
-      ov = document.createElement('div'); ov.id = 'sheet-ov'; ov.className = 'sheet-ov';
-      ov.innerHTML = '<div class="so-panel"><iframe class="so-frame" title="Character sheet"></iframe></div>';
-      ov.addEventListener('click', function (e) { if (e.target === ov) sheetClose(); });
-      document.body.appendChild(ov);
-    }
-    ov.querySelector('iframe').src = location.pathname + '?embed=1' + sheetTarget();
-    ov.hidden = false; SHEET_OPEN = true; sheetSync();
-  }
-  function sheetClose() {
-    var ov = document.getElementById('sheet-ov'); if (!ov) return;
-    ov.hidden = true; ov.querySelector('iframe').src = 'about:blank'; SHEET_OPEN = false; sheetSync();
-    var y = window.scrollY;
-    loadCharacters().then(function () { render(); window.scrollTo(0, y); }, function () {});
-  }
   function keepScroll() {
     var y = null; try { y = sessionStorage.getItem('av-keep-y'); sessionStorage.removeItem('av-keep-y'); } catch (e) {}
     if (y != null && +y > 0) setTimeout(function () { window.scrollTo(0, +y); }, 250);

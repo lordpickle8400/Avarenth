@@ -1,6 +1,6 @@
-# Avarenth
+# Meridian Worlds
 
-The Dungeon Master’s table for Avarenth, a homebrew fifth edition world: a map-first screen with the wiki, shops, the party and the journey behind every pin. Players sign in on their phones for the shared map (only what the party knows), their characters, the rules and spells.
+The Dungeon Master’s table for tabletop campaigns, starting with Avarenth, a homebrew fifth edition world: a map-first screen with the wiki, shops, the party and the journey behind every pin. Players sign in on their phones for the shared map (only what the party knows), their characters, the rules and spells.
 
 **App:** https://lordpickle8400.github.io/Meridian-Worlds/
 
@@ -40,10 +40,10 @@ CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). It was converted from 
 github.com/downfallx/dnd-5e-srd-markdown and arranged into structured blocks for this app (`tools/srd_build.py`). `tools/srd_mana.py` then rewrites every
 spell-slot rule for Avarenth's mana (from the wiki's Mana Guide), keeping the 2024 text alongside.
 
-`extras.json` (built by `tools/extras/build.py`) adds own-words feats, backgrounds, Cogwright tinkerings.
+`extras.json` adds own-words feats, backgrounds, Cogwright tinkerings.
 `monsters.json` (built by `tools/srd_monsters.py`) is the SRD 5.2.1 monsters and animals for the DM's appendix.
 `gear.json` (built by `tools/srd_items.py`) is the SRD 5.2.1 equipment, magic items, starting gear and combat actions.
-`spells-srd.json` holds every spell in the same SRD 5.2.1 (CC-BY-4.0), pulled out by `tools/spells_srd.py`, with
+`spells-srd.json` holds every spell in the same SRD 5.2.1 (CC-BY-4.0), with
 spell slots rewritten as mana. `spell-notes.json` and `subclass-notes.json` are short summaries written in our own
-words for the spells and subclasses from the other books (`tools/spell-notes/`, `tools/subclass-notes/`); they are
+words for the spells and subclasses from the other books; they are
 not book text. The Cogwright class in `app.js` is summarized the same way.
