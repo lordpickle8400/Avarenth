@@ -4374,6 +4374,14 @@
       '<div class="field"><label for="dist-purpose">Purpose</label><input type="text" id="dist-purpose" maxlength="120" value="' + esc(f.Purpose || '') + '"></div>' +
       '<div class="actions"><button type="submit" class="btn primary">Save district</button></div></form></details>';
   }
+  function districtVassals(campId, dk, houseId) {
+    var R = realm[campId]; if (!R) return [];
+    return R.factions.filter(function (f) {
+      if (f.liege !== houseId || (f.type !== 'baron' && f.type !== 'knight')) return false;
+      var a = articles.filter(function (x) { return x.campaign_id === campId && x.title === f.seat; })[0];
+      return !!a && econDistrict(a.id) === dk;
+    });
+  }
   function saveDistrict(form) {
     var a = articles.filter(function (x) { return String(x.id) === form.getAttribute('data-id'); })[0]; if (!a) return;
     var fields = Object.assign({}, a.fields || {});
@@ -4384,9 +4392,22 @@
       fields[key] = link ? '[[' + v + ']]' : v;
     }
     set('Ruling house', val('dist-house'), true); set('Seat', val('dist-seat'), true); set('Ruler', val('dist-ruler'), true); set('Purpose', val('dist-purpose'), false);
+    var camp = a.campaign_id, R = realm[camp], dk = nameKey(a.title).replace(/^the /, '');
+    var oldId = distRule(camp).lord[dk], house = nameKey(fields['Ruling house']);
+    var next = ((R && R.factions) || []).filter(function (f) { return f.tier !== 'minor' && nameKey(f.name) === house; })[0];
+    var move = next && oldId && next.id !== oldId ? districtVassals(camp, dk, oldId) : [];
+    if (move.length) {
+      var nb = move.filter(function (f) { return f.type === 'baron'; }).length, nk = move.length - nb;
+      if (!window.confirm(next.name + ' takes over ' + a.title + '. ' + nb + (nb === 1 ? ' baron' : ' barons') + ' and ' + nk + (nk === 1 ? ' knight' : ' knights') + ' will swear to them. Save?')) return;
+    }
     sb.from('articles').update({ fields: fields }).eq('id', a.id).then(function (r) {
       if (r.error) return fail(r.error, 'Could not save the district.');
-      a.fields = fields; toast('District saved'); render();
+      a.fields = fields;
+      if (!move.length) { toast('District saved'); return render(); }
+      var data = JSON.parse(JSON.stringify(R)), ids = move.map(function (f) { return f.id; });
+      data.factions.forEach(function (f) { if (ids.indexOf(f.id) >= 0) f.liege = next.id; });
+      ids.forEach(function (id) { if (data.econ && data.econ.vs) delete data.econ.vs[id]; });   // a quarrel with the old lord ends with the old oath
+      saveRealm(camp, data, 'District saved. Oaths moved to ' + next.name + '.');
     });
   }
 
@@ -15367,13 +15388,16 @@
     var lord = Object.assign({}, ECON_LORD), seat = Object.assign({}, PACK.HOUSE_SEAT), ids = {};
     R = R || realm[campId];
     ((R && R.factions) || []).forEach(function (f) { if (f.tier !== 'minor') ids[nameKey(f.name)] = f.id; });
+    var rows = [];
     articles.forEach(function (a) {
       if (a.campaign_id !== campId || a.template !== 'District') return;
       var dk = nameKey(a.title).replace(/^the /, ''); if (!(dk in ECON_LORD)) return;
       var f = a.fields || {}, id = ids[nameKey(f['Ruling house'])] || lord[dk];
       lord[dk] = id;
-      if (plainLink(f.Seat)) seat[id] = plainLink(f.Seat);
+      rows.push({ id: id, home: ECON_LORD[dk] === id, seat: plainLink(f.Seat) });
     });
+    var done = {};
+    rows.sort(function (x, y) { return (y.home ? 1 : 0) - (x.home ? 1 : 0); }).forEach(function (r) { if (r.seat && !done[r.id]) { seat[r.id] = r.seat; done[r.id] = true; } });
     return { lord: lord, seat: seat };
   }
   function econDistrict(aid) { var r = evRegion(aid); for (var k in ECON_LORD) if (r.indexOf(k) >= 0) return k; return ''; }
@@ -16806,7 +16830,7 @@
     }
     html += lifeHtml(camp, R);
     // 2. The great houses
-    var DR = distRule(camp.id, R), lords = uniq(Object.keys(DR.lord).map(function (k) { return DR.lord[k]; })).filter(function (id) { return id !== 'dorn' && c.fac[id] && byId[id]; });
+    var DR = distRule(camp.id, R), lords = uniq(Object.keys(DR.lord).map(function (k) { return DR.lord[k]; }).concat(Object.keys(ECON_LORD).map(function (k) { return ECON_LORD[k]; }))).filter(function (id) { return id !== 'dorn' && c.fac[id] && byId[id]; });
     html += '<section class="block"><h2 class="sec-title">The great houses<small>by gold</small></h2>' + lords.sort(function (x, y) { return num(E.gold[y], 0) - num(E.gold[x], 0); }).map(function (id) { return row(byId[id], id); }).join('') + '</section>';
     // 3. The elders, place by place, district by district
     var pid = Object.keys(c.purse), dist = {}; pid.forEach(function (id) { var d = c.purse[id].d || 'elsewhere'; (dist[d] = dist[d] || []).push(id); });
@@ -16821,7 +16845,9 @@
     html += '</section>';
     // 4. Barons and knights, a district at a time
     var lordDist = {}; Object.keys(DR.lord).forEach(function (k) { lordDist[DR.lord[k]] = k; });
-    var vas = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && c.fac[f.id]) { var d = lordDist[f.liege] || 'elsewhere'; (vas[d] = vas[d] || []).push(f); } });
+    var vas = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && c.fac[f.id]) { var d = lordDist[f.liege] || 'elsewhere';
+      if (Object.keys(DR.lord).filter(function (k) { return DR.lord[k] === f.liege; }).length > 1) { var sa = articles.filter(function (x) { return x.campaign_id === camp.id && x.title === f.seat; })[0]; d = (sa && econDistrict(sa.id)) || d; }   // a lord of two districts: list by where the seat is
+      (vas[d] = vas[d] || []).push(f); } });
     html += '<section class="block"><h2 class="sec-title">Barons and knights<small>by district</small></h2>';
     Object.keys(vas).sort().forEach(function (d) {
       var list = vas[d].sort(function (x, y) { return num(E.gold[y.id], 0) - num(E.gold[x.id], 0); }), nb = list.filter(function (f) { return f.type === 'baron'; }).length;
