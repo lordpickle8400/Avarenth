@@ -6118,11 +6118,11 @@
     var c = charById(charId), fac = articleById(factionId), idx = STANDINGS.indexOf(standing);
     if (!c || !fac || idx < 0) return;
     var shift = idx - 2 - startStanding(normSheet(c.sheet), fac).pts;
-    var up = { character_id: charId, faction_id: factionId, shift: shift, updated_at: new Date().toISOString() }; if (fac.slug === 'common-folk') up.points = shift * FOLK_STEP;
+    var up = { character_id: charId, faction_id: factionId, shift: shift, updated_at: new Date().toISOString() }; if (fac.slug === PACK.SLUGS.commonFolk) up.points = shift * FOLK_STEP;
     sb.from('reputation').upsert(up).then(function (r) {
       if (r.error) return fail(r.error, 'Could not save that standing.');
       var row = repRow(charId, factionId);
-      if (row) { row.shift = shift; if (fac.slug === 'common-folk') row.points = shift * FOLK_STEP; } else reputation.push({ character_id: charId, faction_id: factionId, shift: shift, points: fac.slug === 'common-folk' ? shift * FOLK_STEP : 0, note: '' });
+      if (row) { row.shift = shift; if (fac.slug === PACK.SLUGS.commonFolk) row.points = shift * FOLK_STEP; } else reputation.push({ character_id: charId, faction_id: factionId, shift: shift, points: fac.slug === PACK.SLUGS.commonFolk ? shift * FOLK_STEP : 0, note: '' });
       toast(c.name + ' is now ' + standing + ' with ' + fac.title);
       render();
     });
@@ -7305,7 +7305,7 @@
   /* ---------- Who's at the counter ---------- */
   function shopStanding(shop, c) {
     var base = shopStanding0(shop, c), fm = fameAt(shop);
-    if (!fm.n || (ITEMS.shopKinds[shop.kind] || {}).fence || (base.fac && base.fac.slug === 'common-folk')) return base;
+    if (!fm.n || (ITEMS.shopKinds[shop.kind] || {}).fence || (base.fac && base.fac.slug === PACK.SLUGS.commonFolk)) return base;
     var idx = Math.max(0, Math.min(STANDINGS.length - 1, base.idx + fm.n));
     return Object.assign({}, base, { idx: idx, name: STANDINGS[idx], why: (base.why || []).concat(['heard of the party (' + (fm.n > 0 ? '+' : '') + fm.n + ')']) });
   }
@@ -8987,7 +8987,7 @@
   /* ---------- The Black Hand's fences ----------
      Fences answer to the Black Hand unless the DM ties a shop to another faction. Sell them enough and the Hand takes notice. */
   var FENCE_STEPS = [5000, 25000, 100000];   // copper sold: 50 gp, 250 gp, 1,000 gp
-  function blackHand() { return articleBySlug('the-black-hand'); }
+  function blackHand() { return articleBySlug(PACK.SLUGS.fenceFaction); }
   function handsFence(shop) { var bh = blackHand(); return !!(bh && (ITEMS.shopKinds[shop.kind] || {}).fence && (!shop.faction_id || shop.faction_id === bh.id)); }
   function fenceNotice(shop, c, before, after) {
     var bh = blackHand(); if (!bh) return;
@@ -9010,7 +9010,7 @@
     var m = realmMapOf(campId); if (!m) return null;
     var all = (markers[m.id] || []).filter(function (x) { return x.label && (x.kind === 'stop' || x.kind === 'place' || x.kind === 'ruin' || x.kind === 'note' || x.kind === 'poi' || x.article_slug); });
     var key = FACTION_SEAT[f.id];
-    if (key === '*') { var tw = townsOn(m.id).filter(function (x) { return x.article_slug !== 'the-city-state-of-coralyn'; }); return tw.length ? tw[Math.floor(Math.random() * tw.length)] : null; }
+    if (key === '*') { var tw = townsOn(m.id).filter(function (x) { return x.article_slug !== PACK.SLUGS.seaCity; }); return tw.length ? tw[Math.floor(Math.random() * tw.length)] : null; }
     var keys = [].concat(key || [], f.seat || []);
     for (var i = 0; i < keys.length; i++) {
       var k = String(keys[i]).toLowerCase();
@@ -9055,7 +9055,7 @@
     if (!RAID_WORDS.test(text)) return null;   // plans and dealings: nobody hears
     if (R.lastHit && R.lastHit.wolves && Math.random() < 0.5) return R.lastHit.wolves;
     // A raid with no place in the tale: some port town takes the hit, and that's where word starts.
-    var ports = townsOn(m.id).filter(function (x) { var a = x.article_slug ? articleBySlug(x.article_slug) : null; return a && hasTag(placeOf(a.id), 'port') && x.article_slug !== 'the-city-state-of-coralyn'; });
+    var ports = townsOn(m.id).filter(function (x) { var a = x.article_slug ? articleBySlug(x.article_slug) : null; return a && hasTag(placeOf(a.id), 'port') && x.article_slug !== PACK.SLUGS.seaCity; });
     if (!ports.length) return R.lastHit && R.lastHit.wolves || null;
     var hit = ports[Math.floor(Math.random() * ports.length)];
     R.lastHit = R.lastHit || {}; R.lastHit.wolves = { x: hit.x, y: hit.y, label: hit.label };
@@ -9293,7 +9293,7 @@
   // The Common Folk have no leaders; every deed the word gets out about nudges how ordinary people see the party.
   // Petty deeds count 1, notable 2, legendary 5; every 4 points is one step up or down.
   var FOLK_STEP = 4;
-  function folkFaction() { return articleBySlug('common-folk'); }
+  function folkFaction() { return articleBySlug(PACK.SLUGS.commonFolk); }
   function folkDeed(campId, tone, size) {
     var fac = folkFaction(); if (!fac || !tone) return;
     var pts = (tone === 'good' ? 1 : -1) * (size.major ? 5 : size.petty ? 1 : 2), now = new Date().toISOString(), moved = [];
@@ -9678,7 +9678,7 @@
     var friend = bossFx(h).coralyn;
     townsOn(t.map_id).forEach(function (tw) {
       var art = tw.article_slug ? articleBySlug(tw.article_slug) : null; if (!art || art.campaign_id !== h.campaign_id) art = tw.label ? idx[tw.label] : null; if (!art) return;
-      if (art.slug === 'the-city-state-of-coralyn') {   // across the water, and only for a captain the sea elves know
+      if (art.slug === PACK.SLUGS.seaCity) {   // across the water, and only for a captain the sea elves know
         if (friend && h.kind !== 'caravan') out.push({ label: tw.label, art: art, p: { article_id: art.id, size: 3, tags: ['port'], coralyn: true }, x: tw.x, y: tw.y });
         return;
       }
@@ -15599,8 +15599,8 @@
       if (r.z > 0.08) { var dd = Math.hypot(p.x - r.x, p.y - r.y); if (dd < bd) { bd = dd; best = { t: 'dot', i: i }; } }
     });
     if (!best) { if (AT.sel) closePanel(); return; }
-    if (best.t === 'isles') return openSel({ t: 'article', slug: 'the-dornish-isles' });
-    openSel({ t: 'article', slug: 'small-islands' });
+    if (best.t === 'isles') return openSel({ t: 'article', slug: PACK.SLUGS.world });
+    openSel({ t: 'article', slug: PACK.SLUGS.smallIslands });
   }
   function globeHint() {
     var el = document.getElementById('at-hint'); if (!el) return;
@@ -16254,7 +16254,7 @@
       var ta = articleBySlug(sel.slug);
       title.textContent = ta ? ta.title : 'Not known';
       var tp = ta ? pinForArticle(ta) : null;
-      body.innerHTML = ta ? (ta.slug === 'the-dornish-isles' && isWorld() ? '<div class="at-acts"><button type="button" class="btn small primary" data-at="isles">Open the isles map</button></div>' : '') + (tp ? '<div class="at-acts"><button type="button" class="btn small" data-at="fly" data-x="' + tp.x + '" data-y="' + tp.y + '">Show on map</button></div>' : '') + tableArticleHtml(ta) : '<div class="empty">You don’t know about that yet.</div>';
+      body.innerHTML = ta ? (ta.slug === PACK.SLUGS.world && isWorld() ? '<div class="at-acts"><button type="button" class="btn small primary" data-at="isles">Open the isles map</button></div>' : '') + (tp ? '<div class="at-acts"><button type="button" class="btn small" data-at="fly" data-x="' + tp.x + '" data-y="' + tp.y + '">Show on map</button></div>' : '') + tableArticleHtml(ta) : '<div class="empty">You don’t know about that yet.</div>';
     } else if (TABLE && sel.t === 'journey') {
       title.textContent = 'The party';
       body.innerHTML = tableJourneyHtml();
@@ -16273,7 +16273,7 @@
       var pin = pinForArticle(a), isCity = CITIES && CITIES[a.slug];
       var ppl = places.filter(function (x) { return x.article_id === a.id; })[0], pim = islesMap(), ppk = isDM() && !TABLE && pin && ppl && pim && pin.map_id === pim.id ? portKind(pim, pin, ppl) : '';
       html = (ppk ? '<p class="note" style="margin:0 0 6px">' + (ppk === 'river' ? 'River port' : 'Sea port') + (num(ppl.size, 2) >= 3 ? ', a major one.' : ', a minor landing.') + '</p>' : '') + '<div class="at-acts">' +
-        (a.slug === 'the-dornish-isles' && isWorld() ? '<button type="button" class="btn small primary" data-at="isles">Open the isles map</button>' : '') +
+        (a.slug === PACK.SLUGS.world && isWorld() ? '<button type="button" class="btn small primary" data-at="isles">Open the isles map</button>' : '') +
         (pin ? '<button type="button" class="btn small" data-at="fly" data-x="' + pin.x + '" data-y="' + pin.y + '">Show on map</button>' : '') +
         (isCity && cityOpenable(a.slug) && AT.key.indexOf('city:' + a.slug + ':') !== 0 ? '<button type="button" class="btn small primary" data-at="enter" data-slug="' + esc(a.slug) + '">Open city map</button>' : '') +
         (pin && pin.article_slug === a.slug && camp && travel[camp.id] ? '<button type="button" class="btn small" data-at="dest-here" data-id="' + esc(pin.id) + '">Travel here</button><button type="button" class="btn small" data-at="party-here" data-id="' + esc(pin.id) + '">Party is here</button>' : '') +
@@ -17488,43 +17488,7 @@
     }
   }
   function introFacts() {
-    var IS = WORLD.isles, f = [
-      { t: 'The Dornish Isles. Where the current campaign unfolds.', p: IS },
-      { t: 'Doresmere, the feudal kingdom of the Dornish Isles, is ruled by King Rook Dorn II.', p: IS },
-      { t: 'Six districts make up the kingdom, from the Golden Coast to the Wildreach.', p: IS },
-      { t: 'The Golden Coast is the richest district in the kingdom.', p: IS },
-      { t: 'The Strait March is the poorest district, held by the orcs of House Vor’nak.', p: IS },
-      { t: 'The Greywall Holds are the source of Dornish Steel.', p: IS },
-      { t: 'The Emberwood’s timber builds the kingdom’s ships.', p: IS },
-      { t: 'Airships sail the isles: dwarven bones, gnomish wings, and a feud that makes every one a small miracle.', p: IS },
-      { t: 'The isles have clocks and spyglasses, but no printing and no gunpowder.', p: IS },
-      { t: 'The Draconic Imperium once ruled this whole land, until settlers from across the sea arrived.', p: IS },
-      { t: 'The halflings of the Crownmere carry everything that reaches Loreaon by water.', p: IS },
-      { t: 'The Quilted Ocean’s patchwork of colours is the work of Coralyn, a sea-elf city that shapes its channels and currents.', p: [0.66, 0.17] },
-      { t: 'The Calvane Ocean fills the northwest of the world.', p: [0.27, 0.3] },
-      { t: 'The Rimwane is the world’s coldest ocean, and the bitterest.', p: [0.5, 0.7] },
-      { t: 'The Aldrenmar Ocean lies across the southern corners of the world.', p: [0.1, 0.7] },
-      { t: 'The Ember Ocean lies in the east, by the island of the dragon volcano.', p: [0.84, 0.47] },
-      { t: 'The Aurelian Sea lies inland, in the heart of Aurelia.', p: [0.74, 0.44] },
-      { t: 'Settlers from across the sea landed during the Draconic Imperium’s civil war and brought the empire down.', p: IS },
-      { t: 'Doresmere is bound to the Aurelian Empire by treaty more than by chains.', p: IS },
-      { t: 'The king and twelve noble families hold all of Doresmere’s land.', p: IS },
-      { t: 'The Dornish Navy is run by House Caspian, the king’s closest and most loyal servants.', p: IS },
-      { t: 'Royal rooks carry the king’s word across the isles. A Sending spell is faster.', p: IS },
-      { t: 'The orcs have been the West’s wall since the Draconic War.', p: IS },
-      { t: 'The Brinewolves, pirates of the northern waters, are sworn to the Brine Lord of Wreckholm.', p: [0.6, 0.15] },
-      { t: 'Coralyn, a city of sea elves, lies far beneath the Quilted Ocean.', p: [0.66, 0.17] },
-      { t: 'Akorianism is the official religion of Doresmere.', p: IS },
-      { t: 'Akoron is the god of life and light, and leader of the gods.', p: IS },
-      { t: 'Azrul, Akoron’s brother, is the god of death and judge of the dead.', p: IS },
-      { t: 'Thorum is the god of storms and the ocean.', p: [0.5, 0.7] },
-      { t: 'Korinth, god of knowledge, is a son of Akoron.', p: IS },
-      { t: 'Roselle is the goddess of nature, and wife of Akoron.', p: IS },
-      { t: 'Rook, god of war, is the son of Azrul.', p: IS },
-      { t: 'Florin, god of trickery, is a child of Akoron.', p: IS },
-      { t: 'The gods rarely act in person. They work through their chosen.', p: IS },
-      { t: 'A world the size of Earth.' }
-    ];
+    var IS = WORLD.isles, f = PACK.INTRO_FACTS.map(function (x) { return x.at === 'isles' ? { t: x.t, p: IS } : x.at ? { t: x.t, p: x.at } : { t: x.t }; });
     if (WORLD.dots && WORLD.dots.length) f.push({ t: WORLD.dots.length + ' small islands are scattered across the seas.' });
     var n = 0; try { n = visibleArticles().length; } catch (e) {}
     if (n) f.push({ t: n + ' pages are written in the archive so far.' });
