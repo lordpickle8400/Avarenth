@@ -4359,7 +4359,7 @@
     var f = a.fields || {}, camp = a.campaign_id, R = realm[camp];
     var mine = articles.filter(function (x) { return x.campaign_id === camp; });
     function titles(tpls) { return mine.filter(function (x) { return tpls.indexOf(x.template) >= 0; }).map(function (x) { return x.title; }).sort(); }
-    var houses = ((R && R.factions) || []).filter(function (x) { return x.tier !== 'minor' && ECON_MIND[x.id]; }).map(function (x) { return x.name; });
+    var houses = ((R && R.factions) || []).filter(function (x) { return x.tier !== 'minor' && x.id !== 'orock' && ECON_MIND[x.id]; }).map(function (x) { return x.name; });
     if (!houses.length) houses = titles(['Organization']).filter(function (t) { return /^(House|Clan) /.test(t); });
     function pick(id, label, key, list, hint) {
       var cur = plainLink(f[key]), opts = list.slice();
@@ -4391,14 +4391,14 @@
   }
 
   /* ---------- Who holds it (DM): one town or castle changes hands, for war. R.hold[article] = { to, was } ---------- */
-  var WHO_FOES = ['cult', 'scales', 'wolves', 'orock'];
+  var WHO_FOES = ['cult', 'scales', 'wolves'];
   function whoInfo(a) {
     var camp = a.campaign_id, R = realm[camp];
     if (!R || !places.some(function (p) { return p.article_id === a.id && p.pop != null; }) || partyLand(camp)[a.title]) return null;
     var lords = R.factions.filter(function (f) { return (f.type === 'baron' || f.type === 'knight') && f.seat === a.title; });
     var ov = (R.hold || {})[a.id], home = ov ? ov.was : lords.length ? lords[0].liege : distRule(camp).lord[econDistrict(a.id)] || '';
     var now = lords.length ? lords[0].liege : ov ? ov.to : home;
-    var list = R.factions.filter(function (f) { return f.tier !== 'minor' && (ECON_MIND[f.id] || WHO_FOES.indexOf(f.id) >= 0); });
+    var list = R.factions.filter(function (f) { return f.tier !== 'minor' && f.id !== 'orock' && (ECON_MIND[f.id] || WHO_FOES.indexOf(f.id) >= 0); });
     return { R: R, lords: lords, home: home || '', now: now || '', list: list };
   }
   function whoFormHtml(a) {
