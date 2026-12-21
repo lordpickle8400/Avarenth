@@ -6651,6 +6651,7 @@
     if (!camp) { location.replace('#/map'); return; }
     var dm = isDM(), t = travel[camp.id];
     if (!t) { $view.innerHTML = '<div class="page"><div class="empty">Loading the journey…</div></div>'; return; }
+    if (t.map_id && (!markers[t.map_id] || grids[t.map_id] === undefined)) { ensureTravelMarkers(t).then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Loading the journey…</div></div>'; return; }
     ui.wxRegion = ui.wxRegion || {};
     var rk = wxRegionKey(camp.id), pickRk = ui.wxRegion[camp.id] || 'auto', R = WX_REGIONS[rk], wx = wxStore(t), todayAbs = calAbs(t, t.day), dt = calDate(todayAbs), cur = wx[todayAbs], cid = esc(camp.id);
     var html = '<div class="page narrow"><p class="crumbs"><a href="#/travel/' + encodeURIComponent(camp.slug) + '">Journey</a></p><h1 class="page-title">Weather<small>' + esc(camp.name) + '</small></h1>' + wxTabs(camp.slug, 'weather') +
@@ -7218,6 +7219,8 @@
     var camp = activeCamp();
     var html = '<div class="page narrow">' + dmTabs('now');
     if (!camp || !loaded.wiki) { $view.innerHTML = html + '<div class="empty">' + (camp || !loaded.wiki ? 'Opening the archive…' : 'Pick a campaign first.') + '</div></div>'; return; }
+    var nt = travel[camp.id];
+    if (nt && nt.map_id && (!markers[nt.map_id] || grids[nt.map_id] === undefined)) { ensureTravelMarkers(nt).then(render).catch(function (e) { fail(e); }); $view.innerHTML = html + '<div class="empty">Checking the road…</div></div>'; return; }
     var t = travel[camp.id];
     // Today
     html += '<section class="block"><h2 class="sec-title">Today</h2>';
@@ -11464,7 +11467,13 @@
   function autoRegion(campId) {
     var t = travel[campId]; if (!t || !t.map_id) return null;
     var pm = partyMarker(t.map_id); if (!pm) return null;
-    var g = grids[t.map_id];
+    var g = grids[t.map_id], asp = 0.75, here = null, hd = 0.012;
+    (markers[t.map_id] || []).forEach(function (mk) {
+      if ((mk.kind !== 'place' && mk.kind !== 'stop') || !mk.article_slug) return;
+      var a = articleBySlug(mk.article_slug), reg = a && a.fields && (a.fields.Region || a.fields.District), d = Math.hypot(pm.x - mk.x, (pm.y - mk.y) * asp);
+      if (reg && d < hd) { hd = d; here = regionWord(String(reg)); }
+    });
+    if (here && !boatOf(t) && !airOf(t)) return here;
     if (g) {
       var cx = Math.min(g.w - 1, Math.max(0, Math.floor(pm.x * g.w))), cy = Math.min(g.h - 1, Math.max(0, Math.floor(pm.y * g.h))), i = cy * g.w + cx;
       var wat = g.water ? g.water[i] : '-';
@@ -11480,7 +11489,10 @@
       if (d < bd) { bd = d; best = String(reg); }
     });
     if (!best) return null;
-    // District names, old and new: the Wildreach (west), the Emberwood (central), the Crownlands, the Greywall Holds (north), the Golden Coast (south), and the Strait March under the Mournfells.
+    return regionWord(best);
+  }
+  // District names, old and new: the Wildreach (west), the Emberwood (central), the Crownlands, the Greywall Holds (north), the Golden Coast (south), and the Strait March under the Mournfells.
+  function regionWord(best) {
     return /west|wildreach/i.test(best) ? 'west' : /central|emberwood/i.test(best) ? 'central' : /capital|crown/i.test(best) ? 'capital' : /north|greywall/i.test(best) ? 'north' : /south|golden coast/i.test(best) ? 'south' : /strait march|mournfell/i.test(best) ? 'mournfells' : null;
   }
   function watchRegion(campId) { var pick = (ui.regionPick || {})[campId]; return pick || autoRegion(campId); }
