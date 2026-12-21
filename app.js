@@ -5760,7 +5760,8 @@
     if (cur >= 20) { $view.innerHTML = '<div class="page narrow"><div class="empty">' + esc(c.name) + ' is level 20. There’s nowhere higher to go.</div></div>'; return; }
     var L = ui.lvl && ui.lvl.id === c.id ? ui.lvl : (ui.lvl = { id: c.id, hp: 'avg', rolled: null, sub: '', subOther: '', asi: 'two', a: '', b: '', feat: '', spell: '' });
     var con = mod(s.abilities.con), avg = hdAvg(cd.hd);
-    var hpGain = Math.max(1, (L.hp === 'roll' && L.rolled ? L.rolled : avg) + con);
+    var conUp = cd.asi.indexOf(num(s.level, 1) + 1) >= 0 && L.asi !== 'feat' ? mod(Math.min(20, num(s.abilities.con, 10) + (L.asi === 'one' ? (L.a === 'con' ? 2 : 0) : (L.a === 'con' || L.b === 'con' ? 1 : 0)))) : con;
+    var hpGain = Math.max(1, (L.hp === 'roll' && L.rolled ? L.rolled : avg) + conUp) + (conUp - con) * num(s.level, 1);
     var m = RULES.magic.mana[s.cls], pbNow = profBonus(cur), pbNext = profBonus(nxt);
     var gains = cd.features.filter(function (f) { return f[0] === nxt; });
     var subNow = (RULES.subLevels[s.cls] || []).indexOf(nxt) >= 0;
@@ -5876,9 +5877,8 @@
       else if (L.asi === 'one') { s.abilities[L.a] = Math.min(20, num(s.abilities[L.a], 10) + 2); notes.push('+2 ' + L.a.toUpperCase()); }
       else { s.abilities[L.a] = Math.min(20, num(s.abilities[L.a], 10) + 1); s.abilities[L.b] = Math.min(20, num(s.abilities[L.b], 10) + 1); notes.push('+1 ' + L.a.toUpperCase() + ', +1 ' + L.b.toUpperCase()); }
     }
-    var gain = Math.max(1, (L.hp === 'roll' && L.rolled ? L.rolled : hdAvg(cd.hd)) + conBefore);
-    // A higher Constitution raises hit points for every level, past ones included.
-    var conAfter = mod(s.abilities.con), retro = (conAfter - conBefore) * cur;
+        // A higher Constitution raises hit points for every level, past ones included.
+    var conAfter = mod(s.abilities.con), retro = (conAfter - conBefore) * cur, gain = Math.max(1, (L.hp === 'roll' && L.rolled ? L.rolled : hdAvg(cd.hd)) + conAfter);
     s.hp.max = num(s.hp.max, 0) + gain + retro;
     s.hp.cur = num(s.hp.cur, 0) + gain + retro;
     notes.unshift('+' + (gain + retro) + ' hit points');
@@ -14005,7 +14005,7 @@
     if (dm) html += realismHtml(camp);
 
     var gar = 0, lev = 0, vas = 0;
-    viewList.forEach(function (h) { var d = h.data || {}; if (hasPeople(h)) { gar += num(d.soldiers, 0); lev += d.levy ? num(d.levy.n, 0) : 0; } if (h.kind === 'vassal') vas += num(d.soldiers, 0); });
+    viewList.forEach(function (h) { var d = h.data || {}; if (hasPeople(h)) { gar += ruinOf(h) ? 0 : num(d.soldiers, 0); lev += d.levy ? num(d.levy.n, 0) : 0; } if (h.kind === 'vassal') vas += num(d.soldiers, 0); });
     if (gar + lev + vas) html += '<section class="block"><h2 class="sec-title">Forces<small>' + (gar + lev + vas) + ' in all</small></h2><div class="vitals sum">' + vital('Garrisons', gar) + vital('Levies', lev) + vital('Vassals can bring', vas) + '</div></section>';
     html += housesHtml(camp, viewList);
     html += '<section class="block"><h2 class="sec-title">What they own<small>' + list.length + '</small></h2>';
@@ -14796,7 +14796,7 @@
         if (bossOf(h)) { d.letters.forEach(function (lt) { rep.push(readLetter(h, d, lt, day)); }); d.letters = []; st = holdMode({ kind: h.kind, campaign_id: h.campaign_id, data: d }); }
         else rep.push(d.letters.length + (d.letters.length === 1 ? ' letter waits' : ' letters wait') + ' unopened. There’s nobody in charge to read them.');
       }
-      var hpw = holdPort(h); if (hpw && RLon(h.campaign_id, 'wages')) { var gw0 = grainWage(hpw.p); if (Math.abs(gw0 - 1) >= 0.03) rep.push('Bread is ' + (gw0 > 1 ? 'dear' : 'cheap') + ' at ' + hpw.art.title + ', so wages ran ' + Math.round(Math.abs(gw0 - 1) * 100) + '% ' + (gw0 > 1 ? 'higher' : 'lower') + '.'); }
+      var hpw = holdPort(h); if (hpw && !ruinOf(h) && RLon(h.campaign_id, 'wages')) { var gw0 = grainWage(hpw.p); if (Math.abs(gw0 - 1) >= 0.03) rep.push('Bread is ' + (gw0 > 1 ? 'dear' : 'cheap') + ' at ' + hpw.art.title + ', so wages ran ' + Math.round(Math.abs(gw0 - 1) * 100) + '% ' + (gw0 > 1 ? 'higher' : 'lower') + '.'); }
       var crewBand = band(loyOf(h, 'crew'));
       // Money in first: the month's income or the trading run.
       var inc = 0, ev = null, unrest = num(d.unrest, 2), evUnrest = 0, crewMod = 0, vassalL = null;
@@ -14949,7 +14949,7 @@
       }
       if (costs) {
         if (cof >= costs) { cof -= costs; rep.push('Upkeep paid: ' + gp(costs) + '.'); }
-        else { rep.push('Upkeep came up ' + gp(costs - cof) + ' short. Things are being let go.'); cof = 0; short = true; }
+        else { rep.push((d.levy ? 'Upkeep and levy rations came up ' : 'Upkeep came up ') + gp(costs - cof) + ' short. Things are being let go.'); cof = 0; short = true; }
       }
       // Then the people, crew before garrison. Pay back what's owed if the coffer stretches to it.
       unitsOf(h).forEach(function (u) {
@@ -15119,7 +15119,7 @@
     var out = [];
     holdingsFor(campId).forEach(function (h) {
       var d = h.data || {};
-      if (hasPeople(h) && num(d.soldiers, 0)) out.push({ label: h.name + ' garrison (' + d.soldiers + ')', troop: 'Soldier', n: num(d.soldiers, 0), src: { hid: h.id, unit: 'garrison' } });
+      if (hasPeople(h) && !ruinOf(h) && num(d.soldiers, 0)) out.push({ label: h.name + ' garrison (' + d.soldiers + ')', troop: 'Soldier', n: num(d.soldiers, 0), src: { hid: h.id, unit: 'garrison' } });
       if (hasPeople(h) && d.levy) out.push({ label: h.name + ' levy (' + d.levy.n + ')', troop: 'Levy', n: num(d.levy.n, 0), src: { hid: h.id, unit: 'levy' } });
       if (h.kind === 'vassal' && num(d.soldiers, 0)) out.push({ label: h.name + '’s men (' + d.soldiers + ')', troop: 'Soldier', n: num(d.soldiers, 0), src: { hid: h.id, unit: 'vassal' } });
       if ((h.kind === 'ship' || h.kind === 'airship') && num(d.crew, 0)) {
@@ -15205,7 +15205,7 @@
       else { var p = tv.split(':'), ts = num(p[0], 0); tgt = b.sides[ts].units[num(p[1], 0)]; ac = (TROOPS[tgt.troop] || TROOPS.Soldier).ac + wallCover(b, ts); }
       var need = mobNeed(ac, tr.hit), hits = Math.floor(eng * (tr.atk || 1) / need), dmg = Math.round(hits * tr.dmg);
       note = u.name + ': ' + eng + ' attack' + (tr.atk ? ' (×' + tr.atk + ')' : '') + ' against AC ' + ac + ', ' + need + ' to land a hit: ' + hits + (hits === 1 ? ' hit, ' : ' hits, ') + dmg + ' damage' + (tgt ? ' to ' + tgt.name : '') + '.';
-      if (tgt) { var before = unitCount(tgt); tgt.hp = Math.max(0, num(tgt.hp, 0) - dmg); var fell = before - unitCount(tgt); if (fell) note += ' ' + fell + ' of them fall.'; }
+      if (tgt) { var before = unitCount(tgt); tgt.hp = Math.max(0, num(tgt.hp, 0) - dmg); var fell = before - unitCount(tgt); if (fell) note += ' ' + fell + (fell === 1 ? ' of them falls.' : ' of them fall.'); }
     } else if (act === 'hurt') {
       var dm = num((document.getElementById('btd-' + key) || {}).value, 0); if (!(dm > 0)) return toast('How much damage?');
       var bf = unitCount(u); u.hp = Math.max(0, num(u.hp, 0) - dm); note = u.name + ' takes ' + dm + ' damage: ' + (bf - unitCount(u)) + ' fall.';
@@ -15224,7 +15224,7 @@
     } else if (act === 'engine' || act === 'ourengines') {
       b.engines = b.engines || [];
       if (act === 'ourengines') holdingsFor(campId).filter(function (h) { return h.kind === 'siege'; }).forEach(function (h) { var s = statOf(h); var a = s && s.atks[0]; var dice = a ? num((a.dmg.match(/^(\d+)d10/) || [])[1], 0) : 0; if (dice && !b.engines.some(function (x) { return x.hid === h.id; })) b.engines.push({ n: h.name, dice: dice, hid: h.id }); });
-      else { var en = ((document.getElementById('ben-' + b.id) || {}).value || '').trim(), dc = num((document.getElementById('bed-' + b.id) || {}).value, 0); if (!en || !dc) return toast('Name the engine and its d10s.'); b.engines.push({ n: en, dice: dc }); }
+      else { var en = ((document.getElementById('ben-' + b.id) || {}).value || '').trim(), dc = num((document.getElementById('bed-' + b.id) || {}).value, 0); if (!en || !(dc >= 1)) return toast('Name the engine and its d10s (1 or more).'); b.engines.push({ n: en, dice: dc }); }
       note = 'Engines: ' + b.engines.map(function (x) { return x.n; }).join(', ') + '.';
     } else if (act === 'days') {
       var pend = Math.max(0, day - num(b.last, day)), lines = [];
@@ -18929,7 +18929,7 @@
       Promise.all([markers[im.id] ? null : loadMarkers(im.id), ensureGrid(im.id)]).then(function () { if (isAtlasRoute()) render(); }).catch(function (e) { fail(e); });
       return;
     }
-    if (!TABLE && isDM() && !TBL.dmLoaded) { TBL.dmLoaded = true; loadTablePinsDM().then(function () { if (document.getElementById('atlas')) refreshAtlas(); }); }
+    if (!TABLE && realDM() && !TBL.dmLoaded) { TBL.dmLoaded = true; loadTablePinsDM().then(function () { if (document.getElementById('atlas')) refreshAtlas(); }); }
     if (!document.getElementById('atlas')) { $view.innerHTML = atlasShell(); bindAtlas(); AT.loadedKey = null; if (!AT.pendingView && AT.lastView && AT.lastView.key === AT.key) AT.pendingView = AT.lastView; }
     refreshAtlas();
   }
@@ -20051,7 +20051,7 @@
       : sb.from('table_pins').insert(Object.assign(row, { map_id: m.id, campaign_id: camp ? camp.id : null, x: AT.sel.x, y: AT.sel.y })).select('id').single();
     op.then(function (r) {
       if (r.error) throw r.error;
-      AT.sel = { t: 'tpin', id: r.data.id };
+      AT.sel = id ? { t: 'tpin', id: r.data.id } : null; refreshAtlas();
       toast(id ? 'Saved' : 'Pinned');
       (TABLE ? loadTable() : loadTablePinsDM()).then(refreshAtlas).catch(function () { toast('Pinned. Reload to see it.'); });
     }).catch(function (e) { fail(e, 'Could not save the pin.'); });
