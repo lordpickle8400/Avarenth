@@ -4321,7 +4321,7 @@
     var html = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › ' +
       (camp ? '<a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a> › ' : '') +
       '<button type="button" class="btn small quiet" style="min-height:0;padding:0;border:0;font-size:12px" data-act="filter-home" data-scope="' + (camp ? 'c-' + esc(camp.id) : 'world') + '" data-target="' + (camp ? '#/campaign/' + encodeURIComponent(camp.slug) : '#/wiki') + '" data-group="' + esc(tpl.group) + '">' + esc(CATEGORY_LABEL[tpl.group] || tpl.group) + '</button></p><h1>' + esc(a.title) + '</h1>' + (statusTag(a) ? '<div class="actions" style="margin-top:6px">' + statusTag(a) + '</div>' : '') + '</div></section><div class="page">';
-    if (dmView()) html += '<div class="actions"><a class="btn" href="#/edit/' + encodeURIComponent(a.slug) + '">Edit article</a>' + (a.hidden ? '<span class="tag">Hidden from players</span>' : '') + '</div>' + tableStateBar(a);
+    if (dmView()) html += '<div class="actions"><a class="btn" href="#/edit/' + encodeURIComponent(a.slug) + '">Edit article</a>' + (a.hidden ? '<span class="tag">Hidden from players</span>' : '') + '</div>' + tableStateBar(a) + districtFormHtml(a);
     html += '<div class="art' + (fieldKeys.length ? ' has-box' : '') + '">';
     if (fieldKeys.length) {
       html += '<aside class="infobox"><h2>' + esc(a.title) + '</h2><dl>';
@@ -4351,6 +4351,43 @@
     if (dmView()) html += articleGameHtml(a);
     html += '</div></div></div>';
     $view.innerHTML = html;
+  }
+
+  /* ---------- District editor (DM): pick the ruling house and seat instead of typing links ---------- */
+  function districtFormHtml(a) {
+    if (a.template !== 'District') return '';
+    var f = a.fields || {}, camp = a.campaign_id, R = realm[camp];
+    var mine = articles.filter(function (x) { return x.campaign_id === camp; });
+    function titles(tpls) { return mine.filter(function (x) { return tpls.indexOf(x.template) >= 0; }).map(function (x) { return x.title; }).sort(); }
+    var houses = ((R && R.factions) || []).filter(function (x) { return x.tier !== 'minor' && ECON_MIND[x.id]; }).map(function (x) { return x.name; });
+    if (!houses.length) houses = titles(['Organization']).filter(function (t) { return /^(House|Clan) /.test(t); });
+    function pick(id, label, key, list, hint) {
+      var cur = plainLink(f[key]), opts = list.slice();
+      if (cur && !opts.some(function (o) { return nameKey(o) === nameKey(cur); })) opts.unshift(cur);
+      return '<div class="field"><label for="' + id + '">' + label + '</label><select id="' + id + '" class="input"><option value="">Not set</option>' +
+        opts.map(function (o) { return '<option value="' + esc(o) + '"' + (nameKey(o) === nameKey(cur) ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+    }
+    return '<details class="block"><summary class="btn">District settings</summary><form class="form" id="district-form" data-id="' + esc(a.id) + '" style="margin-top:14px">' +
+      pick('dist-house', 'Ruling house', 'Ruling house', houses, 'This house collects the district’s taxes.') +
+      pick('dist-seat', 'Seat', 'Seat', titles(['Settlement', 'Location']), 'News about the house starts here.') +
+      pick('dist-ruler', 'Ruler', 'Ruler', titles(['Character']), 'Shown in the wiki.') +
+      '<div class="field"><label for="dist-purpose">Purpose</label><input type="text" id="dist-purpose" maxlength="120" value="' + esc(f.Purpose || '') + '"></div>' +
+      '<div class="actions"><button type="submit" class="btn primary">Save district</button></div></form></details>';
+  }
+  function saveDistrict(form) {
+    var a = articles.filter(function (x) { return String(x.id) === form.getAttribute('data-id'); })[0]; if (!a) return;
+    var fields = Object.assign({}, a.fields || {});
+    function val(id) { return document.getElementById(id).value.trim(); }
+    function set(key, v, link) {
+      if (!v) { delete fields[key]; return; }
+      if (link && nameKey(fields[key]) === nameKey(v)) return;   // unchanged: keep the link exactly as written
+      fields[key] = link ? '[[' + v + ']]' : v;
+    }
+    set('Ruling house', val('dist-house'), true); set('Seat', val('dist-seat'), true); set('Ruler', val('dist-ruler'), true); set('Purpose', val('dist-purpose'), false);
+    sb.from('articles').update({ fields: fields }).eq('id', a.id).then(function (r) {
+      if (r.error) return fail(r.error, 'Could not save the district.');
+      a.fields = fields; toast('District saved'); render();
+    });
   }
 
   /* ================= Wiki: templates ================= */
@@ -12170,9 +12207,9 @@
     function add(seat, text) { var sp = newsSpot(camp.id, seat || ''); if (!sp) return; var mi = mapMiles(m, sp.x, sp.y, xy.x, xy.y); if (mi > 120) return; out.push({ mi: mi, r: blurTalk({ rumour: text, day: day, at: sp.t }, mi), far: mi > 40 }); }
     Object.keys(E.vs || {}).forEach(function (id) {
       var f = byId[id], l = f && byId[liegeIdOf(f)]; if (!f || !l) return;
-      add(f.seat || HOUSE_SEAT[id], E.vs[id] === 'refuse' ? 'They say ' + f.name + ' has stopped paying ' + l.name + ', and nobody is sure what comes of it.' : 'They say ' + f.name + ' is dragging its feet over what it owes ' + l.name + '.');
+      add(f.seat || distRule(camp.id, R).seat[id], E.vs[id] === 'refuse' ? 'They say ' + f.name + ' has stopped paying ' + l.name + ', and nobody is sure what comes of it.' : 'They say ' + f.name + ' is dragging its feet over what it owes ' + l.name + '.');
     });
-    R.factions.filter(function (f) { return E.loy && E.loy[f.id] != null && !E.vs[f.id] && E.loy[f.id] < 3.8; }).slice(0, 4).forEach(function (f) { var l = byId[liegeIdOf(f)]; if (l) add(f.seat || HOUSE_SEAT[f.id], 'Folk say ' + f.name + ' is sour on ' + l.name + ' these days.'); });
+    R.factions.filter(function (f) { return E.loy && E.loy[f.id] != null && !E.vs[f.id] && E.loy[f.id] < 3.8; }).slice(0, 4).forEach(function (f) { var l = byId[liegeIdOf(f)]; if (l) add(f.seat || distRule(camp.id, R).seat[f.id], 'Folk say ' + f.name + ' is sour on ' + l.name + ' these days.'); });
     holdingsFor(camp.id).forEach(function (h) {
       var d = h.data || {}; if (h.kind !== 'vassal' || !(d.vstage === 'grumble' || d.refuse)) return;
       add(d.at || h.name, d.refuse ? 'They say ' + h.name + ' will not pay the party another coin.' : 'They say ' + h.name + ' grumbles about what the party takes from him.');
@@ -12802,7 +12839,7 @@
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
         if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + ' (d20 ' + d20 + ').' + hit); }
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
-        if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var lordT = ECON_LORD[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
+        if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var lordT = distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
         if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
         continue;
@@ -15323,6 +15360,22 @@
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
   var ECON_LORD = PACK.ECON_LORD;
   var ECON_SPECIAL = PACK.ECON_SPECIAL;
+  /* District articles are the source for each district's ruling house and that house's seat. The world pack only fills gaps. */
+  function plainLink(v) { return String(v || '').replace(/\[\[|\]\]/g, '').split('|')[0].trim(); }
+  function nameKey(v) { return plainLink(v).replace(/\u2019/g, "'").toLowerCase(); }
+  function distRule(campId, R) {
+    var lord = Object.assign({}, ECON_LORD), seat = Object.assign({}, PACK.HOUSE_SEAT), ids = {};
+    R = R || realm[campId];
+    ((R && R.factions) || []).forEach(function (f) { if (f.tier !== 'minor') ids[nameKey(f.name)] = f.id; });
+    articles.forEach(function (a) {
+      if (a.campaign_id !== campId || a.template !== 'District') return;
+      var dk = nameKey(a.title).replace(/^the /, ''); if (!(dk in ECON_LORD)) return;
+      var f = a.fields || {}, id = ids[nameKey(f['Ruling house'])] || lord[dk];
+      lord[dk] = id;
+      if (plainLink(f.Seat)) seat[id] = plainLink(f.Seat);
+    });
+    return { lord: lord, seat: seat };
+  }
   function econDistrict(aid) { var r = evRegion(aid); for (var k in ECON_LORD) if (r.indexOf(k) >= 0) return k; return ''; }
   function gp(n) { n = Math.round(n); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' gp'; }
   function econWord(gold, income) {   // how many months of its income it has put by
@@ -15338,6 +15391,7 @@
   function econCompute(campId, R) {
     var plLand = partyLand(campId);
     var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
+    var DR = distRule(campId, R);
     var byTitle = {}; articles.forEach(function (x) { if (x.campaign_id === campId) byTitle[x.title] = x; });
     var seatOf = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && f.seat) seatOf[f.seat] = f; });
     var castles = R.factions.filter(function (f) { return f.type === 'knight'; }).map(function (f) { var x = byTitle[f.seat]; return { f: f, xy: x ? placeXY(campId, x.slug, x.title) : null }; }).filter(function (c) { return c.xy; });
@@ -15347,7 +15401,7 @@
     function liegeOf(f) { var s = 0; while (f && f.liege && facs[f.liege] && f.tier === 'minor' && s++ < 4) f = facs[f.liege]; return f; }
     places.forEach(function (p) {
       var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || p.pop == null) return;
-      var dk = econDistrict(a.id), lord = facs[ECON_LORD[dk]], ph = plLand[a.title], seat = ph ? null : seatOf[a.title];
+      var dk = econDistrict(a.id), lord = facs[DR.lord[dk]], ph = plLand[a.title], seat = ph ? null : seatOf[a.title];
       var men = 0;   // a castle's garrison; a castle-and-town (Kingswatch, Queenswatch) keeps its soldiers and its town lives as any other town does
       if (seat && seat.type === 'knight') { men = Math.min(num(p.pop, 0), 400); F(seat.id).garrison += men * ECON.upkeep; (out.held[seat.id] = out.held[seat.id] || []).push({ n: a.title, castle: true }); if (num(p.size, 2) < 2) return; }
       var tm = 1; (p.tags || []).forEach(function (t) { tm += ECON_TAG[t] || 0; });
@@ -15396,7 +15450,7 @@
     // A castle that its own fief cannot pay for is kept up by its lord.
     R.factions.forEach(function (f) { if (f.type !== 'knight') return; var h = out.fac[f.id]; if (!h || !facs[f.liege]) return; var short = (h.garrison + h.relief) * 1.05 - (h.gross + h.spec - h.paidUp) * (1 - ECON.house); if (short > 0) { h.stipend = short; F(f.liege).stipendOut = (F(f.liege).stipendOut || 0) + short; } });
     // Lords pass a tenth to the crown.
-    Object.keys(ECON_LORD).forEach(function (k) { var id = ECON_LORD[k]; if (id === 'dorn' || !out.fac[id]) return; var h = out.fac[id]; h.scutage = ECON.scutage * (h.gross + h.tribute + h.spec) * vsMul(VS[id]); F('dorn').got += h.scutage; });
+    uniq(Object.keys(DR.lord).map(function (k) { return DR.lord[k]; })).forEach(function (id) { if (id === 'dorn' || !out.fac[id]) return; var h = out.fac[id]; h.scutage = ECON.scutage * (h.gross + h.tribute + h.spec) * vsMul(VS[id]); F('dorn').got += h.scutage; });
     Object.keys(out.fac).forEach(function (id) {
       var h = out.fac[id]; h.income = h.gross + h.tribute + h.spec + h.got - h.paidUp - h.scutage + (h.stipend || 0);
       var fixed = h.garrison + h.relief + (h.stipendOut || 0) + (id === 'dorn' ? ECON.navy : 0), M = ECON_MIND[id];
@@ -15884,7 +15938,7 @@
     if (R.hist.length > 600) R.hist = R.hist.slice(-600);
   }
   function lifeNews(R, campId, day, f, text, rumour, big) {
-    var xy = newsSpot(campId, f.seat || HOUSE_SEAT[f.id] || ''); R.news = R.news || [];
+    var xy = newsSpot(campId, f.seat || distRule(campId, R).seat[f.id] || ''); R.news = R.news || [];
     R.news.push({ day: day, fid: f.id, text: text, rumour: rumour || '', at: xy ? xy.t : '', ox: xy ? xy.x : null, oy: xy ? xy.y : null, petty: !big, major: !!big });
   }
   // How lords die. Old age only comes late; the rest can take anyone.
@@ -15963,7 +16017,7 @@
   function lifeDateText(abs) { var dt = calDate(abs); return dt.m ? ordinal(dt.d) + ' of ' + CAL_MONTHS[dt.m - 1][0] + ', ' + dt.y : 'Crowning Day, ' + dt.y; }
   // What a house of this wealth expects as a wedding gift: about 2% of its gold, never under 25 gp.
   function lifeGiftWant(R, hid) { return Math.max(25, Math.round(Math.max(0, num(R.econ && R.econ.gold && R.econ.gold[hid], 0)) * 0.02 / 5) * 5); }
-  function lifeSeat(f) { return f.seat || HOUSE_SEAT[f.id] || f.name; }
+  function lifeSeat(f, campId) { return f.seat || distRule(campId).seat[f.id] || f.name; }
   // Heirs of about the same age and standing get betrothed. The host house pays for the feast; the DM may invite the party.
   function lifeWeddings(R, campId, day, now, dy) {
     var L = R.life, E = R.econ || {}, byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; }); L.wed = L.wed || [];
@@ -15982,7 +16036,7 @@
       fa.rel = fa.rel || {}; fb.rel = fb.rel || {};
       fa.rel[fb.id] = fb.rel[fa.id] = Math.min(3, num(fa.rel[fb.id], 0) + 1);
       var big = !!(LIFE_CANON[w.a] || LIFE_CANON[w.b]), hf = byId[w.host];
-      lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf) + '. ' + hf.name + ' spent ' + gp(cost) + ' on the feast, and ' + (byId[guestId] || {}).name + ' sent a dowry of ' + gp(dowry) + '.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf) + ', and the feast went on three days.', big);
+      lifeNews(R, campId, day, hf, w.an + ' of ' + fa.name + ' and ' + w.bn + ' of ' + fb.name + ' were wed at ' + lifeSeat(hf, campId) + '. ' + hf.name + ' spent ' + gp(cost) + ' on the feast, and ' + (byId[guestId] || {}).name + ' sent a dowry of ' + gp(dowry) + '.', 'They say ' + w.an + ' and ' + w.bn + ' were wed at ' + lifeSeat(hf, campId) + ', and the feast went on three days.', big);
       if (w.inv) { w.st = 'held'; w.cost = cost; w.dowry = dowry; } else L.wed = L.wed.filter(function (x) { return x !== w; });
     });
     if (L.wed.length >= 4) return;
@@ -16000,7 +16054,7 @@
       var ga = num(E.gold && E.gold[a.f.id], 0), gb = num(E.gold && E.gold[b.f.id], 0), host = Math.random() < (ga >= gb ? 0.6 : 0.4) ? a.f : b.f;
       var w = { id: 'w' + day + a.f.id + b.f.id, a: a.f.id, b: b.f.id, an: a.e.n, bn: b.e.n, host: host.id, on: now + 60 + Math.floor(Math.random() * 140), inv: 0, st: 'betrothed' };
       L.wed.push(w); busy[a.e.n] = busy[b.e.n] = 1;
-      lifeNews(R, campId, day, host, a.e.n + ' of ' + a.f.name + ' and ' + b.e.n + ' of ' + b.f.name + ' are betrothed. The wedding is set for ' + lifeDateText(w.on) + ' at ' + lifeSeat(host) + '.', 'They say ' + a.e.n + ' and ' + b.e.n + ' are to be wed, and ' + host.name + ' is already ordering the wine.', !!(LIFE_CANON[a.f.id] || LIFE_CANON[b.f.id]));
+      lifeNews(R, campId, day, host, a.e.n + ' of ' + a.f.name + ' and ' + b.e.n + ' of ' + b.f.name + ' are betrothed. The wedding is set for ' + lifeDateText(w.on) + ' at ' + lifeSeat(host, campId) + '.', 'They say ' + a.e.n + ' and ' + b.e.n + ' are to be wed, and ' + host.name + ' is already ordering the wine.', !!(LIFE_CANON[a.f.id] || LIFE_CANON[b.f.id]));
       return;
     }
   }
@@ -16067,7 +16121,7 @@
     R.news = R.news || [];
     var byId = {}; R.factions.forEach(function (f) { byId[f.id] = f; });
     var dial = { quiet: 0.5, normal: 1, restless: 2 }[E.loyDial || 'normal'] || 1;
-    function news(fid, text, rumour, at, big) { var xy = newsSpot(campId, at || HOUSE_SEAT[fid] || ''); R.news.push({ day: day, fid: fid, text: text, rumour: rumour || '', at: xy ? xy.t : (at || ''), ox: xy ? xy.x : null, oy: xy ? xy.y : null, petty: !big }); }
+    function news(fid, text, rumour, at, big) { var xy = newsSpot(campId, at || distRule(campId, R).seat[fid] || ''); R.news.push({ day: day, fid: fid, text: text, rumour: rumour || '', at: xy ? xy.t : (at || ''), ox: xy ? xy.x : null, oy: xy ? xy.y : null, petty: !big }); }
     var vas = R.factions.filter(function (f) { var lg = liegeIdOf(f); return lg && byId[lg] && c.fac[f.id] && c.fac[lg] && ((f.tier === 'minor' && (f.type === 'baron' || f.type === 'knight')) || (ECON_MIND[f.id] && f.id !== 'dorn')); });
     var lieges = {}; vas.forEach(function (v) { var l = liegeIdOf(v); (lieges[l] = lieges[l] || []).push(v); }); Object.keys(ECON_MIND).forEach(function (k) { lieges[k] = lieges[k] || []; });
     // A liege now and then calls an aid. Vassals pay what they can; the party's holdings under that lord pick it up on their next payday.
@@ -16146,6 +16200,7 @@
   function farmW(m) { if (!m) return 1; var sum = 0, i; for (i = 1; i <= 13; i++) sum += FARM_W[i]; return 0.25 + 0.75 * FARM_W[m] * 13 / sum; }   // half the year's food is tied to the harvest, the rest keeps coming (orchards, dairy, fish, the store)
   /* The markets tick every day (dt is the fraction of a 30-day month that has passed); the great houses' money turns once a month. */
   function econWorld(R, campId, day, dt) {
+    var DR = distRule(campId, R);
     dt = dt || 1;
     var E = R.econ; E.town = E.town || {}; E.vil = E.vil || {}; E.sec = E.sec || {}; E.wNews = E.wNews || {};
     var facs = {}; R.factions.forEach(function (f) { facs[f.id] = f; });
@@ -16181,8 +16236,8 @@
     });
     // Security: the lord's men against whatever is troubling the district.
     var secs = {};
-    Object.keys(ECON_LORD).forEach(function (dk) {
-      var lord = facs[ECON_LORD[dk]], str = lord ? lord.strength : 3, press = 0;
+    Object.keys(DR.lord).forEach(function (dk) {
+      var lord = facs[DR.lord[dk]], str = lord ? lord.strength : 3, press = 0;
       ev.forEach(function (e) { if (!inD(e, dk)) return; if (e.kind === 'pirates') press += 0.08 * (1 + e.str); else if (e.kind === 'siege') press += 0.1; else if (e.kind === 'cut_road') press += 0.05; });
       secs[dk] = E.sec[dk] = Math.round(Math.max(0.1, Math.min(0.95, 0.2 + 0.13 * str - press + (psec[dk] || 0))) * 10000) / 10000;
     });
@@ -16191,7 +16246,7 @@
       var sec = secs[dk] == null ? 0.6 : secs[dk]; if (Math.random() > 0.14 * (1 - sec) * dt) return;
       var v = vills[dk][Math.floor(Math.random() * vills[dk].length)], sea = hasTag(v.p, 'port') || hasTag(v.p, 'fishing');
       E.vil[v.a.id] = Math.max(0.2, (E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]) - 0.5);
-      push((sea ? 'Pirates put in at ' : 'Raiders hit ') + v.a.title + ' and burn the stores.', (sea ? 'They say pirates landed at ' : 'They say raiders struck ') + v.a.title + '.', v.a, ECON_LORD[dk]);
+      push((sea ? 'Pirates put in at ' : 'Raiders hit ') + v.a.title + ' and burn the stores.', (sea ? 'They say pirates landed at ' : 'They say raiders struck ') + v.a.title + '.', v.a, DR.lord[dk]);
     });
     // Making and using: every town eats and wears out about the same, and makes what its trades make.
     var raw = {}, need = towns.length * 0.10, avgS = {}; WG.forEach(function (g) { raw[g] = 0; avgS[g] = towns.length ? towns.reduce(function (x, t) { return x + t.T.s[g]; }, 0) / towns.length : 1; });
@@ -16215,7 +16270,7 @@
         if (!both && (cut[A.dk] || cut[B.dk])) eff *= 0.5; if (both && (pir[A.dk] || pir[B.dk])) eff *= 0.7; if (both && winter) eff *= 0.65;   // the sea is shut for most of the winter
         var sA = secs[A.dk] == null ? 0.6 : secs[A.dk], sB = secs[B.dk] == null ? 0.6 : secs[B.dk], q = Math.min(fair ? 0.18 : 0.12, 0.3 * gap) * dt, lost = 0.3 * (1 - (sA + sB) / 2);
         A.T.s[g] -= q; B.T.s[g] += q * eff * (1 - lost);
-        var lordB = ECON_LORD[B.dk]; if (lordB && E.gold[lordB] != null) E.gold[lordB] += Math.round(0.04 * q * 15000 * wgPrice(B.T.s[g]));
+        var lordB = DR.lord[B.dk]; if (lordB && E.gold[lordB] != null) E.gold[lordB] += Math.round(0.04 * q * 15000 * wgPrice(B.T.s[g]));
       }
     });
     // People: a fed, safe place grows slowly; hunger and plague kill.
@@ -16226,7 +16281,7 @@
       var pm = E.pop[t.a.id] == null ? 1 : E.pop[t.a.id], hungry = Math.max(0, 0.5 - t.T.s.food) / 0.5;
       pm *= 1 + (0.0002 + 0.0004 * (t.T.pr - 0.5) - 0.004 * hungry - (plag[t.dk] || 0) * (t.p.size >= 3 ? 1.3 : 1)) * dt;
       E.pop[t.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 1000000) / 1000000;
-      if (hungry > 0.4 && day - (E.wNews['h' + t.a.id] || -999) > 300) { E.wNews['h' + t.a.id] = day; push('The poor are dying of hunger at ' + t.a.title + '.', 'They say folk are starving at ' + t.a.title + '.', t.a, ECON_LORD[t.dk]); }
+      if (hungry > 0.4 && day - (E.wNews['h' + t.a.id] || -999) > 300) { E.wNews['h' + t.a.id] = day; push('The poor are dying of hunger at ' + t.a.title + '.', 'They say folk are starving at ' + t.a.title + '.', t.a, DR.lord[t.dk]); }
     });
     // Migration: folk leave a hungry or broken town for a fed one, the same district first. Nobody is made or lost on the road.
     if (RLon(campId, 'migrate')) towns.forEach(function (t) {
@@ -16243,7 +16298,7 @@
       });
       if (moved > 0) {
         E.pop[t.a.id] = Math.round(Math.max(0.6, pmS - moved / baseS) * 1000000) / 1000000;
-        if (to && day - (E.wNews['m' + t.a.id] || -999) > 240) { E.wNews['m' + t.a.id] = day; push('Folk are leaving ' + t.a.title + ' for ' + to.a.title + '.', 'They say folk are leaving ' + t.a.title + ' for ' + to.a.title + '.', t.a, ECON_LORD[t.dk]); }
+        if (to && day - (E.wNews['m' + t.a.id] || -999) > 240) { E.wNews['m' + t.a.id] = day; push('Folk are leaving ' + t.a.title + ' for ' + to.a.title + '.', 'They say folk are leaving ' + t.a.title + ' for ' + to.a.title + '.', t.a, DR.lord[t.dk]); }
       }
     });
     Object.keys(vills).forEach(function (dk) { vills[dk].forEach(function (v) { var pm = E.pop[v.a.id] == null ? 1 : E.pop[v.a.id], hv = E.vil[v.a.id] == null ? 1 : E.vil[v.a.id]; pm *= 1 + (0.0002 + 0.0004 * (hv - 1) - (plag[dk] || 0)) * dt; E.pop[v.a.id] = Math.round(Math.max(0.6, Math.min(1.35, pm)) * 1000000) / 1000000; }); });
@@ -16254,7 +16309,7 @@
       var tgt = 0.05 + 0.30 * Math.min(1, T.s.food) + 0.15 * sec + 0.05 * oth + 0.4 * dv + (pfx[t.a.id] || 0);
       T.pr = Math.round(Math.max(0.05, Math.min(0.98, T.pr + (1 - Math.pow(1 - 0.06, dt)) * (tgt - T.pr))) * 100000) / 100000;
       WG.forEach(function (g) { T.s[g] = Math.round(T.s[g] * 100000) / 100000; });
-      if (T.s.food < 0.6 && day - (E.wNews[t.a.id] || -999) > 150) { E.wNews[t.a.id] = day; push('Grain runs short at ' + t.a.title + ' and bread is dear.', 'They say bread is dear at ' + t.a.title + ' and folk are going hungry.', t.a, ECON_LORD[t.dk]); }
+      if (T.s.food < 0.6 && day - (E.wNews[t.a.id] || -999) > 150) { E.wNews[t.a.id] = day; push('Grain runs short at ' + t.a.title + ' and bread is dear.', 'They say bread is dear at ' + t.a.title + ' and folk are going hungry.', t.a, DR.lord[t.dk]); }
     });
   }
   /* Used by the shops: what a town's stock does to its prices. Food counts most. */
@@ -16270,7 +16325,7 @@
     var by = {}; places.forEach(function (p) { var a = articleById(p.article_id); if (!a || a.campaign_id !== campId || !E.town[a.id]) return; var d = econDistrict(a.id) || 'elsewhere'; (by[d] = by[d] || []).push({ a: a, T: E.town[a.id] }); });
     var out = '<section class="block"><h2 class="sec-title">Towns and roads<small>how the markets are doing</small></h2>';
     Object.keys(by).sort().forEach(function (d) {
-      var ts = by[d], pr = ts.reduce(function (x, t) { return x + t.T.pr; }, 0) / ts.length, sec = E.sec[d];
+      var ts = by[d], pr = ts.reduce(function (x, t) { return x + t.T.pr; }, 0) / ts.length, sec = (E.sec || {})[d];   // no road figures until the first day has passed
       var pw = pr >= 0.7 ? 'thriving' : pr >= 0.55 ? 'doing well' : pr >= 0.42 ? 'getting by' : pr >= 0.3 ? 'struggling' : 'in a bad way';
       var sw = sec == null ? '' : sec >= 0.75 ? 'the roads are well kept' : sec >= 0.5 ? 'the roads are mostly safe' : 'raiders are bold';
       var lines = []; ts.forEach(function (t) { WG.forEach(function (g) { var s = t.T.s[g]; if (s < 0.6) lines.push(t.a.title + ': ' + WG_NAME[g] + ' is short'); else if (s > 1.7) lines.push(t.a.title + ': ' + WG_NAME[g] + ' is plentiful'); }); });
@@ -16294,7 +16349,7 @@
     /* A war eats the lord's gold every month, a share of what his district earns, and the farms short of hands and carts feed fewer (that is in the food figures). */
     evActive(campId).forEach(function (e) {
       var K = EV_KINDS[e.kind]; if (!K.cost) return;
-      var lord = ECON_LORD[String(e.district || '').toLowerCase()], h = lord && c.fac[lord];
+      var lord = distRule(campId, R).lord[String(e.district || '').toLowerCase()], h = lord && c.fac[lord];
       if (h && E.gold[lord] != null) E.gold[lord] -= Math.round(K.cost[e.str] * Math.max(0, h.gross));
     });
     econMinds(R, campId, day, c);
@@ -16343,7 +16398,7 @@
     var weds = (L.wed || []);
     if (weds.length) {
       html += '<p class="eyebrow" style="margin:12px 0 4px;font-size:11px">Weddings</p><div class="tbl">' + weds.map(function (w) {
-        var host = byId[w.host], seat = host ? lifeSeat(host) : '', cost = Math.round(Math.max(0, num(R.econ && R.econ.gold && R.econ.gold[w.host], 0)) * 0.06), dt = lifeDateText(w.on);
+        var host = byId[w.host], seat = host ? lifeSeat(host, camp.id) : '', cost = Math.round(Math.max(0, num(R.econ && R.econ.gold && R.econ.gold[w.host], 0)) * 0.06), dt = lifeDateText(w.on);
         var letter = 'The ' + (host ? host.name : 'house') + ' requests the pleasure of your company at the wedding of ' + w.an + ' and ' + w.bn + ', at ' + seat + ', on ' + (dt.indexOf('Crowning') === 0 ? '' : 'the ') + dt + '. Come as guests of the house. Your places will be kept at the high table.';
         return '<div class="tbl-row" style="display:block"><b>' + esc(w.an) + ' and ' + esc(w.bn) + '</b><span class="note" style="display:block;margin:2px 0 6px">' + esc((byId[w.a] || {}).name) + ' and ' + esc((byId[w.b] || {}).name) + '. ' + (w.st === 'held' ? 'Held on ' + esc(dt) + ' at ' + esc(seat) + ', and ' + esc(host ? host.name : '') + ' spent ' + gp(w.cost || 0) + ', with a dowry of ' + gp(w.dowry || 0) + '.' : 'Set for ' + esc(dt) + ' at ' + esc(seat) + '. The feast will cost ' + esc(host ? host.name : '') + ' about ' + gp(cost) + ', and the other house sends a dowry.') + '</span>' +
           (w.inv ? '<details style="margin:0 0 6px"><summary class="note">The invitation</summary><p class="rumour">\u201c' + esc(letter) + '\u201d</p></details>' : '') +
@@ -16751,7 +16806,7 @@
     }
     html += lifeHtml(camp, R);
     // 2. The great houses
-    var lords = Object.keys(ECON_LORD).map(function (k) { return ECON_LORD[k]; }).filter(function (id) { return id !== 'dorn' && c.fac[id] && byId[id]; });
+    var DR = distRule(camp.id, R), lords = uniq(Object.keys(DR.lord).map(function (k) { return DR.lord[k]; })).filter(function (id) { return id !== 'dorn' && c.fac[id] && byId[id]; });
     html += '<section class="block"><h2 class="sec-title">The great houses<small>by gold</small></h2>' + lords.sort(function (x, y) { return num(E.gold[y], 0) - num(E.gold[x], 0); }).map(function (id) { return row(byId[id], id); }).join('') + '</section>';
     // 3. The elders, place by place, district by district
     var pid = Object.keys(c.purse), dist = {}; pid.forEach(function (id) { var d = c.purse[id].d || 'elsewhere'; (dist[d] = dist[d] || []).push(id); });
@@ -16765,7 +16820,7 @@
     });
     html += '</section>';
     // 4. Barons and knights, a district at a time
-    var lordDist = {}; Object.keys(ECON_LORD).forEach(function (k) { lordDist[ECON_LORD[k]] = k; });
+    var lordDist = {}; Object.keys(DR.lord).forEach(function (k) { lordDist[DR.lord[k]] = k; });
     var vas = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && c.fac[f.id]) { var d = lordDist[f.liege] || 'elsewhere'; (vas[d] = vas[d] || []).push(f); } });
     html += '<section class="block"><h2 class="sec-title">Barons and knights<small>by district</small></h2>';
     Object.keys(vas).sort().forEach(function (d) {
@@ -17385,8 +17440,8 @@
             var wfa = wR2.factions.filter(function (x) { return x.id === ww.a; })[0], wfb = wR2.factions.filter(function (x) { return x.id === ww.b; })[0], whost = ww.host === ww.a ? wfa : wfb;
             if (act === 'wed-invite') {
               ww.inv = 1; var wdt = calDate(ww.on), wcal = calOf(wt), wcamp = campaignById(wc);
-              wcal.notes.push({ y: wdt.y, doy: wdt.doy, text: 'Wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost) + '. The party is invited.' }); saveCalendar(wcamp, { start: wcal.start, notes: wcal.notes });
-              var wch = (wt.chronicle || []).concat([{ id: 'c' + Date.now().toString(36), abs: ww.on, key: 'invite' + ww.id, lvl: 'known', k: 'wed', text: 'You are invited to the wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost) + '. ' + (whost ? whost.name : 'The house') + ' hosts.' }]); wt.chronicle = wch; sb.from('travel_state').update({ chronicle: wch }).eq('campaign_id', wc).then(function (r2) { if (r2.error) fail(r2.error); });
+              wcal.notes.push({ y: wdt.y, doy: wdt.doy, text: 'Wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost, campId) + '. The party is invited.' }); saveCalendar(wcamp, { start: wcal.start, notes: wcal.notes });
+              var wch = (wt.chronicle || []).concat([{ id: 'c' + Date.now().toString(36), abs: ww.on, key: 'invite' + ww.id, lvl: 'known', k: 'wed', text: 'You are invited to the wedding of ' + ww.an + ' and ' + ww.bn + ' at ' + lifeSeat(whost, campId) + '. ' + (whost ? whost.name : 'The house') + ' hosts.' }]); wt.chronicle = wch; sb.from('travel_state').update({ chronicle: wch }).eq('campaign_id', wc).then(function (r2) { if (r2.error) fail(r2.error); });
             } else {
               wR2.life.wed = wR2.life.wed.filter(function (x) { return x.id !== wid; });
               var gift = 0;
@@ -18411,6 +18466,7 @@
       case 'ticket-form': return submitTicket();
       case 'edit-form': return saveEdit(f);
       case 'builder-form': return saveBuilder();
+      case 'district-form': return saveDistrict(f);
       case 'newchar-form': return createCharacter();
       case 'pc-form': return savePartyForm(f);
       case 'hb-form': return saveHomebrew(f);
