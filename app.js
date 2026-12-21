@@ -4321,7 +4321,7 @@
     var html = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › ' +
       (camp ? '<a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a> › ' : '') +
       '<button type="button" class="btn small quiet" style="min-height:0;padding:0;border:0;font-size:12px" data-act="filter-home" data-scope="' + (camp ? 'c-' + esc(camp.id) : 'world') + '" data-target="' + (camp ? '#/campaign/' + encodeURIComponent(camp.slug) : '#/wiki') + '" data-group="' + esc(tpl.group) + '">' + esc(CATEGORY_LABEL[tpl.group] || tpl.group) + '</button></p><h1>' + esc(a.title) + '</h1>' + (statusTag(a) ? '<div class="actions" style="margin-top:6px">' + statusTag(a) + '</div>' : '') + '</div></section><div class="page">';
-    if (dmView()) html += '<div class="actions"><a class="btn" href="#/edit/' + encodeURIComponent(a.slug) + '">Edit article</a>' + (a.hidden ? '<span class="tag">Hidden from players</span>' : '') + '</div>' + tableStateBar(a) + districtFormHtml(a);
+    if (dmView()) html += '<div class="actions"><a class="btn" href="#/edit/' + encodeURIComponent(a.slug) + '">Edit article</a>' + (a.hidden ? '<span class="tag">Hidden from players</span>' : '') + '</div>' + tableStateBar(a) + districtFormHtml(a) + whoFormHtml(a);
     html += '<div class="art' + (fieldKeys.length ? ' has-box' : '') + '">';
     if (fieldKeys.length) {
       html += '<aside class="infobox"><h2>' + esc(a.title) + '</h2><dl>';
@@ -4374,14 +4374,6 @@
       '<div class="field"><label for="dist-purpose">Purpose</label><input type="text" id="dist-purpose" maxlength="120" value="' + esc(f.Purpose || '') + '"></div>' +
       '<div class="actions"><button type="submit" class="btn primary">Save district</button></div></form></details>';
   }
-  function districtVassals(campId, dk, houseId) {
-    var R = realm[campId]; if (!R) return [];
-    return R.factions.filter(function (f) {
-      if (f.liege !== houseId || (f.type !== 'baron' && f.type !== 'knight')) return false;
-      var a = articles.filter(function (x) { return x.campaign_id === campId && x.title === f.seat; })[0];
-      return !!a && econDistrict(a.id) === dk;
-    });
-  }
   function saveDistrict(form) {
     var a = articles.filter(function (x) { return String(x.id) === form.getAttribute('data-id'); })[0]; if (!a) return;
     var fields = Object.assign({}, a.fields || {});
@@ -4392,23 +4384,42 @@
       fields[key] = link ? '[[' + v + ']]' : v;
     }
     set('Ruling house', val('dist-house'), true); set('Seat', val('dist-seat'), true); set('Ruler', val('dist-ruler'), true); set('Purpose', val('dist-purpose'), false);
-    var camp = a.campaign_id, R = realm[camp], dk = nameKey(a.title).replace(/^the /, '');
-    var oldId = distRule(camp).lord[dk], house = nameKey(fields['Ruling house']);
-    var next = ((R && R.factions) || []).filter(function (f) { return f.tier !== 'minor' && nameKey(f.name) === house; })[0];
-    var move = next && oldId && next.id !== oldId ? districtVassals(camp, dk, oldId) : [];
-    if (move.length) {
-      var nb = move.filter(function (f) { return f.type === 'baron'; }).length, nk = move.length - nb;
-      if (!window.confirm(next.name + ' takes over ' + a.title + '. ' + nb + (nb === 1 ? ' baron' : ' barons') + ' and ' + nk + (nk === 1 ? ' knight' : ' knights') + ' will swear to them. Save?')) return;
-    }
     sb.from('articles').update({ fields: fields }).eq('id', a.id).then(function (r) {
       if (r.error) return fail(r.error, 'Could not save the district.');
-      a.fields = fields;
-      if (!move.length) { toast('District saved'); return render(); }
-      var data = JSON.parse(JSON.stringify(R)), ids = move.map(function (f) { return f.id; });
-      data.factions.forEach(function (f) { if (ids.indexOf(f.id) >= 0) f.liege = next.id; });
-      ids.forEach(function (id) { if (data.econ && data.econ.vs) delete data.econ.vs[id]; });   // a quarrel with the old lord ends with the old oath
-      saveRealm(camp, data, 'District saved. Oaths moved to ' + next.name + '.');
+      a.fields = fields; toast('District saved'); render();
     });
+  }
+
+  /* ---------- Who holds it (DM): one town or castle changes hands, for war. R.hold[article] = { to, was } ---------- */
+  var WHO_FOES = ['cult', 'scales', 'wolves', 'orock'];
+  function whoInfo(a) {
+    var camp = a.campaign_id, R = realm[camp];
+    if (!R || !places.some(function (p) { return p.article_id === a.id && p.pop != null; }) || partyLand(camp)[a.title]) return null;
+    var lords = R.factions.filter(function (f) { return (f.type === 'baron' || f.type === 'knight') && f.seat === a.title; });
+    var ov = (R.hold || {})[a.id], home = ov ? ov.was : lords.length ? lords[0].liege : distRule(camp).lord[econDistrict(a.id)] || '';
+    var now = lords.length ? lords[0].liege : ov ? ov.to : home;
+    var list = R.factions.filter(function (f) { return f.tier !== 'minor' && (ECON_MIND[f.id] || WHO_FOES.indexOf(f.id) >= 0); });
+    return { R: R, lords: lords, home: home || '', now: now || '', list: list };
+  }
+  function whoFormHtml(a) {
+    var h = whoInfo(a); if (!h) return '';
+    return '<details class="block"><summary class="btn">Who holds it</summary><form class="form" id="who-form" data-id="' + esc(a.id) + '" style="margin-top:14px"><div class="field"><label for="who-to">Held by</label><select id="who-to" class="input">' +
+      (h.now ? '' : '<option value="">No one</option>') +
+      h.list.map(function (f) { return '<option value="' + esc(f.id) + '"' + (f.id === h.now ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') +
+      '</select><span class="hint">Only this place changes hands. ' + (h.lords.length ? esc(h.lords.map(function (f) { return f.leader || f.name; }).join(', ')) + ' goes with it.' : 'Its rents go to the new holder.') + '</span></div>' +
+      '<div class="actions"><button type="submit" class="btn primary">Save holder</button></div></form></details>';
+  }
+  function saveWho(form) {
+    var a = articles.filter(function (x) { return String(x.id) === form.getAttribute('data-id'); })[0]; if (!a) return;
+    var h = whoInfo(a), to = document.getElementById('who-to').value; if (!h || !to || to === h.now) return;
+    var next = h.list.filter(function (f) { return f.id === to; })[0]; if (!next) return;
+    if (!window.confirm(a.title + ' passes to ' + next.name + '.' + (h.lords.length ? ' ' + h.lords.map(function (f) { return f.leader || f.name; }).join(', ') + ' goes with it.' : '') + ' Save?')) return;
+    var data = JSON.parse(JSON.stringify(h.R)), ids = h.lords.map(function (f) { return f.id; });
+    data.hold = data.hold || {};
+    if (to === h.home) delete data.hold[a.id]; else data.hold[a.id] = { to: to, was: h.home };
+    data.factions.forEach(function (f) { if (ids.indexOf(f.id) >= 0) f.liege = to; });
+    ids.forEach(function (id) { if (data.econ && data.econ.vs) delete data.econ.vs[id]; });   // a quarrel with the old lord ends with the old oath
+    saveRealm(a.campaign_id, data, a.title + ' is now held by ' + next.name + '.');
   }
 
   /* ================= Wiki: templates ================= */
@@ -12860,7 +12871,7 @@
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
         if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + ' (d20 ' + d20 + ').' + hit); }
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
-        if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var lordT = distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
+        if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var taken = (realm[h.campaign_id].hold || {})[v.toId], lordT = taken ? taken.to : distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
         if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
         continue;
@@ -15456,6 +15467,8 @@
         (out.party = out.party || {})[a.id] = { n: a.title, L: Lp, people: people, gov: L > 0 ? people * Math.min(1, Lp / L) : 0, hid: ph.id };
         if (Lp >= L || PS[0] >= 1 && Lp >= L * 0.999) return; L = L - Lp;
       }
+      var ov = (R.hold || {})[a.id];
+      if (!holder && ov && facs[ov.to]) holder = facs[ov.to];   // taken: rents go straight to the new holder
       if (!holder && lord) {
         var xy = placeXY(campId, a.slug, a.title), best = null, bd = 1e9;
         if (xy && num(p.size, 2) <= 1) castles.forEach(function (c) { if (liegeOf(c.f) !== lord) return; var d = (c.xy.x - xy.x) * (c.xy.x - xy.x) + (c.xy.y - xy.y) * (c.xy.y - xy.y); if (d < bd) { bd = d; best = c.f; } });
@@ -16846,7 +16859,8 @@
     // 4. Barons and knights, a district at a time
     var lordDist = {}; Object.keys(DR.lord).forEach(function (k) { lordDist[DR.lord[k]] = k; });
     var vas = {}; R.factions.forEach(function (f) { if ((f.type === 'baron' || f.type === 'knight') && c.fac[f.id]) { var d = lordDist[f.liege] || 'elsewhere';
-      if (Object.keys(DR.lord).filter(function (k) { return DR.lord[k] === f.liege; }).length > 1) { var sa = articles.filter(function (x) { return x.campaign_id === camp.id && x.title === f.seat; })[0]; d = (sa && econDistrict(sa.id)) || d; }   // a lord of two districts: list by where the seat is
+      var sa = articles.filter(function (x) { return x.campaign_id === camp.id && x.title === f.seat; })[0];
+      if (sa && ((R.hold || {})[sa.id] || Object.keys(DR.lord).filter(function (k) { return DR.lord[k] === f.liege; }).length > 1)) d = econDistrict(sa.id) || d;   // a taken castle still sits where it sits
       (vas[d] = vas[d] || []).push(f); } });
     html += '<section class="block"><h2 class="sec-title">Barons and knights<small>by district</small></h2>';
     Object.keys(vas).sort().forEach(function (d) {
@@ -18493,6 +18507,7 @@
       case 'edit-form': return saveEdit(f);
       case 'builder-form': return saveBuilder();
       case 'district-form': return saveDistrict(f);
+      case 'who-form': return saveWho(f);
       case 'newchar-form': return createCharacter();
       case 'pc-form': return savePartyForm(f);
       case 'hb-form': return saveHomebrew(f);
