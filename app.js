@@ -14866,7 +14866,7 @@
         inc = autoTrade(h, d, periodStart, day, rep);
         if (inc < 0) { var lossAmt = Math.min(cof, -inc); cof -= lossAmt; inc = 0; }
       }
-      else if (rolls[h.id]) {
+      else if (rolls[h.id] && st.mode === 'trading') {
         var tr = tradeRoll(h, rolls[h.id]); inc = Math.round(baseIncome({ id: h.id, name: h.name, kind: h.kind, campaign_id: h.campaign_id, data: d }) * tr.mul);
         if (inc > 0) { var tw = holdWorld(h, d, periodStart, day); inc = Math.round(inc * tw.mult); tw.lines.forEach(function (x) { rep.push(x); }); }
         rep.push(tr.mul === 0 ? (h.kind === 'caravan' ? 'Ambushed on the road. Nothing made this month.' : 'Disaster at sea. Nothing made this month.') + ' (d20 ' + rolls[h.id] + ')' + hullHit(h, d, bossFx(h).reckless ? 0.5 : 0.25) : tr.label + ': made ' + gp(inc) + ' (d20 ' + rolls[h.id] + ').');
@@ -17101,9 +17101,11 @@
   function evStartForm(camp) {
     var sels = Object.keys(EV_KINDS).map(function (k) { return '<option value="' + k + '">' + EV_KINDS[k].label + '</option>'; }).join('');
     var ds = EV_DISTRICTS.map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('');
-    var pset = {}; places.forEach(function (p) { pset[p.article_id] = 1; });
-    var ps = articles.filter(function (x) { return x.campaign_id === camp.id && pset[x.id]; }).sort(function (x, y) { return String(x.title).localeCompare(y.title); })
-      .map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.title) + '</option>'; }).join('');
+    var pset = {}, names = {}; places.forEach(function (p) { pset[p.article_id] = 1; });
+    var em = realmMapOf(camp.id);
+    (em ? markers[em.id] || [] : []).forEach(function (mk) { if (mk.kind !== 'place' && mk.kind !== 'stop') return; var a = mk.article_slug ? articleBySlug(mk.article_slug) : null; if (a) { pset[a.id] = 1; if (mk.label) names[a.id] = mk.label; } });
+    var ps = articles.filter(function (x) { return x.campaign_id === camp.id && pset[x.id]; }).sort(function (x, y) { return String(names[x.id] || x.title).localeCompare(names[y.id] || y.title); })
+      .map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(names[x.id] || x.title) + '</option>'; }).join('');
     return '<details class="group-box" style="margin-bottom:8px"><summary><b>Start an event yourself</b></summary>' +
       '<div class="two"><div class="field"><label for="ev-k">What</label><select id="ev-k" class="input">' + sels + '</select></div><div class="field"><label for="ev-s">How bad</label><select id="ev-s" class="input"><option value="0">Mild</option><option value="1">Bad</option><option value="2">Severe</option></select></div></div>' +
       '<div class="two"><div class="field"><label for="ev-d">District</label><select id="ev-d" class="input">' + ds + '</select></div><div class="field"><label for="ev-p">Place (a siege needs one)</label><select id="ev-p" class="input"><option value="">None</option>' + ps + '</select></div></div>' +
@@ -20615,8 +20617,9 @@
     if (!s) introDone(true);
     if (!s) { stopLive(); TABLE = false; clearInterval(startTable.poll); if (tableChannel) { sb.removeChannel(tableChannel); tableChannel = null; } $view.innerHTML = ''; profile = null; articles = []; secrets = {}; characters = []; members = []; spells = null; loaded = { wiki: false, chars: false, members: false }; render(); return; }
     if (prev === s.user.id && booted) return;
-    booted = loadProfile()
-      .then(function () { render(); if (isMember()) return loadAll().then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return loadTable().then(render); }); })
+    var twice = function (fn) { return fn().catch(function (e) { console.error(e); return new Promise(function (ok) { setTimeout(ok, 1500); }).then(fn); }); };
+    booted = twice(loadProfile)
+      .then(function () { render(); if (isMember()) return twice(loadAll).then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return twice(loadTable).then(render); }); })
       .then(function () { render(); introReady(); keepScroll(); })
       .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); introReady(); });
   }

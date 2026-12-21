@@ -506,7 +506,7 @@ body.at-full::before { display: none; }
 .ap-shop i { border-radius: 3px; background: #3fae5a; }
 .ap-party { z-index: 3; }
 .ap-party i { width: 18px; height: 18px; background: var(--secret); border-color: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 0 0 rgba(224,138,125,.7); animation: at-pulse 2.2s infinite; }
-.ap-party .lbl { color: #ffd9d2; }
+.ap-party .lbl { color: #ffd9d2; top: auto; bottom: calc(100% - 4px); }
 @keyframes at-pulse { 70% { box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 0 14px rgba(224,138,125,0); } 100% { box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 0 0 rgba(224,138,125,0); } }
 .ap-dest { pointer-events: none; z-index: 2; }
 .ap-dest i { width: 13px; height: 13px; border-radius: 2px; transform: rotate(45deg); background: #fff; border-color: var(--secret); }
