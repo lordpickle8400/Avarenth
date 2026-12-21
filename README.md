@@ -25,7 +25,10 @@ The Dungeon Master’s table for Avarenth, a homebrew fifth edition world: a map
 
 - `index.html` — page shell
 - `styles.css` — styles; theme colors are set at runtime from the DM's Customize screen
-- `app.js` — the app: map (atlas), wiki, party, journey, shops, holdings, realm, battles
+- `app.js` — the base file every account gets: add-on loader, Avarenth world data, character rules, shop items,
+  travel events, NPC maker and the app itself (map, wiki, party, journey, shops, holdings, realm, battles)
+- `modules/` — one file per add-on (none split out yet)
+- `campaigns/` — one table's own setup
 - `cities/` — city maps and their numbered keys (`index.json`)
 - `config.js` — public Supabase URL and anon key (safe to publish)
 - `sw.js`, `manifest.webmanifest`, `icons/` — what makes it installable
@@ -43,4 +46,4 @@ spell-slot rule for Avarenth's mana (from the wiki's Mana Guide), keeping the 20
 `spells-srd.json` holds every spell in the same SRD 5.2.1 (CC-BY-4.0), pulled out by `tools/spells_srd.py`, with
 spell slots rewritten as mana. `spell-notes.json` and `subclass-notes.json` are short summaries written in our own
 words for the spells and subclasses from the other books (`tools/spell-notes/`, `tools/subclass-notes/`); they are
-not book text. The Cogwright class in `rules.js` is summarized the same way.
+not book text. The Cogwright class in `app.js` is summarized the same way.
