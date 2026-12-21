@@ -3706,8 +3706,8 @@
     // Food and water
     html += '<section class="group-box"><h2>Food and water</h2>';
     if (t) {
-      var perDay = (t.party_size || 1) * (parseFloat(t.food_per_person) || 1), left = perDay > 0 ? Math.floor((parseFloat(t.food) || 0) / perDay) : 0;
-      html += '<div class="sp-row"><div class="sp-main"><b>Food</b><span class="note">' + supNum(t.food) + ' rations · ' + (t.party_size || 1) + ' in the party · about ' + left + ' day' + (left === 1 ? '' : 's') + ' left</span></div>' +
+      var perDay = (partySize(t)) * (parseFloat(t.food_per_person) || 1), left = perDay > 0 ? Math.floor((parseFloat(t.food) || 0) / perDay) : 0;
+      html += '<div class="sp-row"><div class="sp-main"><b>Food</b><span class="note">' + supNum(t.food) + ' rations · ' + (partySize(t)) + ' in the party · about ' + left + ' day' + (left === 1 ? '' : 's') + ' left</span></div>' +
         '<div class="sp-btns">' + [-5, -1, 1, 5, 10].map(function (d) { return '<button type="button" class="btn small" data-act="sp-food" data-d="' + d + '" aria-label="' + (d > 0 ? 'Add ' : 'Use ') + Math.abs(d) + ' ration' + (Math.abs(d) === 1 ? '' : 's') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</button>'; }).join('') + '</div></div>';
     } else html += '<p class="note">Food shows up once the journey has started.</p>';
     var water = supOf(cid, 'counter').filter(function (s) { return /^water$/i.test(s.name); })[0];
@@ -4433,7 +4433,10 @@
     if (!window.confirm(a.title + ' passes to ' + next.name + '.' + (h.lords.length ? ' ' + h.lords.map(function (f) { return f.leader || f.name; }).join(', ') + ' goes with it.' : '') + ' Save?')) return;
     var data = JSON.parse(JSON.stringify(h.R)), ids = h.lords.map(function (f) { return f.id; });
     data.hold = data.hold || {};
-    if (to === h.home) delete data.hold[a.id]; else data.hold[a.id] = { to: to, was: h.home };
+    var prev = data.hold[a.id] || {}, fields = Object.assign({}, a.fields || {}), line = prev.line != null ? prev.line : fields.Holder;
+    if (to === h.home) { delete data.hold[a.id]; if (prev.line != null) fields.Holder = prev.line; else if (prev.line === null) delete fields.Holder; }
+    else { data.hold[a.id] = { to: to, was: h.home, line: line != null ? line : null }; fields.Holder = next.name; }
+    if (to !== h.home || prev.line !== undefined) { a.fields = fields; sb.from('articles').update({ fields: fields }).eq('id', a.id).then(function (r) { if (r.error) fail(r.error); }); }
     data.factions.forEach(function (f) { if (ids.indexOf(f.id) >= 0) f.liege = to; });
     ids.forEach(function (id) { if (data.econ && data.econ.vs) delete data.econ.vs[id]; });   // a quarrel with the old lord ends with the old oath
     saveRealm(a.campaign_id, data, a.title + ' is now held by ' + next.name + '.');
@@ -4837,7 +4840,7 @@
   function derivedFeaturesOne(s) {
     var out = [], cd = classOf(s), sp = spData(s.species, s.lineage);
     if (cd) {
-      cd.features.forEach(function (f) { if (f[0] <= num(s.level, 1)) { var sf = srdClassFeat(s.cls, f[0], f[1]); out.push({ name: f[1], text: f[2], src: s.cls + ' ' + f[0], ruling: !!f[3], srd: sf ? sf[2] : null, srdMeta: sf ? sf[3] : null }); } });
+      cd.features.forEach(function (f) { if (f[0] <= num(s.level, 1)) { var sf = srdClassFeat(s.cls, f[0], f[1]); out.push({ name: f[1], text: s.subclass && /^Choose your (archetype|college|tradition)/.test(f[2]) ? 'Chosen: ' + s.subclass + '.' : f[2], src: s.cls + ' ' + f[0], ruling: !!f[3], srd: sf ? sf[2] : null, srdMeta: sf ? sf[3] : null }); } });
       var csub = s.subclass ? customSub(s.cls, s.subclass) : null, ssub = !csub ? srdSub(s.cls, s.subclass) : null;
       var snote = !csub && !ssub ? subNote(s.cls, s.subclass) : null;
       if (snote) snote.features.forEach(function (f) { if (f[0] <= num(s.level, 1)) out.push({ name: f[1], text: f[2], src: s.subclass + ' ' + f[0], sub: true, summary: true }); });
@@ -6711,7 +6714,7 @@
         }).join('') + (logByAbs[pabs] || []).map(function (x) { return '<div class="tbl-row"><div class="main"><b>Journey log</b><span>' + esc(x) + '</span></div></div>'; }).join('') + '</div>' +
         (!dm ? '' : '<form class="inline-form" id="cal-note" data-camp="' + esc(camp.id) + '" data-doy="' + pdt.doy + '" data-y="' + pdt.y + '" novalidate style="margin-top:10px"><div class="field grow"><label for="cal-text">Add a reminder or event</label><input type="text" id="cal-text" maxlength="200" placeholder="e.g. The Brine Lord’s ships reach Wreckholm"></div>' +
         '<label class="check"><input type="checkbox" id="cal-yearly"> Every year</label><button type="submit" class="btn primary">Add</button></form>' +
-        '<div class="actions" style="margin-top:8px"><button type="button" class="btn small" data-act="cal-today" data-camp="' + esc(camp.id) + '" data-doy="' + pdt.doy + '" data-y="' + pdt.y + '">Make this today (day ' + t.day + ')</button></div>') + '</section>';
+        '<div class="actions" style="margin-top:8px"><button type="button" class="btn small" data-act="cal-today" data-camp="' + esc(camp.id) + '" data-doy="' + pdt.doy + '" data-y="' + pdt.y + '">Set today’s date to this</button></div>') + '</section>';
     } else html += '' + helpNote('calendar', dm ? 'Tap a day to see what’s on it, add a reminder, or make it today’s date.' : 'Tap a day to see its feasts and weather.') + '';
     if (dm) html += '<p class="note">Reminders are yours alone. The table and players see only the date, the feast days and rolled weather.</p>';
     html += '</div>';
@@ -7214,7 +7217,7 @@
     if (!isDM()) { location.replace('#/map'); return; }
     var camp = activeCamp();
     var html = '<div class="page narrow">' + dmTabs('now');
-    if (!camp || !loaded.wiki) { $view.innerHTML = html + '<div class="empty">' + (camp ? 'Opening the archive…' : 'Pick a campaign first.') + '</div></div>'; return; }
+    if (!camp || !loaded.wiki) { $view.innerHTML = html + '<div class="empty">' + (camp || !loaded.wiki ? 'Opening the archive…' : 'Pick a campaign first.') + '</div></div>'; return; }
     var t = travel[camp.id];
     // Today
     html += '<section class="block"><h2 class="sec-title">Today</h2>';
@@ -8162,6 +8165,14 @@
     peekOpen(key, '', '<p class="note">Nothing more to show.</p>');
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') peekClose(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var dlg = document.querySelector('.ask[aria-modal="true"]'); if (!dlg) return;
+    var f = Array.prototype.filter.call(dlg.querySelectorAll('button, input, select, textarea, a[href]'), function (x) { return !x.disabled && x.offsetParent !== null; });
+    if (!f.length) return;
+    var i = f.indexOf(document.activeElement), next = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1);
+    e.preventDefault(); f[next].focus();
+  });
   window.addEventListener('hashchange', peekClose);
 
   /* Companions: pets, mounts, familiars and animal companions. Each can be tied to a creature in the bestiary
@@ -11537,11 +11548,12 @@
     var P = ui.dayPrompt; if (!P) return;
     var r = watchResult(P.campId, P.step);
     if (!skip) {
-      if (!r) return toast('Enter the d20, or skip this roll.');
+      if (!r) return toast(String(watchState(P.campId, P.step).d20 || '') ? 'The d20 has to be 1 to 20.' : 'Enter the d20, or skip this roll.');
       if (!r.text) return toast('Now the d100, or skip this roll.');
       P.done[P.step] = { who: watchState(P.campId, P.step).who, r: r };
     }
     if (P.step === 'night') { P.step = 'day'; drawDayPrompt(); return; }
+    var sh = document.createElement('div'); sh.style.cssText = 'position:fixed;inset:0;z-index:99'; document.body.appendChild(sh); setTimeout(function () { sh.remove(); }, 500);
     finishDayPrompt();
   }
   function finishDayPrompt() {
@@ -11579,7 +11591,7 @@
     var dm = dmView();
     var r = rulesOf(t);
     var j = journey(t);
-    var log = travelLog.filter(function (l) { return l.campaign_id === camp.id; });
+    var log = travelLog.filter(function (l) { return l.campaign_id === camp.id; }).sort(function (a, b) { return num(b.day, 0) - num(a.day, 0); });
     var sel = function (id, key, opts) {
       if (!dm) return '<div class="vital"><span class="k">' + key + '</span><span class="v" style="font-size:17px">' + esc(t[key.toLowerCase()]) + '</span></div>';
       return '<div class="field"><label for="' + id + '">' + key + '</label><select id="' + id + '" data-travel="' + key.toLowerCase() + '">' + (Array.isArray(opts) ? opts : Object.keys(opts)).map(function (k) { return '<option' + (k === t[key.toLowerCase()] ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select></div>';
@@ -11639,7 +11651,7 @@
         '<div class="field"><button type="submit" class="btn">Update supplies</button></div></form>';
     }
     html += '</section>';
-    html += '<section class="block"><h2 class="sec-title">Journey log<small>' + log.length + ' entries</small></h2>' +
+    html += '<section class="block"><h2 class="sec-title">Journey log<small>' + log.length + (log.length === 1 ? ' entry' : ' entries') + '</small></h2>' +
       (log.length ? '<div class="tbl">' + log.map(function (l) { return '<div class="tbl-row"><div class="main"><b>' + esc(dateShort(t, l.day)) + '</b><span>' + esc(l.text) + '</span></div>' + (Number(l.miles) ? '<span class="num">' + fmtMiles(Number(l.miles)) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '<div class="empty">Nothing logged yet. Each “Next day” adds an entry.</div>') + '</section>';
 
     var rulesAt = html.length;
@@ -12457,7 +12469,7 @@
   function arrivalBlock(camp, compact) {
     var t = travel[camp.id], ar = t && t.arrival;
     if (!ar) return '';
-    var dm = dmView(), a = ar.slug ? articleBySlug(ar.slug) : null, known = a && (dm || !a.hidden);
+    var dm = dmView(), a = (ar.slug && articleBySlug(ar.slug)) || articleByTitle(ar.label), known = a && (dm || !a.hidden);
     if (ar.ruin) {
       var rm = null; Object.keys(markers).forEach(function (k) { (markers[k] || []).forEach(function (x) { if (x.id === ar.ruin) rm = x; }); });
       return '<section class="block arrival"><h2 class="sec-title">They stopped at ' + esc(midLabel(ar.label)) + '<small>' + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
@@ -13424,7 +13436,7 @@
     var R = realm[h.campaign_id]; if (!R || !R.factions) return 0; var o = econCompute(h.campaign_id, R), row = null; Object.keys(o.party || {}).forEach(function (k) { if (o.party[k].hid === h.id) row = o.party[k]; }); return row ? row.people : 0;
   }
   function ruinOf(h) {
-    var d = h.data || {}, R = realm[h.campaign_id]; if (!hasPeople(h) || d.settled || !d.at || !R || !R.factions || !loaded.wiki) return false;
+    var d = h.data || {}, R = realm[h.campaign_id]; if (hasPeople(h) && d.pop === 0) return true; if (!hasPeople(h) || d.settled || !d.at || !R || !R.factions || !loaded.wiki) return false;
     var key = h.campaign_id + '|' + (R.econ ? R.econ.wday + '|' + R.econ.day : '') + '|' + holdings.length; ui.partyInc = ui.partyInc || {};
     var c = ui.partyInc[h.campaign_id]; if (!c || c.key !== key) c = ui.partyInc[h.campaign_id] = { key: key, out: econCompute(h.campaign_id, R) };
     var row = null, pp = c.out.party || {}; Object.keys(pp).forEach(function (k) { if (pp[k].hid === h.id) row = pp[k]; });
@@ -13992,7 +14004,7 @@
 
     html += shipmentsHtml(camp);
     var ledger = (e.ledger || []).filter(function (l) { return dm || !l.dm; }).slice(-15).reverse();
-    html += '<section class="block"><h2 class="sec-title">Ledger<small>' + (e.ledger || []).length + ' entries</small></h2>' +
+    html += '<section class="block"><h2 class="sec-title">Ledger<small>' + (e.ledger || []).length + ((e.ledger || []).length === 1 ? ' entry' : ' entries') + '</small></h2>' +
       (ledger.length ? '<div class="tbl">' + ledger.map(function (l) {
         return '<div class="tbl-row"><div class="main"><b>' + esc(campDate(camp.id, l.day)) + ' · ' + esc(l.text) + '</b>' + ((l.lines || []).length ? '<span>' + esc(l.lines.join(' · ')) + '</span>' : '') + '</div>' + (l.dm ? '' : '<span class="tag ' + (Number(l.amt) < 0 ? 'tier-bad' : 'ok') + '">' + (Number(l.amt) >= 0 ? '+' : '') + esc(gp(l.amt)) + '</span>') + '</div>';
       }).join('') + '</div>' : '<div class="empty">Nothing recorded yet.</div>') + '</section>';
@@ -14321,7 +14333,8 @@
     if (!SLOTS[h.kind]) return '';
     var d = h.data || {}, st = shipStats(h), t = travel[h.campaign_id], day = t ? t.day : 0, bits = [], dm = dmView();
     if (st.speed) bits.push((st.speed > 0 ? '+' : '') + Math.round(st.speed * 100) + '% speed');
-    if (st.profit) bits.push((st.profit > 0 ? '+' : '') + Math.round(st.profit * 100) + '% profit');
+    var hullPct = Number((/\+(\d+)% (trade )?profit/.exec(st.cls || '') || [])[1]);
+    if (st.profit && Math.round(st.profit * 100) !== hullPct) bits.push((st.profit > 0 ? '+' : '') + Math.round(st.profit * 100) + '% profit in all');
     if (st.ceiling) bits.push('ceiling +' + st.ceiling + ' m');
     if (st.storm) bits.push('flies in storms');
     if (st.marines) bits.push(Math.round(num(d.crew, 0) * st.marines) + ' marines');
@@ -14475,7 +14488,8 @@
     return html;
   }
   function settleHold(h, on) {
-    saveHolding(h, { settled: !!on }).then(function () { toast(on ? 'People are moving into ' + h.name + '. The bills start.' : h.name + ' stands empty again'); render(); }).catch(function (err) { fail(err); });
+    var sp = { settled: !!on }; if (on && (h.data || {}).pop === 0) sp.pop = POP_DEF[h.kind];
+    saveHolding(h, sp).then(function () { toast(on ? 'People are moving into ' + h.name + '. The bills start.' : h.name + ' stands empty again'); render(); }).catch(function (err) { fail(err); });
   }
   function landHtml(h) {
     if (h.kind === 'vassal') return fealtyHtml(h);
@@ -14483,7 +14497,7 @@
     var d = h.data || {}, t = travel[h.campaign_id], day = t ? t.day : 0, built = Object.keys(builtOf(h));
     var going = (d.projects || []).filter(function (p) { return num(p.done, 0) > day; }), lv = placeLevel(h), bs = bossOf(h);
     var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · ' + esc((PLACE_LV[h.kind] || [])[lv - 1] || '') + (bs ? ' · steward ' + esc(bs.name) + (bossLine(h) ? ' (' + esc(bossLine(h)) + ')' : '') : ' · no steward') + ' · stores ' + foodOf(h).toFixed(1) + ' of ' + foodCap(h) + ' months' + (placeProsper(h) != null ? ' · realm prosperity ' + Math.round(placeProsper(h) * 100) + '%' : '') + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
-      '<div class="tbl"><div class="tbl-row"><div class="main"><b>The folk</b><span>' + esc(num(d.pop, POP_DEF[h.kind]).toLocaleString() + ' people · ' + (d.tax || 'Normal') + ' tax · defense ' + defenseOf(h) + (dmView() ? ' · unrest ' + num(d.unrest, 2) + '/10' : '')) + '</span></div>' + folkTag(d.unrest) + '</div></div>';
+      '<div class="tbl"><div class="tbl-row"><div class="main"><b>The folk</b><span>' + esc((ruinOf(h) ? 'No one' : Math.round(govPeople(h)).toLocaleString() + ' people') + ' · ' + (d.tax || 'Normal') + ' tax · defense ' + defenseOf(h) + (dmView() ? ' · unrest ' + num(d.unrest, 2) + '/10' : '')) + '</span></div>' + folkTag(d.unrest) + '</div></div>';
     html += '<p class="note" style="margin:6px 0 0">' + (built.length ? 'Standing: ' + esc(built.map(function (k) { var l = builtOf(h)[k]; return l > 1 ? k + ' ' + roman(l) : k; }).join(', ')) + '.' : 'Nothing built yet.') +
       (going.length ? ' Being built: ' + esc(going.map(function (p) { var l = num(p.done, 0) - day; return (p.name === '@level' ? 'Raising to ' + (PLACE_LV[h.kind] || [])[num(p.lvl, 2) - 1] : p.name + (num(p.lvl, 1) > 1 ? ' ' + roman(num(p.lvl, 1)) : '')) + ' (' + l + (l === 1 ? ' day' : ' days') + ')'; }).join(', ')) + '.' : '') + '</p>' +
       (canTouch(h) ? going.map(function (p) { return '<div class="actions tight" style="margin:2px 0">' + (p.rushed ? '' : '<button type="button" class="btn small" data-act="hold-rush" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Rush ' + esc(p.name === '@level' ? 'the works' : p.name) + '</button>') + '<button type="button" class="btn small quiet" data-act="hold-stop" data-id="' + esc(h.id) + '" data-arg="' + esc(p.name) + '">Cancel</button></div>'; }).join('') : '');
@@ -14643,7 +14657,7 @@
     }
     var owner = val('hd-owner') || null;
     if (val('hd-title') != null) d.title = val('hd-title').trim().slice(0, 60);
-    if (val('hd-pop') != null) d.pop = Math.round(n('hd-pop', 0));
+    if (val('hd-pop') != null) d.pop = Math.max(0, Math.round(n('hd-pop', 0)));
     if (val('hd-unrest') != null) d.unrest = Math.max(0, Math.min(10, Math.round(n('hd-unrest', 2))));
     var gained = val('hd-gained');
     if (gained && GAINED[gained]) { d.gained = gained; d.unrest = GAINED[gained].unrest; d.tax = 'Normal'; }
@@ -14772,7 +14786,7 @@
         (d.projects || []).forEach(function (p) { if (num(p.done, 0) <= day) { d.extras = d.extras || {}; if (p.name === '@level') { d.level = num(p.lvl, 2); rep.push(h.name + ' is now a ' + (PLACE_LV[h.kind] || [])[d.level - 1] + '.'); } else { d.extras[p.name] = num(p.lvl, 1); rep.push('The ' + p.name.toLowerCase() + (num(p.lvl, 1) > 1 ? ' is raised to level ' + roman(num(p.lvl, 1)) : ' is finished') + '.'); } } else still.push(p); });
         d.projects = still;
         var hr = f.querySelector('[data-hroll="' + h.id + '"]'), roll = hr ? num(hr.value, 0) : 0;
-        if (roll >= 1 && roll <= 20) ev = HOLD_EVENTS[roll];
+        if (roll >= 1 && roll <= 20 && !ruinOf(h)) ev = HOLD_EVENTS[roll];
       }
       if (HOLD_LAND[h.kind]) {
         inc = baseIncome({ id: h.id, name: h.name, kind: h.kind, campaign_id: h.campaign_id, data: d });
@@ -14790,7 +14804,7 @@
             if (ev.unrest) evUnrest += ev.unrest;
             if (ev.prosper) d.prosper = num(d.prosper, 0) + ev.prosper;
           }
-        } else if (hasPeople(h)) rep.push('A quiet month.');
+        } else if (hasPeople(h) && !ruinOf(h)) rep.push('A quiet month.');
         if (hasPeople(h) && d.levy) inc *= Math.max(0.1, 1 - 2 * num(d.levy.n, 0) / Math.max(1, num(d.pop, POP_DEF[h.kind])));
         if (inc > 0) { var hw = holdWorld(h, d, periodStart, day); if (hw.mult !== 1) { inc *= hw.mult; } hw.lines.forEach(function (x) { rep.push(x); }); }
         inc = Math.round(inc); cof = Math.round(cof);
@@ -14944,7 +14958,7 @@
         if (u === 'crew') crewBand = band(l);
         rep.push(nm + (u === 'boss' || u === 'qm' ? ' seems ' : ' seem ') + MOOD[band(l)].toLowerCase() + '.');
       });
-      if (hasPeople(h)) {
+      if (hasPeople(h) && !ruinOf(h)) {
         var keep = num(d.soldiers, 0) * (builtOf({ campaign_id: h.campaign_id, data: d }).Barracks ? 2 : 1) * (bx.order ? 2 : 1);
         var garUnpaid = (d.units.garrison || {}).missed > 0 && unitOf({ data: d }, 'garrison').owed > 0;
         var fb = foodOf({ data: d }), pg = POL.grain[polOf({ data: d }).grain].g, gr = builtOf({ campaign_id: h.campaign_id, data: d }).Granary || 0;
@@ -14959,7 +14973,7 @@
         rep.push(now === 'In revolt' ? 'The folk have risen and hold the place against you.' : now !== was ? 'The folk are ' + now.toLowerCase() + ' now.' : 'The folk are ' + now.toLowerCase() + '.');
       }
       if (realmFed(h)) {
-        var rp = placeProsper(h); if (rp != null) { var nw = WEALTH[Math.min(WEALTH.length - 1, Math.floor(rp * WEALTH.length * 0.999))][0]; if (nw !== (d.wealth || 'Modest')) rep.push('The place is ' + (WEALTH.map(function (w) { return w[0]; }).indexOf(nw) > WEALTH.map(function (w) { return w[0]; }).indexOf(d.wealth || 'Modest') ? 'doing better: now ' : 'slipping: now ') + nw.toLowerCase() + '.'); d.wealth = nw; }
+        var rp = placeProsper(h); if (rp != null) { var nw = WEALTH[Math.min(WEALTH.length - 1, Math.floor(rp * WEALTH.length * 0.999))][0]; if (nw !== (d.wealth || 'Modest')) if (!ruinOf(h)) rep.push('The country around it is ' + (WEALTH.map(function (w) { return w[0]; }).indexOf(nw) > WEALTH.map(function (w) { return w[0]; }).indexOf(d.wealth || 'Modest') ? 'doing better: now ' : 'slipping: now ') + nw.toLowerCase() + '.'); d.wealth = nw; }
       } else if (HOLD_LAND[h.kind]) {
         var p = num(d.prosper, 0);
         p += crewBand === 'Treacherous' ? -2 : crewBand === 'Restless' || short ? -1 : 1;
@@ -16739,7 +16753,7 @@
     var cap = 40 + 40 * T.more, rows = shown.slice(0, cap), lastY = null;
     var html = head + '<div class="actions tight" style="margin:0 0 8px">' + TL_KINDS.map(function (k) { return '<button type="button" class="btn small' + (T.kind === k[0] ? ' primary' : ' quiet') + '" data-act="tl-kind" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>';
     if (T.fid) html += '<p class="note" style="margin:0 0 8px">Only ' + esc((byId[T.fid] || {}).name || T.fid) + ' <button type="button" class="btn small quiet" data-act="tl-fid" data-f="">Show all</button></p>';
-    html += '<p class="note" style="margin:0 0 8px">' + shown.length + ' entries. Tap a house name to follow only that house. “Heard of” gives the party the rumour. “Known” gives them the truth. Nothing reaches them until you tap.</p>';
+    html += '<p class="note" style="margin:0 0 8px">' + shown.length + (shown.length === 1 ? ' entry' : ' entries') + '. Tap a house name to follow only that house. “Heard of” gives the party the rumour. “Known” gives them the truth. Nothing reaches them until you tap.</p>';
     if (!rows.length) html += '<div class="empty">Nothing recorded yet. The realm writes itself as months pass, or add something below.</div>';
     rows.forEach(function (e) {
       var dt = calDate(e.abs);
@@ -16873,7 +16887,7 @@
     var cInc = sum(cs, 'income'), cGold = sum(cs, 'gold');
     if ((E.loans || []).length) html += '<section class="block"><h2 class="sec-title">Debts<small>who owes whom</small></h2><p class="note">' + E.loans.slice().sort(function (x, y) { return y.bal - x.bal; }).map(function (l) { var nm = function (i) { var f = byId[i]; return i === 'dorn' ? 'The crown' : f ? f.name : i; }; return esc(nm(l.to)) + ' owes ' + esc(nm(l.from)) + ' ' + wholeGp(l.bal) + ' (about ' + Math.round(l.rate * 1200) / 100 + '% a year).'; }).join('<br>') + '</p></section>';
     var pl = Object.keys(c.party || {}).map(function (k) { return c.party[k]; });
-    if (pl.length) html += '<section class="block"><h2 class="sec-title">Lands the party holds<small>no lord’s purse gets them</small></h2><p class="note">' + pl.map(function (r) { var hh = holdingById(r.hid); return esc(r.n) + ' · held by ' + esc(hh ? ownerName(hh).replace(/’s$/, '') + '’s ' + hh.name : 'the party') + ' · the land earns about ' + wholeGp(r.L) + ' a month' + (hh && hh.data && hh.data.liege ? ', ' + (hh.data.refuse ? 'dues to ' + esc(hh.data.liege) + ' refused' : 'dues to ' + esc(hh.data.liege) + ' paid') : ', answers to no one') + '.'; }).join('<br>') + '</p></section>';
+    if (pl.length) html += '<section class="block"><h2 class="sec-title">Lands the party holds<small>no lord’s purse gets them</small></h2><p class="note">' + pl.map(function (r) { var hh = holdingById(r.hid); return esc(r.n) + ' · held by ' + esc(hh ? ownerName(hh).replace(/’s$/, '') + '’s ' + hh.name : 'the party') + ' · brings in about ' + wholeGp(hh ? baseIncome(hh) : r.L) + ' a payday' + (hh && hh.data && hh.data.liege ? ', ' + (hh.data.refuse ? 'dues to ' + esc(hh.data.liege) + ' refused' : 'dues to ' + esc(hh.data.liege) + ' paid') : ', answers to no one') + '.'; }).join('<br>') + '</p></section>';
     html += worldHtml(R, camp.id);
     html += '<section class="block"><h2 class="sec-title">Everyone, rolled up</h2><p class="note">About ' + Math.round(ppl).toLocaleString('en-US') + ' people. Common folk hold ' + wholeGp(cGold) + ' between them, ' + (cInc > 0 ? (cGold / cInc).toFixed(1) : '0') + ' months of earnings, and are <b>' + econWord(cGold, cInc) + '</b>. Merchants hold ' + wholeGp(sum(ms, 'gold')) + ' and are <b>' + econWord(sum(ms, 'gold'), sum(ms, 'income')) + '</b>.</p></section>';
     html += '<p class="note">Gold moves once a month, when the realm turns. Rates are rough and can be tuned.</p>';
@@ -17276,7 +17290,7 @@
     html += '</section>';
     var news = (R.news || []).filter(function (n) { return !ui.realmQuiet || !n.petty; }).slice(-40).reverse();
     if (news.length) html += '<section class="block"><h2 class="sec-title">News<small>truth, and what folk say</small></h2><div class="tbl">' + news.map(function (n) {
-      return '<div class="tbl-row"><div class="main"><b>' + (n.party ? '⚑ ' : '') + esc(campDate(camp.id, n.day)) + (n.rumour ? '' : ': ' + esc(n.text)) + ' <span class="note">(d100 ' + esc(n.roll) + ')</span></b>' + (n.major ? ' <span class="tag tier-disaster">big news</span>' : '') + (n.rumour ? '<span>' + newsBoth(n) + '</span>' : '') + '</div></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + (n.party ? '⚑ ' : '') + esc(campDate(camp.id, n.day)) + (n.rumour ? '' : ': ' + esc(n.text)) + (n.roll ? ' <span class="note">(d100 ' + esc(n.roll) + ')</span>' : '') + '</b>' + (n.major ? ' <span class="tag tier-disaster">big news</span>' : '') + (n.rumour ? '<span>' + newsBoth(n) + '</span>' : '') + '</div></div>';
     }).join('') + '</div><p class="note">⚑ touches the party. Rumours are yours to drop in taverns, letters and gossip.</p><div class="actions tight"><button type="button" class="btn small quiet" data-act="realm-quiet">' + (ui.realmQuiet ? 'Show petty doings too' : 'Hide petty doings') + '</button></div></section>';
     Object.keys(FACTION_KINDS).forEach(function (k) {
       html += '<section class="block"><h2 class="sec-title">' + FACTION_KINDS[k] + '</h2>';
@@ -17930,6 +17944,7 @@
         var ccamp = campaignById(el.getAttribute('data-camp')), ccal = calOf(travel[ccamp.id]);
         ccal.notes.splice(num(el.getAttribute('data-i'), -1), 1); saveCalendar(ccamp, { start: ccal.start, notes: ccal.notes }); break;
       case 'cal-today':
+        if (!window.confirm('Rename today to this date?\n\nNo time passes. Every dated entry, including old journey and ledger lines and the next payday, shows under the new calendar.')) break;
         var tcamp2 = campaignById(el.getAttribute('data-camp')), tt = travel[tcamp2.id], tcal = calOf(tt), target = num(el.getAttribute('data-y'), 412) * 365 + num(el.getAttribute('data-doy'), 1), st = target - (num(tt.day, 1) - 1);
         var sy = Math.floor(st / 365); saveCalendar(tcamp2, { start: { y: sy, doy: st - sy * 365 }, notes: tcal.notes }); toast('Day ' + tt.day + ' is now ' + calText(calDate(target), false)); break;
       case 'standin-toggle': ui.standIn = !ui.standIn; render(); break;
@@ -20163,14 +20178,16 @@
     s.species = document.getElementById('pc-species').value.trim();
     s.cls = document.getElementById('pc-cls').value;
     s.subclass = document.getElementById('pc-sub').value.trim();
-    s.level = Math.max(1, Math.min(20, num(document.getElementById('pc-level').value, 1)));
-    s.ac = num(document.getElementById('pc-ac').value, 10);
-    s.hp.max = Math.max(1, num(document.getElementById('pc-hp').value, 10)); if (!c) s.hp.cur = s.hp.max;
-    ABIL.forEach(function (a) { s.abilities[a[0]] = num(document.getElementById('pc-' + a[0]).value, 10); });
+    var lvIn = num(document.getElementById('pc-level').value, 1); s.level = Math.max(1, Math.min(20, lvIn));
+    var fix = 0, lim = function (v, lo, hi) { var x = Math.max(lo, Math.min(hi, Math.round(v))); if (x !== v) fix++; return x; };
+    s.ac = lim(num(document.getElementById('pc-ac').value, 10), 0, 40);
+    s.hp.max = lim(num(document.getElementById('pc-hp').value, 10), 1, 999); if (!c) s.hp.cur = s.hp.max; else s.hp.cur = Math.min(num(s.hp.cur, 0), s.hp.max);
+    ABIL.forEach(function (a) { s.abilities[a[0]] = lim(num(document.getElementById('pc-' + a[0]).value, 10), 1, 30); });
     s.skills = s.skills || {}; if (document.getElementById('pc-perc').checked) s.skills.Perception = 1; else delete s.skills.Perception;
     s.player = document.getElementById('pc-player').value.trim();
     s.notes = document.getElementById('pc-notes').value;
-    setWallet(s, Math.round(Math.max(0, Number(document.getElementById('pc-gp').value) || 0) * 100));
+    var gpIn = Number(document.getElementById('pc-gp').value) || 0; setWallet(s, Math.round(Math.max(0, gpIn) * 100));
+    if (fix || lvIn !== s.level || gpIn < 0) setTimeout(function () { toast('Some numbers were out of range and were adjusted.'); }, 1600);
     var row = { name: name, sheet: s };
     var op = c ? sb.from('characters').update(row).eq('id', c.id).select('id').single()
       : sb.from('characters').insert(Object.assign(row, { owner_id: uid(), campaign_id: camp ? camp.id : null })).select('id').single();

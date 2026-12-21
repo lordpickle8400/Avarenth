@@ -1652,3 +1652,6 @@ body.switching #app { opacity: .25; transition: opacity .15s; pointer-events: no
 .inv-party { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; background: none; border: 1px solid transparent; border-radius: var(--radius); color: var(--muted); cursor: pointer; }
 .inv-party:hover, .inv-party:focus-visible { color: var(--accent); border-color: var(--accent); }
 .sp-btns select.input.mini { min-height: 40px; max-width: 130px; }
+/* Long names wrap and keep their buttons */
+.sp-row .sp-main { overflow-wrap: anywhere; }
+input.input.mini[id^="hlevy-"] { width: 104px; }
