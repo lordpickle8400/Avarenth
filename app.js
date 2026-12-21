@@ -3,6 +3,7 @@
    the DM/Player toggle here is only a preview for the DM. */
 (function () {
   'use strict';
+  var PACK = window.MERIDIAN_PACK;
 
   /* ================= Fixed data ================= */
   var PRESETS = {
@@ -3395,8 +3396,7 @@
     ['Eighth Pale', 'Stormwake'], ['Ninth Pale', 'Leaffall'], ['Tenth Pale', 'Firstfrost'], ['Thorumtide', 'the Gales'], ['Azrul\'s Dark', 'the Long Night'], ['Florinsmas', 'Fools\' Pale']];
   var CAL_DAYS = ['Sunday', 'Paleday', 'Nailsday', 'Emberday', 'Lanternday', 'Houndsday', 'Crownsday'];
   // Feast days from the Dornish Holidays page. The article gives a month for some, not a day: those days are picks, so move them if you like.
-  var CAL_HOLIDAYS = [{ doy: 0, name: 'Crowning Day' }, { m: 1, d: 1, name: 'Firstlight' }, { m: 2, d: 14, name: 'Sowing Day' }, { m: 4, d: 1, name: 'Conqueror\'s Day' },
-    { m: 5, d: 14, name: 'Landfather\'s Day' }, { m: 7, d: 28, name: 'Harvest Home' }, { m: 12, d: 14, name: 'The Long Night' }, { m: 13, d: 1, to: 28, name: 'Fools\' Pale' }];
+  var CAL_HOLIDAYS = PACK.CAL_HOLIDAYS;
   function calOf(t) { var c = (t && t.calendar) || {}; return { start: c.start && c.start.y ? c.start : { y: 412, doy: 1 }, notes: c.notes || [], set: !!(c.start && c.start.y) }; }
   function calAbs(t, day) { var c = calOf(t); return c.start.y * 365 + c.start.doy + (num(day, 1) - 1); }
   function calDate(abs) { var y = Math.floor(abs / 365), doy = abs - y * 365; return doy === 0 ? { y: y, doy: 0, m: 0, d: 0, wd: -1 } : { y: y, doy: doy, m: Math.floor((doy - 1) / 28) + 1, d: (doy - 1) % 28 + 1, wd: (doy - 1) % 7 }; }
@@ -4308,7 +4308,7 @@
   ];
   var QUEST_REWARDS = ['2 gp', '5 gp', '8 gp', 'a hot meal and a bed for the night', 'a whole pie', 'free drinks for a week', 'a favour, owed', 'a slightly used dagger', 'a jar of honey', '10 gp, all in copper', 'a lucky charm (it isn’t)', 'a dozen eggs', 'a hand-drawn map of the area (mostly wrong)', 'a cured ham', 'a potion of healing', 'their second-best cloak'];
   var QUEST_TWISTS = ['They’re lying about why they want it.', 'Someone else wants the same thing done the opposite way.', 'It’s much bigger, heavier or angrier than described.', 'A local child has already done half of it and wants paying too.', 'They can’t actually pay.', 'Something involved is mildly cursed.', 'It’s a test for a bigger job.', 'Two people claim to be the owner.', 'Nothing. It really is that simple.', 'Nothing. It really is that simple.'];
-  var QUEST_TOWNS = { central: ['Dragonsneck', 'Timberfall'], north: ['Stonehelm', 'Anvilborn'], capital: ['Loreaon', 'Kingswatch', 'Queenswatch'], south: ['Caspian', 'Crisfey', 'Akorsrest'], mournfells: ['Straitwatch'], west: ['Marloo', 'Hermitsbay'], sea: ['Coralyn', 'Wreckholm'] };
+  var QUEST_TOWNS = PACK.QUEST_TOWNS;
   // Bigger jobs. [title, details, lair to roll loot for]. {g} is who's asking, {p} is where.
   var BIG_QUESTS = [
     ['The den in the quarry', 'Giant spiders have taken the old quarry near {p}. {g} wants it burned out before the eggs hatch.', 'spider'],
@@ -7847,7 +7847,7 @@
   /* Contraband and stolen goods. Contraband is anything the law forbids: the catalog's poisons and kits, any homebrew item
      ticked as contraband, anything logged as contraband on a campaign's Crimes page, and spider eggs. Fences stock all of it and
      buy it; honest shops won't touch contraband or anything marked stolen. */
-  var CONTRABAND_BASE = [['Giant spider eggs', 40], ['Unmarked Dornish steel longsword', 35], ['Unmarked Dornish steel shortsword', 25], ['Unmarked Dornish steel dagger', 5], ['Unmarked Dornish steel chain shirt', 120], ['Forged hallmark punch', 40], ['Forged royal licence', 150], ['Forged merchant’s papers', 40], ['Basic poison (vial)', 150], ['Serpent venom', 300]];
+  var CONTRABAND_BASE = PACK.CONTRABAND_BASE;
   function contrabandList(campId) {
     var out = [], seen = {};
     function add(n, p) { var k = String(n).toLowerCase().trim(); if (!k || seen[k]) return; seen[k] = 1; out.push({ n: n, p: p }); }
@@ -8395,7 +8395,7 @@
     return (ui.watch[k] = ui.watch[k] || { who: '', d20: '', d100: '' });
   }
   /* Where the party is decides which list the d100 reads: 1 to 60 the region's, 61 to 100 the all-isles list. */
-  var REGION_LABEL = { west: 'The Wildreach', mournfells: 'The Mournfells', north: 'The Greywall Holds', central: 'The Emberwood', capital: 'The Crownlands', south: 'The Golden Coast', sea: 'At sea' };
+  var REGION_LABEL = PACK.REGION_LABEL;
   function autoRegion(campId) {
     var t = travel[campId]; if (!t || !t.map_id) return null;
     var pm = partyMarker(t.map_id); if (!pm) return null;
@@ -9075,8 +9075,7 @@
      big news by rider and bird (40 miles a day), a real move by travellers (25), petty gossip slowly (15) and not far (60 miles).
      A place only knows what has reached it. Trouble from the shadow factions also stirs things up nearby for three weeks:
      prices rise and guards search more. */
-  var FACTION_SEAT = { dorn: 'Loreaon', marloo: 'Marloo', ignis: 'Dragonsneck', anvilborn: 'Stonehelm', caspian: 'Crisfey', ashvane: 'Dragonsneck', vornak: 'Straitwatch',
-    orock: 'Goliath', cult: ['Silken', 'Briarholt', 'Hermitsbay'], scales: 'Loreaon', hand: '*', wolves: ['Wreckholm', 'Shieldrock'], church: 'Loreaon', empire: 'Crisfey', coralyn: ['Coralyn', 'Hermitsbay'], thorn: 'Straitwatch' };
+  var FACTION_SEAT = PACK.FACTION_SEAT;
   var NEWS_PACE = { major: 40, move: 25, petty: 15 }, PETTY_REACH = 60, TROUBLE = { cult: 1, wolves: 1, scales: 1, hand: 1, orock: 1 }, TROUBLE_MILES = 60, TROUBLE_DAYS = 21;
   var QUESTY = /(raid|attack|burn|kill|dead|death|war\b|steal|stole|vanish|missing|took|takes|seize|siege|fight|feud|hang|murder|spy|spies|plot|bandit|pirat|smuggl|ambush|threat|march|blockade|outlaw|duel|quarrel|refuge|sick|plague|monster|beast|lost)/i;
   var FACTION_LAIR = { cult: 'spidercult', wolves: 'smugglers', hand: 'smugglers', scales: 'cult' };
@@ -12461,8 +12460,8 @@
   };
   function dTitle(d) { return String(d).replace(/\b\w/g, function (m) { return m.toUpperCase(); }); }
   var ECON_TAG = { trade: 0.3, port: 0.15, mining: 0.2, forge: 0.2, wine: 0.1, cloth: 0.1, wool: 0.05, shipyard: 0.15, salt: 0.1, timber: 0.1, stone: 0.1, brewing: 0.05 };
-  var ECON_LORD = { 'golden coast': 'caspian', 'emberwood': 'ignis', 'greywall holds': 'anvilborn', 'crownlands': 'dorn', 'wildreach': 'marloo', 'strait march': 'vornak' };
-  var ECON_SPECIAL = { dorn: [['The crown mint (Silverton and Kingsdelve silver)', 8000], ['Loreaon’s market tolls and the Crownmere pearls', 11000]], caspian: [['Crisfey port fees', 5000]], vornak: [['The Straitwatch toll', 6000]], ignis: [['Dragonsneck port and the timber monopoly', 6000]], anvilborn: [['Dornish Steel', 9000]], marloo: [['The Marloo river port', 3000]] };
+  var ECON_LORD = PACK.ECON_LORD;
+  var ECON_SPECIAL = PACK.ECON_SPECIAL;
   function econDistrict(aid) { var r = evRegion(aid); for (var k in ECON_LORD) if (r.indexOf(k) >= 0) return k; return ''; }
   function gp(n) { n = Math.round(n); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US') + ' gp'; }
   function econWord(gold, income) {   // how many months of its income it has put by
@@ -12662,7 +12661,7 @@
   /* Loyalty. Every baron, knight and great house feels something for its lord, and it moves with how the lord is doing: a lord in debt or weak, aids
      called one after another, a bare coffer at home, all wear it down; a rich, strong lord who props up his castles builds it back. A vassal with little left
      starts to drag its feet (it pays half and ignores summonses); if it sinks further, it proposes to stop paying altogether. The DM allows or waves that off. */
-  var HOUSE_SEAT = { dorn: 'Loreaon', caspian: 'Crisfey', ignis: 'Dragonsneck', anvilborn: 'Stonehelm', marloo: 'Marloo', vornak: 'Straitwatch' };
+  var HOUSE_SEAT = PACK.HOUSE_SEAT;
   function newsSpot(campId, title) { if (!title) return null; var a = articles.filter(function (x) { return x.campaign_id === campId && x.title === title; })[0], xy = a ? placeXY(campId, a.slug, a.title) : null; return xy ? { x: xy.x, y: xy.y, t: a.title } : null; }
   var LOY_TEMPER = { Honourable: 7, Methodical: 6.5, Cautious: 6, Scheming: 4.5, Greedy: 5 };
   function liegeIdOf(f) { return f.liege || (ECON_MIND[f.id] && f.id !== 'dorn' ? 'dorn' : ''); }
@@ -12670,16 +12669,7 @@
   // ---- Living people: the heads of houses and holders age, have heirs and die, on the realm's own clock. ----
   var LIFE_SPAN = { Human: 80, Dwarf: 350, Dragonborn: 80, Orc: 50, Halfling: 150, Gnome: 350, Elf: 750, Goliath: 70, Infernite: 80 };
   // Named in the wiki. Ages are guesses until you set them.
-  var LIFE_CANON = {
-    dorn: { h: ['King Rook Dorn II', 'Human', 58], e: ['Prince Desmond Dorn', 'Human', 31] },
-    marloo: { h: ['Edmund Marloo', 'Human', 54], e: ['Corwin Marloo', 'Human', 24] },
-    caspian: { h: ['Lord Harold Caspian', 'Human', 63] },
-    ignis: { h: ['Lord Vaerath Ignis XI', 'Dragonborn', 52] },
-    anvilborn: { h: ['Lord Wulf Anvilborn', 'Dwarf', 190] },
-    vornak: { h: ['Grosh Vor’nak', 'Orc', 46] },
-    ashvane: { h: ['Tazmira Ashvane', 'Dragonborn', 44] },
-    orock: { h: ['Kavak Stonehand', 'Goliath', 38] }
-  };
+  var LIFE_CANON = PACK.LIFE_CANON;
   function lifeSpan(r) { return LIFE_SPAN[r] || 75; }
   function lifeAge(p, now) { return Math.max(0, (now - p.b) / 365); }
   function lifeGrown(p, now) { return lifeAge(p, now) >= Math.max(lifeSpan(p.r) * 0.2, 16); }
@@ -12737,7 +12727,7 @@
   }
   // The father's line beyond the five generations: a single chain of fathers back to about 300 years ago. Ignis ends in the red dragon who made the first dragonborn.
   var LINE_YEARS = 300;
-  var LIFE_LORE = { ignis: { n: 'Vaerath the Savior', ruled: 400, died: 300 } };
+  var LIFE_LORE = PACK.LIFE_LORE;
   function lifeLine(P, now, id) {
     var h = P && P.h, A = P && P.anc; if (!h || !A || !A.fffff) return;
     var sp = lifeSpan(h.r), sur = lifeSur(h), line = (P.line || []).filter(function (x) { return !x.dragon; }), tgt = now - LINE_YEARS * 365, last = line.length ? line[line.length - 1] : A.fffff, guard = 0;
@@ -12778,7 +12768,7 @@
     }
     P.kin = kin;
   }
-  var LIFE_KINNAMES = { ignis: 1 };
+  var LIFE_KINNAMES = PACK.LIFE_KINNAMES;
   function lifeCanonKin(L, now) {
     var Y = function (yrs) { return now - Math.round(yrs * 365); };
     function age(p) { return (now - p.b) / 365; }
@@ -12863,7 +12853,7 @@
   // Anything the wiki or the DM fixed (Dorn, Caspian, Marloo's lord and heir, anyone with a fix mark) is left alone.
   function lifeSur(h) { return String(h.n).replace(/\s+[IVX]+$/, '').split(' ').pop(); }
   // Second pass: how old each great house's lord should feel, as a share of his race's D&D lifespan.
-  var LIFE_FEEL = { anvilborn: [0.62, 0.78], ignis: [0.65, 0.8], vornak: [0.5, 0.62], orock: [0.5, 0.62], dorn: [0.65, 0.68], marloo: [0.77, 0.82] };
+  var LIFE_FEEL = PACK.LIFE_FEEL;
   function lifeReage(R, now) {
     var L = R.life; if (!L || !L.p) return;
     if (num(L.age, 0) < 1) { L.age = 1; lifeChanged = true; lifeReageRun(R, now, null); }
@@ -13960,7 +13950,7 @@
      Harvests, frost, drought and hard winters roll once a season for each district. A good one just happens; a bad one waits for the DM
      (let it happen, soften it, or cancel it). While one is in force it moves the food percent of every place in the district, so food
      costs more and shelves thin. Stored in realm.data.events, with realm.data.evKeys remembering which seasons have rolled. */
-  var EV_DISTRICTS = ['Golden Coast', 'Greywall Holds', 'Emberwood', 'Crownlands', 'Wildreach', 'Strait March'];
+  var EV_DISTRICTS = PACK.EV_DISTRICTS;
   var EV_STR = ['mild', 'bad', 'severe'];
   var EV_KINDS = {
     harvest_bad: { label: 'Bad harvest', d: [-8, -16, -25], len: 270, bad: true, say: 'The harvest is poor this year' },

@@ -1,11 +1,12 @@
 // Keeps the app shell available so Meridian Worlds installs and opens like an app.
 // Network first, so updates show up right away; the cache is only a fallback.
 // Supabase data is never cached here.
-const CACHE = 'avarenth-v516';
+const CACHE = 'avarenth-v517';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
+  './pack-avarenth.js',
   './rules.js',
   './items.js',
   './travel.js',
