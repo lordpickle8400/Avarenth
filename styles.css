@@ -1655,3 +1655,6 @@ body.switching #app { opacity: .25; transition: opacity .15s; pointer-events: no
 /* Long names wrap and keep their buttons */
 .sp-row .sp-main { overflow-wrap: anywhere; }
 input.input.mini[id^="hlevy-"] { width: 104px; }
+/* Big coin counts fit; the search button stays off dialogs */
+.inv-top .coins input { min-width: 0; width: 100%; padding-left: 2px; padding-right: 2px; font-size: 16px; }
+body:has(.ask-wrap) .sheet-fab { display: none; }

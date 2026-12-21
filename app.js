@@ -7230,7 +7230,7 @@
     var here = partyPlace(camp);
     html += '<section class="block"><h2 class="sec-title">Where the party is</h2>';
     if (here) {
-      html += '<p><a class="link" href="#/a/' + encodeURIComponent(here.slug) + '"><b>' + esc(here.title) + '</b></a>' + (here.summary ? ' — ' + rich(here.summary) : '') + '</p>';
+      html += '<p><a class="link" href="#/a/' + encodeURIComponent(here.slug) + '"><b>' + esc(here.title) + '</b></a></p>' + (here.summary ? rich(here.summary) : '');
       var people = articles.filter(function (a) { return a.template === 'Character' && a.campaign_id === here.campaign_id && linksTo(a, here.title); });
       var groups = articles.filter(function (a) { return a.template === 'Organization' && a.campaign_id === here.campaign_id && linksTo(a, here.title); });
       if (people.length) html += '<h3 class="act-h">People here</h3><div class="list">' + people.slice(0, 12).map(function (a) { return '<a class="row" href="#/a/' + encodeURIComponent(a.slug) + '"><span class="row-main"><b>' + esc(a.title) + '</b><span>' + esc(String((a.fields || {}).Status || (a.fields || {}).Title || '').replace(/\[\[|\]\]/g, '')) + '</span></span></a>'; }).join('') + '</div>';
@@ -10541,7 +10541,8 @@
     if (!c) return cp;
     var st = shopStanding(shop, c), m = SELL_MULT[st.name], r = recogMult(shop, c);
     if (m === null) return null;
-    return niceCp(cp * m * r.sell * realmPriceMult(shop) * (row.k === 'f' ? foodMult(shop.campaign_id) : 1));
+    var mult = m * r.sell * realmPriceMult(shop) * (row.k === 'f' ? foodMult(shop.campaign_id) : 1), out = niceCp(cp * mult), list = Math.max(1, Math.round(cp));
+    return Math.abs(mult - 1) < 0.001 ? list : mult < 1 ? Math.min(out, list) : Math.max(out, list);
   }
   function offerFor(shop, c, itemName, own) {
     if (own && own.made) {
@@ -10785,7 +10786,7 @@
         var cant = !c || price === null || blocked || out || walletCp(s) < price * (row.q === null || row.q === undefined ? qty : Math.min(qty, num(row.q, 0)) || qty);
         var used = row.made ? ' · new, ' + esc(row.made.toLowerCase()) + ' work by ' + esc(row.by) : row.used ? ' · second-hand' + (row.by ? ', sold by ' + esc(row.by) : '') + (row.came ? ', came from ' + esc(row.came) : '') : '';
         var rq = rowQ(shop, row);
-        return '<div class="tbl-row"><div class="main"><b>' + (row.imp ? '★ ' : '') + (ITEM_NOTES[row.n] || (GEAR && gearFind(row.n)) ? peekBtn('item', row.n, esc(row.n)) : esc(row.n)) + (poisonTier(row.n) === 'restricted' ? ' <span class="tag" style="font-size:10px" title="Legal, but the keeper remembers a stranger who buys it">Restricted</span>' : '') + (rq != null && rq !== 1 && !row.made ? ' <span class="tag plain" style="font-size:10px" title="' + esc(qualityEffect({ name: row.n, q: rq, k: row.k })) + '">' + QUALITY_NAMES[rq] + '</span>' : '') + (row.fest ? ' <span class="tag fest-tag">' + esc(row.fest) + '</span>' : '') + '</b><span>' + (price === null ? 'Not to them' : money(price)) + (c && price !== null && price !== priceFor(shop, null, row) ? ' <s class="note">' + money(priceFor(shop, null, row)) + '</s>' : '') + left + used + '</span></div>' +
+        return '<div class="tbl-row"><div class="main"><b>' + (row.imp ? '★ ' : '') + (ITEM_NOTES[row.n] || (GEAR && gearFind(row.n)) ? peekBtn('item', row.n, esc(row.n)) : esc(row.n)) + (poisonTier(row.n) === 'restricted' ? ' <span class="tag" style="font-size:10px" title="Legal, but the keeper remembers a stranger who buys it">Restricted</span>' : '') + (rq != null && rq !== 1 && !row.made ? ' <span class="tag plain" style="font-size:10px" title="' + esc(qualityEffect({ name: row.n, q: rq, k: row.k })) + '">' + QUALITY_NAMES[rq] + '</span>' : '') + (row.fest ? ' <span class="tag fest-tag">' + esc(row.fest) + '</span>' : '') + '</b><span>' + (price === null ? 'Not to them' : money(price)) + (c && price !== null && price !== Math.round(priceFor(shop, null, row)) ? ' <s class="note">' + money(priceFor(shop, null, row)) + '</s>' : '') + left + used + '</span></div>' +
           (row.used ? '<button type="button" class="btn small quiet" data-act="shop-imp" data-id="' + esc(shop.id) + '" data-i="' + g.i + '" aria-pressed="' + !!row.imp + '" title="Important pieces sell slowly and resurface elsewhere">' + (row.imp ? '★ Important' : '☆ Important') + '</button>' : '') +
           (out ? '<span class="tag plain">Sold out</span>' : c ? '<button type="button" class="btn small primary" data-act="shop-sell" data-id="' + esc(shop.id) + '" data-i="' + g.i + '"' + (cant ? ' disabled' : '') + '>Sell' + (qty > 1 ? ' ' + qty : '') + '</button>' : '') + '</div>';
     };
@@ -10840,7 +10841,7 @@
     // Ledger
     var led = shop.ledger || [];
     if (led.length) html += '<section class="block"><h2 class="sec-title">Recent sales<small>' + led.length + '</small></h2><div class="tbl">' + led.slice(0, 12).map(function (l) {
-      return '<div class="tbl-row"><div class="main"><b>' + esc(l.who) + (l.dir === 'seized' ? ' had seized: ' : l.dir === 'bought' ? ' sold ' : ' bought ') + esc(l.qty > 1 ? l.qty + '× ' + l.what : l.what) + '</b><span>' + esc(new Date(l.at).toLocaleDateString()) + '</span></div><span class="num">' + (l.dir === 'seized' ? '—' : money(l.cp)) + '</span></div>';
+      return '<div class="tbl-row"><div class="main"><b>' + esc(l.who) + (l.dir === 'seized' ? ' had seized: ' : l.dir === 'bought' ? ' sold ' : ' bought ') + esc(l.qty > 1 ? l.qty + '× ' + l.what : l.what) + '</b><span>' + esc(l.day != null && travel[shop.campaign_id] ? campDate(shop.campaign_id, l.day) : new Date(l.at).toLocaleDateString()) + '</span></div><span class="num">' + (l.dir === 'seized' ? '—' : money(l.cp)) + '</span></div>';
     }).join('') + '</div></section>';
     $view.innerHTML = html + '</div>';
   }
@@ -11086,7 +11087,8 @@
     shop.orders.splice(i, 1); saveShop(shop, 'Order cancelled and refunded.'); render();
   }
   function ledgerAdd(shop, entry) {
-    shop.ledger = [Object.assign({ at: new Date().toISOString() }, entry)].concat(shop.ledger || []).slice(0, 60);
+    var lt = travel[shop.campaign_id];
+    shop.ledger = [Object.assign({ at: new Date().toISOString(), day: lt ? num(lt.day, 0) : null }, entry)].concat(shop.ledger || []).slice(0, 60);
   }
   function shopSell(shop, i) {
     var c = charById(ui.shopChar && ui.shopChar[shop.id]), row = (shop.stock || [])[i];
@@ -12947,8 +12949,10 @@
     var away = holdHere(h); if (away) return toast(away);
     var g = function (k) { var el = document.getElementById('hs-' + k + '-' + h.id); return el ? el.value : ''; };
     var n = g('n').trim().slice(0, 60); if (!n) return toast('Say what you’re stowing.');
-    var q = Math.max(1, num(g('q'), 1)), tn = Math.max(0, Math.round((parseFloat(g('t')) || 0) * 10) / 10);
+    if (g('q') !== '' && num(g('q'), 1) < 1) return toast('How many has to be 1 or more.');
+    var q = num(g('q'), 1) || 1, tn = Math.max(0, Math.round((parseFloat(g('t')) || 0) * 10) / 10);
     if (!dmView() && holdTons(h) + tn > tradeTons(h) + 0.05) return toast('That won’t fit: ' + tradeTons(h) + ' tons of hold.');
+    if (dmView() && holdTons(h) + tn > tradeTons(h) + 0.05 && !window.confirm('That overloads her: ' + tradeTons(h) + ' tons of hold. Stow it anyway?')) return;
     saveHolding(h, { hold: ((h.data || {}).hold || []).concat([{ n: n, q: q, t: tn }]).slice(-40) }).then(function () { toast('Stowed ' + n + '.'); render(); }).catch(function (e) { fail(e); });
   }
   function holdUnstow(h, i) {
@@ -13196,6 +13200,7 @@
   function handsOf(h) { var v = vesselDef(h); return Math.ceil(crewOf(h) * (v.wages ? v.upkeep / v.wages : 0.2)); }
   function unitWages(h, unit) {
     var d = h.data || {}, wm = wageMul(h);
+    if ((unit === 'crew' || unit === 'garrison') && hasPeople(h) && ruinOf(h)) return 0;
     if (unit === 'garrison') return num(d.soldiers, 0) * (d.soldier_wage != null ? Number(d.soldier_wage) : Math.round(SOLDIER_WAGE * wm * 10) / 10);
     if (unit === 'qm') return (d.qm || {}).wage != null ? Number(d.qm.wage) : Math.round(15 * wm);
     if (unit === 'boss') return (d.boss || {}).wage != null ? Number(d.boss.wage) : Math.round((BOSS_WAGE[bossRole(h)] || 20) * wm);
@@ -13206,7 +13211,7 @@
     if (h.kind === 'workshop') return Math.round(num(d.crew, HOLD_DEF.workshop.crew) * STAFF_WAGE * wm);
     return ruinOf(h) ? 0 : Number(d.wages || 0);
   }
-  function unitsOf(h) { var d = h.data || {}, u = ['crew']; if (HOLD_LAND[h.kind] && num(d.soldiers, 0) > 0) u.push('garrison'); if (d.boss && d.boss.name) u.push('boss'); if (qmOf(h)) u.push('qm'); return u; }
+  function unitsOf(h) { var d = h.data || {}, ruin = hasPeople(h) && ruinOf(h), u = ruin ? [] : ['crew']; if (!ruin && HOLD_LAND[h.kind] && num(d.soldiers, 0) > 0) u.push('garrison'); if (d.boss && d.boss.name) u.push('boss'); if (qmOf(h)) u.push('qm'); return u; }
   function unitName(h, unit) { return unit === 'qm' ? 'Quartermaster ' + (((h.data || {}).qm || {}).name || '') : unit === 'boss' ? bossTitle(h) + ' ' + (((h.data || {}).boss || {}).name || '') : unit === 'garrison' ? 'Garrison' : h.kind === 'vassal' ? 'The lord himself' : HOLD_LAND[h.kind] ? 'Household' : 'Crew'; }
   var FAVOR = [[-3, 'Declared a rebel'], [-2, 'Angry'], [-1, 'Displeased'], [0, 'In good standing'], [1, 'Trusted'], [2, 'Favoured']];
   function favorWord(f) { f = Math.max(-3, Math.min(2, num(f, 0))); return FAVOR.filter(function (x) { return x[0] === f; })[0][1]; }
@@ -14495,6 +14500,7 @@
     if (h.kind === 'vassal') return fealtyHtml(h);
     if (!hasPeople(h)) return '';
     var d = h.data || {}, t = travel[h.campaign_id], day = t ? t.day : 0, built = Object.keys(builtOf(h));
+    if (ruinOf(h)) return '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · Nobody lives here. A ruin earns nothing and costs nothing. Once people move in, the household, upkeep and officials are paid, and the land earns only what they can work.</p>' + (canTouch(h) ? '<div class="actions tight"><button type="button" class="btn small" data-act="hold-settle" data-id="' + esc(h.id) + '">Let people move in</button></div>' : '');
     var going = (d.projects || []).filter(function (p) { return num(p.done, 0) > day; }), lv = placeLevel(h), bs = bossOf(h);
     var html = '<p class="note" style="margin:6px 0"><b>' + esc(titleOf(h)) + '</b> · ' + esc((PLACE_LV[h.kind] || [])[lv - 1] || '') + (bs ? ' · steward ' + esc(bs.name) + (bossLine(h) ? ' (' + esc(bossLine(h)) + ')' : '') : ' · no steward') + ' · stores ' + foodOf(h).toFixed(1) + ' of ' + foodCap(h) + ' months' + (placeProsper(h) != null ? ' · realm prosperity ' + Math.round(placeProsper(h) * 100) + '%' : '') + (d.gained ? ' · ' + esc(d.gained) : '') + '</p>' +
       '<div class="tbl"><div class="tbl-row"><div class="main"><b>The folk</b><span>' + esc((ruinOf(h) ? 'No one' : Math.round(govPeople(h)).toLocaleString() + ' people') + ' · ' + (d.tax || 'Normal') + ' tax · defense ' + defenseOf(h) + (dmView() ? ' · unrest ' + num(d.unrest, 2) + '/10' : '')) + '</span></div>' + folkTag(d.unrest) + '</div></div>';
@@ -18251,7 +18257,9 @@
     if (t.hasAttribute('data-cf')) { c[t.getAttribute('data-cf')] = t.value; saveCharSoon(c); }
     else if (t.hasAttribute('data-sf')) {
       var k = t.getAttribute('data-sf');
+      var SF_LIM = { ac: [0, 40], level: [1, 20], speed: [0, 200], initBonus: [-20, 30] }[k];
       s[k] = t.type === 'number' ? num(t.value, 0) : t.value;
+      if (SF_LIM && t.type === 'number') s[k] = Math.max(SF_LIM[0], Math.min(SF_LIM[1], s[k]));
       saveCharSoon(c);
     } else if (t.hasAttribute('data-ab')) { s.abilities[t.getAttribute('data-ab')] = Math.max(1, Math.min(30, num(t.value, 10))); saveCharSoon(c); }
     else if (t.hasAttribute('data-pool')) {
@@ -18400,11 +18408,15 @@
       return updateCrime(t.getAttribute('data-crime-status'), cst);
     }
     if (t.hasAttribute('data-travel') || t.hasAttribute('data-travel-text')) {
-      var tcamp = campaignBySlug(parseRoute().arg);
+      var tcamp = campaignBySlug(parseRoute().arg) || activeCamp();
       if (!tcamp) return;
       var key = t.getAttribute('data-travel') || t.getAttribute('data-travel-text');
       var patch = {}; patch[key] = key === 'map_id' ? (t.value || null) : t.value.trim();
       if (key === 'map_id') { patch.dest_x = null; patch.dest_y = null; }
+      if (key === 'dest_label' && patch.dest_label) {
+        var tm = (travel[tcamp.id] || {}).map_id, mk = (markers[tm] || []).filter(function (m) { return String(m.label || '').toLowerCase() === patch.dest_label.toLowerCase(); })[0];
+        if (mk) { patch.dest_x = mk.x; patch.dest_y = mk.y; } else toast('Named. Use “Set destination” and tap the map to place it.');
+      }
       return saveTravel(tcamp.id, patch).then(function () { return ensureTravelMarkers(travel[tcamp.id]); }).then(render);
     }
     if (t.hasAttribute('data-crime-bounty')) return updateCrime(t.getAttribute('data-crime-bounty'), { bounty: Math.max(0, num(t.value, 0)) });
@@ -18413,7 +18425,7 @@
       ui.pendingPin = null; ui.selectedMarker = null;
       rememberMapScroll(); return render();
     }
-    if (currentChar() && (t.hasAttribute('data-ab') || t.hasAttribute('data-pool') || (t.hasAttribute('data-sf') && (t.type === 'number' || ['cls', 'species', 'subclass'].indexOf(t.getAttribute('data-sf')) >= 0)))) {
+    if (currentChar() && (t.hasAttribute('data-ab') || t.hasAttribute('data-coin') || t.hasAttribute('data-pool') || (t.hasAttribute('data-sf') && (t.type === 'number' || ['cls', 'species', 'subclass'].indexOf(t.getAttribute('data-sf')) >= 0)))) {
       // Wait until the tap that moved focus has finished (so its click isn't lost), then redraw and put focus back.
       setTimeout(function () {
         var active = document.activeElement && document.activeElement.id;
