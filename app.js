@@ -14071,6 +14071,7 @@
         else if (st.mode === 'returning') acts.push('<span class="note">On its way.</span>');
         if (places.length && st.mode !== 'returning') acts.unshift('<label class="note" style="display:flex;gap:6px;align-items:center">' + pick + '<span><input type="checkbox" id="hf-' + esc(h.id) + '"> Our holding (free)</span></label>');
       }
+      if (HOLD_MOVES[h.kind] && h.kind !== 'siege' && st.mode !== 'building') acts.push('<button type="button" class="btn small" data-act="hold-excess" data-id="' + esc(h.id) + '">Send me the excess</button>');
       acts.push('<button type="button" class="btn small quiet" data-act="hold-edit" data-id="' + esc(h.id) + '">Edit</button>');
       html += '<div class="actions tight" style="flex-wrap:wrap">' + acts.join('') + '</div>';
     }
@@ -14704,6 +14705,22 @@
       .catch(function (err) { fail(err, 'Could not save that holding.'); });
   }
 
+  /* "Send me the excess": a courier carries everything above a working reserve (three months' costs) to the owner, or to the party's treasury, and finds the party wherever it is by the time it arrives. */
+  function holdSendExcess(h) {
+    var campId = h.campaign_id, e = estateOf(campId), t = travel[campId], day = t ? num(t.day, 0) : 0, d = h.data || {}, hh = { kind: h.kind, campaign_id: campId, data: d };
+    var monthly = unitsOf(hh).reduce(function (s, u) { return s + unitWages(hh, u); }, 0) + upkeepOf(hh), b = bossOf(h);
+    var reserve = b && b.reserve != null ? Number(b.reserve) : Math.round(monthly * 3), cof = cofferOf(h), room = Math.floor(cof - reserve);
+    if (room < 10) return toast(h.name + ' has no excess: it keeps ' + gp(reserve) + ' back to keep working.');
+    var m = SEND_METHODS.carrier, fee = Math.round(room * m.fee), pm = t && t.map_id ? partyMarker(t.map_id) : null, from = placeByLabel(campId, d.loc || d.port || d.at);
+    var days = from && pm ? holdTravelDays({ kind: 'caravan', campaign_id: campId, data: {} }, from, { x: pm.x, y: pm.y }) : null; if (days == null) days = 7; days = Math.max(1, days);
+    var sp = { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), from: h.name, hid: h.id, owner: h.owner_char || null, to: 'party', dest: h.owner_char ? ((charById(h.owner_char) || {}).name || 'its owner') : 'the party', amt: room - fee, fee: fee, method: 'carrier', caravan: null, place: '', sent: day, arrive: day + days, steward: 'a courier' };
+    var reports = (d.reports || []).concat([{ day: day, text: ['A courier left with ' + gp(room - fee) + ' for ' + sp.dest + ' (' + gp(fee) + ' fee), due in about ' + days + ' days. ' + gp(reserve) + ' kept back.'] }]).slice(-6);
+    saveHolding(h, { coffer: Math.round((cof - room) * 100) / 100, reports: reports }).then(function () {
+      return sb.from('estates').upsert({ campaign_id: campId, treasury: Number(e.treasury || 0), payday: e.payday, ledger: e.ledger || [], shipments: (e.shipments || []).concat([sp]) });
+    }).then(function (r) { if (r && r.error) throw r.error; return loadHoldings(); })
+      .then(function () { toast('A courier is carrying ' + gp(room - fee) + ' to ' + sp.dest + ', about ' + days + ' days'); render(); })
+      .catch(function (err) { fail(err, 'Could not send the courier.'); });
+  }
   function holdSetMode(h, mode) {
     var d = h.data || {}, st = holdMode(h), t = travel[h.campaign_id], day = t ? t.day : 0;
     var pick = document.getElementById('hp-' + h.id), place = pick ? pick.value : '', free = !!(document.getElementById('hf-' + h.id) || {}).checked;
@@ -17588,6 +17605,7 @@
       case 'hold-unstow': var hus = holdingById(el.getAttribute('data-id')); if (hus) holdUnstow(hus, num(el.getAttribute('data-i'), 0)); break;
       case 'hold-orders': case 'hold-orders-letter': var hor = holdingById(el.getAttribute('data-id')); if (hor) holdOrders(hor, act === 'hold-orders-letter'); break;
       case 'hold-magic': var hmg = holdingById(el.getAttribute('data-id')); if (hmg) holdMagic(hmg); break;
+      case 'hold-excess': var hxo = holdingById(el.getAttribute('data-id')); if (hxo) holdSendExcess(hxo); break;
       case 'hold-mode': var hmo = holdingById(el.getAttribute('data-id')); if (hmo) holdSetMode(hmo, el.getAttribute('data-mode')); break;
       case 'filter':
         ui.filters = ui.filters || {}; ui.subs = ui.subs || {};
