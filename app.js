@@ -12794,6 +12794,15 @@
     if (h.kind === 'caravan') return 320 * trainOf(h).rolling;
     return Math.round((TRADE_FLOAT[vesselName(h)] || fitBasis(h) * 0.15) * (1 + shipStats(h).profit));
   }
+  var TRADE_DAY = null;
+  // The season moves the shelves: food is dear in the lean spring and cheap after harvest; fish and salt goods ease in summer and climb in winter.
+  function tradeSeasonMul(p, g) {
+    var cid = p.article_id && articleById(p.article_id) ? articleById(p.article_id).campaign_id : '', t = cid ? travel[cid] : null; if (!t) return 1;
+    var se = seasonOf(t, TRADE_DAY != null ? TRADE_DAY : t.day);
+    if (g.cat === 'food') return se === 'spring' ? 1.15 : se === 'autumn' ? 0.85 : se === 'winter' ? 1.1 : 1;
+    if (g.cat === 'sea') return se === 'summer' ? 0.95 : se === 'winter' ? 1.1 : 1;
+    return 1;
+  }
   function tradePrice(p, g, k) {
     var f;
     if (p.coralyn) return g.base * (g.cat === 'luxury' || g.cat === 'sea' ? 0.8 : g.cat === 'food' ? 1.3 : 1.5) * (k || 1);   // sea elves make fine goods and want what the deep cannot
@@ -12801,9 +12810,19 @@
     else { var gf = goodsFactor(p, g.cat); f = gf.f * evGoodsMult(p, g.cat, gf.own); }
     var sp = p.article_id ? stockPrice(articleById(p.article_id) ? articleById(p.article_id).campaign_id : '', p.article_id, g.cat) : null;
     if (sp != null) f = Math.pow(f, 0.4) * sp;   // the town's own shelves decide it: what ships and caravans have taken or brought shows here
-    return g.base * f * (k || 1);
+    return g.base * f * (k || 1) * tradeSeasonMul(p, g);
   }
   function tradeFee(p, tons) { return Math.round(2 + 3 * num(p.size, 2) + tons * 0.15); }
+  // Tolls on the road or the strait: a few silver a ton for every day out, up to a week's worth. A charter (ticked on the trader, paid yearly) waives them.
+  function tradeToll(h, days, tons) {
+    var c = (h.data || {}).charter; if (c && num(c.until, 0) >= (TRADE_DAY != null ? TRADE_DAY : 0)) return 0;
+    return Math.round(tons * Math.min(days, 8) * (h.kind === 'caravan' ? 0.3 : h.kind === 'airship' ? 0 : 0.15));
+  }
+  function charterCost(h) { return Math.round(tradeTons(h) * 10); }
+  function seaShut(t, day, h) {
+    if (h.kind !== 'ship' || /^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(h))) return 0;
+    var dt = dayDate(t, day); return dt.m >= 12 ? 365 - dt.doy : 0;   // the last two months of the year: the open sea is shut
+  }
   // Every town on the map this holding can call at: ports for a ship, any town for wagons.
   function tradeSpots(h) {
     var t = travel[h.campaign_id]; if (!t || !t.map_id || !places.length || !loaded.shops) return [];
@@ -12847,8 +12866,8 @@
         var buy = tradePrice(A.p, g, kv) * 1.05, sell = tradePrice(B.p, g, kv) * 0.93 * mk, tons = Math.round(Math.min(tonsFree * (h.kind === 'airship' ? 1 : g.part || 1), flt / buy) * 10) / 10;
         var spare = A.p.article_id ? stockTons(h.campaign_id, A.p.article_id, g.cat) : null; if (spare != null) tons = Math.round(Math.min(tons, spare) * 10) / 10;
         if (tons <= 0) return;
-        var profit = tons * (sell - buy) - tradeFee(B.p, tons); if (profit <= 0) return;
-        found.push({ B: B, g: g, tons: tons, buy: buy, sell: sell, profit: profit, days: gd, score: profit / (gd + 2) });
+        var toll = tradeToll(h, gd, tons), profit = tons * (sell - buy) - tradeFee(B.p, tons) - toll; if (profit <= 0) return;
+        found.push({ B: B, g: g, tons: tons, buy: buy, sell: sell, profit: profit, days: gd, toll: toll, score: profit / (gd + 2) });
       });
     });
     found.sort(function (a, b) { return b.score - a.score; });
@@ -12901,6 +12920,10 @@
         if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
         continue;
       }
+      TRADE_DAY = clock;
+      var tm = travel[h.campaign_id], shut = tm ? seaShut(tm, clock, hh) : 0;
+      if (shut) { var yk = Math.floor((tm ? dayDate(tm, clock).y : 0)); if (d.laidWinter !== yk) { d.laidWinter = yk; rep.push('Laid up for the winter: the open sea is shut until spring.'); } clock += shut; d.tclock = to; break; }
+      if (d.charterOn && !(d.charter && num(d.charter.until, 0) >= clock) && h.kind !== 'airship') { var cc = charterCost(hh); if (cc > 0 && fundsOf(w) >= cc + 100) { walletTake(w, d, cc); d.charter = { until: clock + 365 }; rep.push('Took out a trade charter for ' + gp(cc) + ': no tolls for a year.'); } }
       var loanRoom = d.fund === 'merchant' ? Math.round(flt * 0.5) : 0, plan = tradePlan(hh, spots, d.loc, tonsFree, Math.min(flt + loanRoom, fundsOf(w) + loanRoom));
       if (!plan && (d.focus || 'free') === 'free' && boss) {
         var m0 = mapById(travel[h.campaign_id].map_id), A0 = spots.filter(function (s) { return s.label === d.loc; })[0], hub = null;
@@ -12908,15 +12931,15 @@
         if (hub) { var hd = legDays(hh, A0, hub.B); if (hd != null) { d.voy = { from: d.loc, to: hub.B.label, good: 'Nothing', tons: 0, buy: 0, sell: 0, fee: 0, depart: clock + 1, arrive: clock + 1 + hd }; clock += 1; continue; } }
       }
       if (!plan) { rep.push('Nothing worth carrying out of ' + d.loc + ' this month.'); clock = to; break; }
-      d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days, gc: plan.g.cat, fromId: (spots.filter(function (s) { return s.label === d.loc; })[0] || { art: {} }).art.id, toId: plan.B.art.id };
+      d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons) + (plan.toll || 0), toll: plan.toll || 0, depart: clock + 1, arrive: clock + 1 + plan.days, gc: plan.g.cat, fromId: (spots.filter(function (s) { return s.label === d.loc; })[0] || { art: {} }).art.id, toId: plan.B.art.id };
       var ccost = Math.round(plan.tons * d.voy.buy), loan = loanRoom ? Math.max(0, Math.min(loanRoom, ccost - Math.min(flt, fundsOf(w)))) : 0;
       walletTake(w, d, ccost - loan); d.voy.paid = 1; if (loan > 0) d.voy.loan = loan;
-      rep.push('Bought ' + plan.tons + ' tons of ' + plan.g.n.toLowerCase() + ' at ' + d.loc + ' for ' + gp(Math.round(plan.tons * d.voy.buy)) + (loan > 0 ? ' (' + gp(loan) + ' on a merchant’s loan)' : '') + ', bound for ' + plan.B.label + ', due day ' + d.voy.arrive + '.');
+      rep.push('Bought ' + plan.tons + ' tons of ' + plan.g.n.toLowerCase() + ' at ' + d.loc + ' for ' + gp(Math.round(plan.tons * d.voy.buy)) + (loan > 0 ? ' (' + gp(loan) + ' on a merchant’s loan)' : '') + (plan.toll ? ' (' + gp(plan.toll) + ' in tolls)' : '') + ', bound for ' + plan.B.label + ', due day ' + d.voy.arrive + '.');
       if (d.voy.fromId) stockMove(h.campaign_id, d.voy.fromId, plan.g.cat, -plan.tons);   // loaded at the dock: the town has that much less
       clock += 1;
     }
     if (d.voy && d.voy.tons) rep.push('At sea or on the road: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ' for ' + d.voy.to + ', due day ' + d.voy.arrive + '.');
-    d.tclock = to; return net;
+    TRADE_DAY = null; d.tclock = to; return net;
   }
   // Rowboats and fishing boats are too small to trade between towns: they keep the old flat month.
   function autoTrades(h) { return h.kind !== 'siege' && tradeTons(h) >= (h.kind === 'caravan' ? 3 : 5) && tradeSpots(h).length >= 2; }
@@ -14746,6 +14769,7 @@
     var d = h.data || {};
     if (HOLD_MOVES[h.kind]) {
       var fundSel = canTouch(h) && (h.owner_char || dmView()) ? '<p class="note" style="margin:0 0 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>Funding</b> <select class="input" style="flex:1 1 200px;min-width:0" data-hfund="' + esc(h.id) + '" aria-label="Funding"><option value="own"' + (d.fund === 'merchant' ? '' : ' selected') + '>Own gold (safe, keeps all profit)</option><option value="merchant"' + (d.fund === 'merchant' ? ' selected' : '') + '>Merchant partners (bigger cargo, they take a quarter of the loaned share of profit, owed even on a bad run)</option></select></p>' + (num(d.mdebt, 0) > 0 ? '<p class="note" style="margin:0 0 6px">Owes the merchants ' + gp(Math.round(d.mdebt)) + ', taken from the next landing.</p>' : '') : '';
+      fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind !== 'airship' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hcharter="' + esc(h.id) + '"' + (d.charterOn ? ' checked' : '') + '> Trade charter (' + gp(charterCost(h)) + ' a year, no tolls)' + (d.charter && num(d.charter.until, 0) > 0 ? ', paid to day ' + num(d.charter.until, 0) : '') + '</label>' : '');
       var bs = backstopsFor(h), owes = Object.keys(d.owes || {}).filter(function (k) { return d.owes[k] > 0.005; }).map(function (k) { var b = holdingById(k); return gp(Math.round(d.owes[k])) + ' to ' + (b ? b.name : 'a backstop'); });
       if (!bs.length && !owes.length) return fundSel;
       return fundSel + '<p class="note" style="margin:0 0 6px">Backstop: ' + (bs.length ? esc(bs.map(function (b) { return b.name; }).join(', ')) + ' will lend what it can spare.' : 'none right now.') + (owes.length ? ' Owes ' + esc(owes.join(', ')) + ', repaid from the next landing.' : '') + '</p>';
@@ -18414,6 +18438,7 @@
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-dp')) dayPromptInput(t); });
   document.addEventListener('change', function (e) {
     var t = e.target;
+    if (t.hasAttribute && t.hasAttribute('data-hcharter')) { var hc = holdingById(t.getAttribute('data-hcharter')); if (hc) saveHolding(hc, { charterOn: !!t.checked }).then(function () { toast(t.checked ? 'A charter will be taken out when funds allow' : 'No charter: tolls will be paid'); render(); }); return; }
     if (t.hasAttribute && t.hasAttribute('data-hfund')) { var hf = holdingById(t.getAttribute('data-hfund')); if (hf) saveHolding(hf, { fund: t.value === 'merchant' ? 'merchant' : 'own' }).then(function () { toast(t.value === 'merchant' ? 'Merchant partners will stake the next cargo' : 'Own gold only'); render(); }); return; }
     if (t.id === 'web-sel' && t.value) { ui.webHouse = t.value; return render(); }
     if (t.hasAttribute && t.hasAttribute('data-bprof')) { ui.build.profs = ui.build.profs || {}; ui.build.profs[t.getAttribute('data-bprof')] = t.value; return render(); }
