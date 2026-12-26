@@ -14717,6 +14717,7 @@
     return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Request my money</b> · ' + (room >= 10 ? gp(room) + ' above the ' + gp(res) + ' it keeps to keep working' : 'nothing above the ' + gp(res) + ' it keeps to keep working') + '</p>' +
       '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 130px;min-width:0" id="hq-a-' + id + '" aria-label="How much"><option value="all">All the excess</option><option value="half">Half the excess</option><option value="set">A set amount</option></select>' +
       '<input class="input mini" type="number" min="1" step="1" inputmode="numeric" id="hq-n-' + id + '" placeholder="gp" aria-label="Set amount in gp">' +
+      '<select class="input" style="flex:1 1 130px;min-width:0" id="hq-to-' + id + '" aria-label="Send to"><option value="party">' + (h.owner_char ? 'To me' : 'To the party') + '</option>' + holdingsFor(h.campaign_id).filter(function (x) { return x.id !== h.id && x.kind !== 'siege' && (x.owner_char || null) === (h.owner_char || null); }).map(function (x) { return '<option value="' + esc(x.id) + '">To ' + esc(x.name) + '</option>'; }).join('') + '</select>' +
       '<select class="input" style="flex:1 1 150px;min-width:0" id="hq-m-' + id + '" aria-label="Courier">' + Object.keys(COURIER_KINDS).map(function (k) { return '<option value="' + k + '">' + esc(COURIER_KINDS[k]) + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="btn small" data-act="hold-excess" data-id="' + id + '">Send a courier</button></div></div>';
   }
@@ -14728,10 +14729,12 @@
     if (how !== 'set' && room < 10) return toast(h.name + ' has no excess: it keeps ' + gp(res) + ' back to keep working.');
     if (amt < 10) return toast('Send at least 10 gp, or the courier isn’t worth the road.');
     var meth = g('m') === 'bonded' ? 'bonded' : 'carrier', fee = Math.round(amt * (meth === 'bonded' ? 0.1 : 0.05));
+    var toId = g('to'), th = toId && toId !== 'party' ? holdingById(toId) : null, tname = th ? (th.data || {}).at || (th.data || {}).port : '';
     var pm = t && t.map_id ? partyMarker(t.map_id) : null, xy = holdPlaceXY(campId, d.loc || d.port || d.at), from = placeByLabel(campId, d.loc || d.port || d.at);
-    var days = from && pm ? holdTravelDays({ kind: 'caravan', campaign_id: campId, data: {} }, from, { x: pm.x, y: pm.y }) : null; if (days == null) days = 7; days = Math.max(1, days);
-    var dest = h.owner_char ? ((charById(h.owner_char) || {}).name || 'its owner') : 'the party';
-    var sp = { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), dest: dest, place: '', sent: day, arrive: day + days, steward: 'a courier', method: meth, sx: xy ? xy.x : null, sy: xy ? xy.y : null, mapId: t ? t.map_id : null };
+    var txy = th ? holdPlaceXY(campId, tname) : pm ? { x: pm.x, y: pm.y } : null, tpl = th ? placeByLabel(campId, tname) : null;
+    var days = from && (th ? tpl : pm) ? holdTravelDays({ kind: 'caravan', campaign_id: campId, data: {} }, from, th ? tpl : { x: pm.x, y: pm.y }) : null; if (days == null) days = 7; days = Math.max(1, days);
+    var dest = th ? th.name : h.owner_char ? ((charById(h.owner_char) || {}).name || 'its owner') : 'the party';
+    var sp = { to: th ? th.id : 'party', tx: th && txy ? txy.x : null, ty: th && txy ? txy.y : null, place: th ? tname : '', id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), dest: dest, sent: day, arrive: day + days, steward: 'a courier', method: meth, sx: xy ? xy.x : null, sy: xy ? xy.y : null, mapId: t ? t.map_id : null };
     sb.rpc('request_courier', { hid: h.id, amt: amt, sp: sp }).then(function (r) {
       if (r.error) throw r.error;
       return Promise.all([loadHoldings(), saveHolding({ id: h.id, name: h.name, kind: h.kind, owner_char: h.owner_char, data: (holdingById(h.id) || h).data }, { reports: (((holdingById(h.id) || h).data || {}).reports || []).concat([{ day: day, text: ['A courier left with ' + gp(amt - fee) + ' for ' + dest + ' (' + gp(fee) + ' fee), due in about ' + days + ' days.'] }]).slice(-6) })]);
@@ -18914,7 +18917,7 @@
       var cpm = partyMarker(m.id), cday = num(t.day, 0);
       ((estateOf(camp.id).shipments || [])).forEach(function (sp) {
         if (!sp.auto || sp.sx == null || !cpm) return;
-        var fr = Math.max(0, Math.min(1, (cday - num(sp.sent, cday)) / Math.max(1, num(sp.arrive, cday + 1) - num(sp.sent, cday)))), cx = sp.sx + (cpm.x - sp.sx) * fr, cy = sp.sy + (cpm.y - sp.sy) * fr;
+        var fr = Math.max(0, Math.min(1, (cday - num(sp.sent, cday)) / Math.max(1, num(sp.arrive, cday + 1) - num(sp.sent, cday)))), gx = sp.tx != null ? sp.tx : cpm.x, gy = sp.tx != null ? sp.ty : cpm.y, cx = sp.sx + (gx - sp.sx) * fr, cy = sp.sy + (gy - sp.sy) * fr;
         html += '<span class="ap ap-courier" style="left:' + (cx * w.w) + 'px;top:' + (cy * w.h) + 'px" title="' + esc(gp(sp.amt) + ' from ' + sp.from + ' to ' + sp.dest + ', day ' + sp.arrive) + '"><i></i><span class="lbl">' + esc(gp(sp.amt) + ' → ' + sp.dest) + '</span></span>';
       });
     }
