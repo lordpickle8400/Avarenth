@@ -12877,7 +12877,7 @@
     if (h.kind === 'caravan' && trainOf(hh).rolling < WAGON.min) { rep.push('Too few wagons rolling to trade (' + WAGON.min + ' needed).'); d.tclock = to; return 0; }
     d.vlog = d.vlog || []; d.loc = d.loc || d.port || d.at;
     var tonsFree = Math.max(0, tradeTons(hh) - holdTons(hh)), flt = tradeFloat(hh); w = w || { cof: 1e9, bs: [], drawn: {}, repaid: {} };
-    for (var guard = 0; guard < 12 && clock < to; guard++) {
+    for (var guard = 0; guard < 12 && clock <= to; guard++) {
       if (d.voy) {
         var v = d.voy; if (num(v.arrive, 0) > to) break;
         clock = num(v.arrive, clock);
@@ -13844,7 +13844,7 @@
       if (dm && here) html += (m.safe ? '' : '<input class="input mini" type="number" min="1" max="20" inputmode="numeric" id="sroll-' + esc(sp.id) + '" placeholder="d20" value="' + preRoll(camp.id, 's' + sp.id) + '" aria-label="Road roll">') + '<button type="button" class="btn small" data-act="ship-deliver" data-sid="' + esc(sp.id) + '" data-camp="' + esc(camp.id) + '">Deliver</button>';
       html += '</div>';
     });
-    return html + '</div>' + (dm ? '<p class="note">On arrival the table rolls a d20 for anything not bonded: 1–2 robbed, 3–5 a quarter missing. Your own caravan’s defense adds to the roll.</p>' : '') + '</section>';
+    return html + '</div>' + (dm ? '<p class="note">On arrival the table rolls a d20 for gold sent by hired carrier (bonded couriers and letters of credit are safe): 1–2 robbed, 3–5 a quarter missing. Your own caravan’s defense adds to the roll.</p>' : '') + '</section>';
   }
   function deliverShipment(campId, sid, autoRoll) {
     var e = estateOf(campId), t = travel[campId], day = t ? t.day : 0, sp = (e.shipments || []).filter(function (x) { return x.id === sid; })[0];
