@@ -14737,7 +14737,10 @@
     var sp = { to: th ? th.id : 'party', tx: th && txy ? txy.x : null, ty: th && txy ? txy.y : null, place: th ? tname : '', id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), dest: dest, sent: day, arrive: day + days, steward: 'a courier', method: meth, sx: xy ? xy.x : null, sy: xy ? xy.y : null, mapId: t ? t.map_id : null };
     sb.rpc('request_courier', { hid: h.id, amt: amt, sp: sp }).then(function (r) {
       if (r.error) throw r.error;
-      return Promise.all([loadHoldings(), saveHolding({ id: h.id, name: h.name, kind: h.kind, owner_char: h.owner_char, data: (holdingById(h.id) || h).data }, { reports: (((holdingById(h.id) || h).data || {}).reports || []).concat([{ day: day, text: ['A courier left with ' + gp(amt - fee) + ' for ' + dest + ' (' + gp(fee) + ' fee), due in about ' + days + ' days.'] }]).slice(-6) })]);
+      return loadHoldings().then(function () {
+        var fresh = holdingById(h.id); if (!fresh) return;
+        return saveHolding(fresh, { reports: ((fresh.data || {}).reports || []).concat([{ day: day, text: ['A courier left with ' + gp(amt - fee) + ' for ' + dest + ' (' + gp(fee) + ' fee), due in about ' + days + ' days.'] }]).slice(-6) });
+      });
     }).then(function () { return loadHoldings(); })
       .then(function () { toast('A courier is carrying ' + gp(amt - fee) + ' to ' + dest + ', about ' + days + ' days'); render(); })
       .catch(function (err) { fail(err, 'Could not send the courier.'); });
