@@ -19946,7 +19946,8 @@
 
   function loadTable() {
     if (TBL.loading) return TBL.loading;
-    TBL.loading = sb.rpc('table_world').then(function (r) {
+    var tcamp = isCodm() ? activeCamp() : null;
+    TBL.loading = (tcamp ? sb.rpc('table_world', { cid: tcamp.id }) : sb.rpc('table_world')).then(function (r) {
       if (r.error) throw r.error;
       var w = r.data || {}, m = w.map;
       if (m) {
