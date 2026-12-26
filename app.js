@@ -13845,6 +13845,11 @@
       var seat = holdingById(sp.to);
       job = seat ? saveHolding(seat, { coffer: cofferOf(seat) + amt, reports: (seat.data.reports || []).concat([{ day: day, text: [gp(amt) + ' arrived from ' + sp.from + '.' + (note !== 'arrived safe' ? ' The rest was lost on the road.' : '')] }]).slice(-6) }) : Promise.resolve();
     } else job = Promise.resolve();
+    var src = sp.hid ? holdingById(sp.hid) : null;
+    if (src) job = Promise.resolve(job).then(function (r0) {
+      if (r0 && r0.error) throw r0.error;
+      return saveHolding(src, { reports: ((src.data || {}).reports || []).concat([{ day: day, text: [(amt ? gp(amt) + ' reached ' + sp.dest : 'The courier never reached ' + sp.dest) + (note !== 'arrived safe' ? ' (' + note + ')' : ', safe') + '.'] }]).slice(-6) });
+    });
     return Promise.resolve(job).then(function (r) {
       if (r && r.error) throw r.error;
       return sb.from('estates').upsert({ campaign_id: campId, treasury: Number(e.treasury || 0) + (sp.to === 'party' && !sp.owner ? amt : 0), payday: e.payday, ledger: (e.ledger || []).concat([line]).slice(-200), shipments: (e.shipments || []).filter(function (x) { return x.id !== sid; }) });
@@ -18915,14 +18920,6 @@
       var pm = partyMarker(m.id);
       if (t.dest_x != null) html += '<span class="ap ap-dest" style="left:' + (t.dest_x * w.w) + 'px;top:' + (t.dest_y * w.h) + 'px"><i></i><span class="lbl">' + esc(t.dest_label || 'Destination') + '</span></span>';
       if (pm) html += '<button type="button" class="ap ap-party' + (AT.sel && AT.sel.t === 'journey' ? ' sel' : '') + '" style="left:' + (pm.x * w.w) + 'px;top:' + (pm.y * w.h) + 'px" data-pin="party" aria-label="The party"><i></i><span class="lbl">The party · ' + esc(dateShort(t)) + '</span></button>';
-    }
-    if (dmView() && L.party && camp && t && t.map_id === m.id) {
-      var cpm = partyMarker(m.id), cday = num(t.day, 0);
-      ((estateOf(camp.id).shipments || [])).forEach(function (sp) {
-        if (!sp.auto || sp.sx == null || !cpm) return;
-        var fr = Math.max(0, Math.min(1, (cday - num(sp.sent, cday)) / Math.max(1, num(sp.arrive, cday + 1) - num(sp.sent, cday)))), gx = sp.tx != null ? sp.tx : cpm.x, gy = sp.tx != null ? sp.ty : cpm.y, cx = sp.sx + (gx - sp.sx) * fr, cy = sp.sy + (gy - sp.sy) * fr;
-        html += '<span class="ap ap-courier" style="left:' + (cx * w.w) + 'px;top:' + (cy * w.h) + 'px" title="' + esc(gp(sp.amt) + ' from ' + sp.from + ' to ' + sp.dest + ', day ' + sp.arrive) + '"><i></i><span class="lbl">' + esc(gp(sp.amt) + ' → ' + sp.dest) + '</span></span>';
-      });
     }
     if (L.tpins) TBL.pins.forEach(function (p) {
       if (p.map_id !== m.id) return;
