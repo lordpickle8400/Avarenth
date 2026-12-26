@@ -12014,7 +12014,7 @@
         return arrival ? (arrival.ruin ? findRuin(arrival.ruin) : discover(arrival.slug)) : null;
       }).then(function () {
         return Promise.all([loadTravel(), t.map_id ? loadMarkers(t.map_id) : null]);
-      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); payAuto(campId); var vcp = campaignById(campId); if (vcp) { visitSync(vcp); chronVisitSync(vcp); } render(); });   // the realm turns itself when the day crosses its next turn
+      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); tradeArrivals(campId); payAuto(campId); var vcp = campaignById(campId); if (vcp) { visitSync(vcp); chronVisitSync(vcp); } render(); });   // the realm turns itself when the day crosses its next turn
     }).catch(function (e) { fail(e, 'Could not advance the day.'); });
   }
 
@@ -14740,6 +14740,27 @@
     return ui.prerolls[k];
   }
   /* Payday that runs itself: when the days move past a payday the DM's app settles it with its own d20s, a period at a time, so ships, caravans and lands earn without anyone pressing a button. The DM can turn it off. */
+  /* Trading ships and caravans pay when the cargo lands, not at the next payday: each day the days move, any voyage that has arrived is settled into the holding's own coffer. */
+  function tradeArrivals(campId) {
+    var t = travel[campId]; if (!dmView() || !t || !loaded.realm) return;
+    ui.arrRun = ui.arrRun || {}; if (ui.arrRun[campId]) return;
+    var day = num(t.day, 0), jobs = [];
+    holdingsFor(campId).forEach(function (h) {
+      var d0 = h.data || {}, st = holdMode(h);
+      if (st.mode !== 'trading' || !d0.voy || !d0.voy.tons || num(d0.voy.arrive, 0) > day || !autoTrades(h) || cantSail(h)) return;
+      var d = clone(d0), rep = [], cof = cofferOf(h), net = autoTrade(h, d, num(d.tclock, day), day, rep);
+      if (net > 0) cof += net; else if (net < 0) cof -= Math.min(cof, -net);
+      cof = Math.round(cof * 100) / 100; d.coffer = cof;
+      rep = rep.filter(function (x) { return !/^At sea or on the road|^Nothing worth carrying/.test(x); });
+      if (!rep.length && !net) return;
+      rep.push('Paid on arrival. Coffer: ' + gp(cof) + '.');
+      d.reports = (d.reports || []).concat([{ day: day, text: rep }]).slice(-6);
+      jobs.push(function () { return saveHolding(h, d).then(function () { toast(h.name + ': cargo landed, ' + (net >= 0 ? '+' : '−') + gp(Math.abs(net))); }); });
+    });
+    if (!jobs.length) return;
+    ui.arrRun[campId] = 1;
+    Promise.all(jobs.map(function (j) { return j(); })).then(function () { ui.arrRun[campId] = 0; render(); }, function (e) { ui.arrRun[campId] = 0; fail(e); });
+  }
   function payAuto(campId) {
     var R = realm[campId]; if (!dmView() || !R || R.autoPay === false || !paydayDue(campId) || !loaded.realm) return;
     ui.payRun = ui.payRun || {}; if (ui.payRun[campId]) return; ui.payRun[campId] = 1;
@@ -16802,7 +16823,7 @@
     var R = realm[camp.id];
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a></p><h1>Wealth of the realm</h1></div></section><div class="page">';
     if (!R || !R.factions) { ensureRealm(camp.id); $view.innerHTML = head + '<div class="empty">Setting up the realm…</div></div>'; return; }
-    econAuto(camp.id); payAuto(camp.id);
+    econAuto(camp.id); tradeArrivals(camp.id); payAuto(camp.id);
     var c = econCompute(camp.id, R);
     if (econEnsure(R, c)) { var R2 = clone(R); econEnsure(R2, c); saveRealm(camp.id, R2); $view.innerHTML = head + '<div class="empty">Counting the coin…</div></div>'; return; }
     var E = R.econ, arrow = function (n) { return n > 50 ? '▲' : n < -50 ? '▼' : '▬'; };
@@ -17125,7 +17146,7 @@
   }
   function eventsCard(camp) {
     if (!dmView()) return '';
-    evRoll(camp.id); econAuto(camp.id); payAuto(camp.id);
+    evRoll(camp.id); econAuto(camp.id); tradeArrivals(camp.id); payAuto(camp.id);
     var R = realm[camp.id], t = travel[camp.id]; if (!R || !t || R.evOff) return '';
     var day = num(t.day, 1), html = '';
     (R.events || []).filter(function (e) { return e.status === 'proposed' && EV_KINDS[e.kind] && num(e.end, 0) >= day; }).forEach(function (e) {
