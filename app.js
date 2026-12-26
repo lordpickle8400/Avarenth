@@ -14832,15 +14832,16 @@
     var day = num(t.day, 0), jobs = [];
     holdingsFor(campId).forEach(function (h) {
       var d0 = h.data || {}, st = holdMode(h);
-      if (st.mode !== 'trading' || !d0.voy || !d0.voy.tons || num(d0.voy.arrive, 0) > day || !autoTrades(h) || cantSail(h)) return;
+      var landed = !!(d0.voy && d0.voy.tons && num(d0.voy.arrive, 0) <= day), idle = !d0.voy && num(d0.tclock, day) < day;
+      if (st.mode !== 'trading' || !(landed || idle) || !autoTrades(h) || cantSail(h)) return;
       var d = clone(d0), rep = [], c0 = cofferOf(h), wal = newWallet(h, c0); autoTrade(h, d, num(d.tclock, day), day, rep, wal);
       var cof = Math.round(wal.cof * 100) / 100, net = Math.round((cof - c0) * 100) / 100; d.coffer = cof;
       walletChanges(wal).forEach(function (c) { var bh = holdingById(c.hid); if (!bh) return; rep.push((c.amt < 0 ? 'Drew ' + gp(-c.amt) + ' from ' : 'Repaid ' + gp(c.amt) + ' to ') + bh.name + '.'); jobs.push(function () { return saveHolding(bh, { coffer: Math.round((cofferOf(bh) + c.amt) * 100) / 100, reports: ((bh.data || {}).reports || []).concat([{ day: day, text: [(c.amt < 0 ? 'Lent ' + gp(-c.amt) + ' to ' : 'Repaid ' + gp(c.amt) + ' by ') + h.name + '.'] }]).slice(-6) }); }); });
       rep = rep.filter(function (x) { return !/^At sea or on the road|^Nothing worth carrying/.test(x); });
       if (!rep.length && !net) return;
-      rep.push('Paid on arrival. Coffer: ' + gp(cof) + '.');
+      rep.push((landed ? 'Paid on arrival. ' : '') + 'Coffer: ' + gp(cof) + '.');
       d.reports = (d.reports || []).concat([{ day: day, text: rep }]).slice(-6);
-      jobs.push(function () { return saveHolding(h, d).then(function () { toast(h.name + ': cargo landed, ' + (net >= 0 ? '+' : '−') + gp(Math.abs(net))); }); });
+      jobs.push(function () { return saveHolding(h, d).then(function () { toast(landed ? h.name + ': cargo landed, ' + (net >= 0 ? '+' : '−') + gp(Math.abs(net)) : h.name + ' sailed with a new cargo'); }); });
     });
     if (!jobs.length) return;
     ui.arrRun[campId] = 1;
