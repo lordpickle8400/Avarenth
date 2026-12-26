@@ -12922,7 +12922,7 @@
       }
       TRADE_DAY = clock;
       var tm = travel[h.campaign_id], shut = tm ? seaShut(tm, clock, hh) : 0;
-      if (shut) { var yk = Math.floor((tm ? dayDate(tm, clock).y : 0)); if (d.laidWinter !== yk) { d.laidWinter = yk; rep.push('Laid up for the winter: the open sea is shut until spring.'); } clock += shut; d.tclock = to; break; }
+      if (shut) { var yk = Math.floor((tm ? dayDate(tm, clock).y : 0)); if (d.laidWinter !== yk) { d.laidWinter = yk; rep.push('Laid up for the winter: the open sea is shut until spring.'); } clock += shut; if (clock > to) break; continue; }
       if (d.charterOn && !(d.charter && num(d.charter.until, 0) >= clock) && h.kind !== 'airship') { var cc = charterCost(hh); if (cc > 0 && fundsOf(w) >= cc + 100) { walletTake(w, d, cc); d.charter = { until: clock + 365 }; rep.push('Took out a trade charter for ' + gp(cc) + ': no tolls for a year.'); } }
       var loanRoom = d.fund === 'merchant' ? Math.round(flt * 0.5) : 0, plan = tradePlan(hh, spots, d.loc, tonsFree, Math.min(flt + loanRoom, fundsOf(w) + loanRoom));
       if (!plan && (d.focus || 'free') === 'free' && boss) {
