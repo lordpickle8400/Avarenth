@@ -13987,7 +13987,7 @@
     var t = travel[camp.id];
     if (t && t.map_id && (!markers[t.map_id] || grids[t.map_id] === undefined)) { ensureTravelMarkers(t).then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Loading holdings…</div></div>'; return; }
     var dm = dmView(), e = estateOf(camp.id), list = holdingsFor(camp.id), day = t ? t.day : 0;
-    if (dm) seenSync(camp);
+    if (dm) { seenSync(camp); tradeArrivals(camp.id); courierArrivals(camp.id); }
     var viewList = dm ? list : list.map(function (h) { return holdView(camp, h); });
     var html = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>Holdings</h1></div></section><div class="page">';
     var due = paydayDue(camp.id), left = e.payday != null ? e.payday - day : null;
