@@ -12855,13 +12855,28 @@
     for (var i = 0; i < found.length && i < 6; i++) { var c = found[i], days = legDays(h, A, c.B); if (days == null) continue; c.days = days; return c; }
     return null;
   }
-  // Runs the voyages between two days. Mutates d (position, cargo in the hold, the voyage log) and returns the month's net.
-  function autoTrade(h, d, from, to, rep) {
+  /* A trader's working money is its own coffer. Cargo is paid for out of it when the ship sails and the sale comes back on landing. A holding ticked as a backstop,
+     with the same owner, lends what it can spare beyond its own reserve; the ship owes that back and repays it first from its next landing. */
+  function backstopsFor(h) { return holdingsFor(h.campaign_id).filter(function (x) { return x.id !== h.id && (x.owner_char || null) === (h.owner_char || null) && (x.data || {}).backstop && !HOLD_MOVES[x.kind]; }); }
+  function newWallet(h, cof) { return { cof: cof, bs: backstopsFor(h), drawn: {}, repaid: {} }; }
+  function bsRoom(w, b) { return Math.max(0, Math.floor(cofferOf(b) - courierReserve(b)) - Math.round(w.drawn[b.id] || 0)); }
+  function fundsOf(w) { return w.cof + w.bs.reduce(function (s, b) { return s + bsRoom(w, b); }, 0); }
+  function walletTake(w, d, cost) {
+    var f = Math.min(w.cof, cost), rest = cost - f; w.cof -= f; d.owes = d.owes || {};
+    w.bs.forEach(function (b) { if (rest <= 0) return; var t = Math.min(rest, bsRoom(w, b)); if (t <= 0) return; w.drawn[b.id] = (w.drawn[b.id] || 0) + t; d.owes[b.id] = (d.owes[b.id] || 0) + t; rest -= t; });
+  }
+  function walletPay(w, d, rev) {
+    Object.keys(d.owes || {}).forEach(function (id) { if (rev <= 0) return; var r = Math.min(rev, d.owes[id]); d.owes[id] -= r; w.repaid[id] = (w.repaid[id] || 0) + r; rev -= r; if (d.owes[id] <= 0.005) delete d.owes[id]; });
+    w.cof += rev;
+  }
+  function walletChanges(w) { var ids = {}; Object.keys(w.drawn).concat(Object.keys(w.repaid)).forEach(function (k) { ids[k] = 1; }); return Object.keys(ids).map(function (id) { return { hid: id, amt: Math.round(((w.repaid[id] || 0) - (w.drawn[id] || 0)) * 100) / 100 }; }).filter(function (x) { return x.amt; }); }
+  // Runs the voyages between two days. Mutates d (position, cargo in the hold, the voyage log) and returns the month's net. w is the ship's wallet (its coffer, plus any backstop).
+  function autoTrade(h, d, from, to, rep, w) {
     var hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, spots = tradeSpots(hh), boss = bossOf(h), bx = bossFx(hh), net = 0, clock = Math.max(from, num(d.tclock, from)), shown = 0, why = cantSail(hh);
     if (why) { rep.push('Laid up, nothing traded: ' + why.toLowerCase()); d.tclock = to; return 0; }
     if (h.kind === 'caravan' && trainOf(hh).rolling < WAGON.min) { rep.push('Too few wagons rolling to trade (' + WAGON.min + ' needed).'); d.tclock = to; return 0; }
     d.vlog = d.vlog || []; d.loc = d.loc || d.port || d.at;
-    var tonsFree = Math.max(0, tradeTons(hh) - holdTons(hh)), flt = tradeFloat(hh);
+    var tonsFree = Math.max(0, tradeTons(hh) - holdTons(hh)), flt = tradeFloat(hh); w = w || { cof: 1e9, bs: [], drawn: {}, repaid: {} };
     for (var guard = 0; guard < 12 && clock < to; guard++) {
       if (d.voy) {
         var v = d.voy; if (num(v.arrive, 0) > to) break;
@@ -12874,6 +12889,7 @@
         var d20 = 1 + Math.floor(Math.random() * 20), tr = tradeRoll(hh, d20), margin = v.tons * (v.sell - v.buy) - v.fee, profit = margin > 0 ? margin * tr.mul : margin, hit = '';
         if (tr.mul === 0) { profit -= v.tons * v.buy * 0.25; hit = hullHit(hh, d, bx.reckless ? 0.5 : 0.25); }
         profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut; net += profit;
+        walletPay(w, d, v.paid ? Math.max(0, Math.round(v.tons * v.buy) + profit) : profit);
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
         if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + ' (d20 ' + d20 + ').' + hit); }
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
@@ -12882,7 +12898,7 @@
         if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
         continue;
       }
-      var plan = tradePlan(hh, spots, d.loc, tonsFree, flt);
+      var plan = tradePlan(hh, spots, d.loc, tonsFree, Math.min(flt, fundsOf(w)));
       if (!plan && (d.focus || 'free') === 'free' && boss) {
         var m0 = mapById(travel[h.campaign_id].map_id), A0 = spots.filter(function (s) { return s.label === d.loc; })[0], hub = null;
         if (A0 && m0) spots.forEach(function (B) { if (B === A0 || legGuess(hh, m0, A0, B) > 14) return; var sc = num(B.p.size, 2) * 10 - legGuess(hh, m0, A0, B); if (!hub || sc > hub.sc) hub = { B: B, sc: sc }; });
@@ -12890,6 +12906,7 @@
       }
       if (!plan) { rep.push('Nothing worth carrying out of ' + d.loc + ' this month.'); clock = to; break; }
       d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days, gc: plan.g.cat, fromId: (spots.filter(function (s) { return s.label === d.loc; })[0] || { art: {} }).art.id, toId: plan.B.art.id };
+      walletTake(w, d, Math.round(plan.tons * d.voy.buy)); d.voy.paid = 1;
       if (d.voy.fromId) stockMove(h.campaign_id, d.voy.fromId, plan.g.cat, -plan.tons);   // loaded at the dock: the town has that much less
       clock += 1;
     }
@@ -14049,7 +14066,7 @@
       '<p class="note" style="margin:0 0 6px">' + esc(holdStatusText(h)) + '</p>' +
       '<p class="note" style="margin:0 0 6px">' + esc(holdMonthLine(h)) + '</p>' +
       (warn ? '<p class="err" style="margin:0 0 6px">' + esc(warn) + '</p>' : '') + (h.kind === 'caravan' ? caravanHtml(h) : statHtml(h) + fitHtml(h)) +
-      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + courierHtml(h) + landHtml(h) +
+      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + courierHtml(h) + backstopHtml(h) + landHtml(h) +
       (HOLD_LAND[h.kind] && dm ? '<p class="note" style="margin:0 0 6px">Prosperity ' + (num(d.prosper, 0) > 0 ? '+' : '') + num(d.prosper, 0) + ' of ±3 toward the next step.</p>' : '') +
       '<div class="tbl">' + moods + '</div>' + (d.notes ? '<p class="note">' + esc(d.notes) + '</p>' : '');
     var reps = (d.reports || []).slice().reverse();
@@ -14395,10 +14412,13 @@
     var away0 = holdHere(h); if (away0) return toast(away0);
     var name = (document.getElementById('hfit-' + h.id + '-' + slot) || {}).value, a = ATT[name]; if (!a) return;
     var cost = attachCost(h, a), fdays = attachDays(h, a), pay = (document.getElementById('hfitpay-' + h.id) || {}).checked;
-    if (pay && cofferOf(h) < cost) return toast('The coffer needs ' + gp(cost) + ' for that.');
+    var fw = newWallet(h, cofferOf(h)), fd = { owes: clone(d.owes || {}) };
+    if (pay && fundsOf(fw) < cost) return toast('The coffer' + (fw.bs.length ? ' and its backstop' : '') + ' needs ' + gp(cost) + ' for that.');
     fits.push({ name: a.n, start: day, done: day + fdays, cost: cost });
-    patch.fits = fits; if (pay && cost) patch.coffer = cofferOf(h) - cost;
-    saveHolding(h, patch).then(function () { toast(a.n + ' going onto ' + h.name + ', ready in ' + fdays + (fdays === 1 ? ' day' : ' days')); render(); }).catch(function (e) { fail(e); });
+    patch.fits = fits; if (pay && cost) { walletTake(fw, fd, cost); patch.coffer = Math.round(fw.cof * 100) / 100; if (Object.keys(fw.drawn).length) patch.owes = fd.owes; }
+    saveHolding(h, patch).then(function () {
+      return Promise.all(walletChanges(fw).map(function (c) { var bh = holdingById(c.hid); return bh ? saveHolding(bh, { coffer: Math.round((cofferOf(bh) + c.amt) * 100) / 100, reports: ((bh.data || {}).reports || []).concat([{ day: day, text: ['Lent ' + gp(-c.amt) + ' to ' + h.name + ' for ' + a.n.toLowerCase() + '.'] }]).slice(-6) }) : null; }));
+    }).then(function () { toast(a.n + ' going onto ' + h.name + ', ready in ' + fdays + (fdays === 1 ? ' day' : ' days')); render(); }).catch(function (e) { fail(e); });
   }
   /* Refusing a liege's dues. The holding keeps the money, but the liege answers a little harder each month it goes on: a letter, a rider, the merchants
      turning away, other lords taking note, riders burning farms, and at last the banners. The big step (a siege) is proposed to the DM, not forced. */
@@ -14716,6 +14736,16 @@
     if (b && b.reserve != null) return Number(b.reserve);
     return Math.round((unitsOf(hh).reduce(function (s, u) { return s + unitWages(hh, u); }, 0) + upkeepOf(hh)) * 3);
   }
+  function backstopHtml(h) {
+    var d = h.data || {};
+    if (HOLD_MOVES[h.kind]) {
+      var bs = backstopsFor(h), owes = Object.keys(d.owes || {}).filter(function (k) { return d.owes[k] > 0.005; }).map(function (k) { var b = holdingById(k); return gp(Math.round(d.owes[k])) + ' to ' + (b ? b.name : 'a backstop'); });
+      if (!bs.length && !owes.length) return '';
+      return '<p class="note" style="margin:0 0 6px">Backstop: ' + (bs.length ? esc(bs.map(function (b) { return b.name; }).join(', ')) + ' will lend what it can spare.' : 'none right now.') + (owes.length ? ' Owes ' + esc(owes.join(', ')) + ', repaid from the next landing.' : '') + '</p>';
+    }
+    if (h.kind === 'vassal' || !canTouch(h) || (!h.owner_char && !dmView())) return '';
+    return '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-act="hold-backstop" data-id="' + esc(h.id) + '"' + (d.backstop ? ' checked' : '') + '> Backstop for my traders (caravans, ships, airships can borrow what this can spare)</label>';
+  }
   function courierHtml(h) {
     if (h.kind === 'siege' || h.kind === 'vassal' || !canTouch(h) || (!h.owner_char && !dmView())) return '';
     var id = esc(h.id), cof = cofferOf(h), res = courierReserve(h), room = Math.max(0, Math.floor(cof - res));
@@ -14803,9 +14833,9 @@
     holdingsFor(campId).forEach(function (h) {
       var d0 = h.data || {}, st = holdMode(h);
       if (st.mode !== 'trading' || !d0.voy || !d0.voy.tons || num(d0.voy.arrive, 0) > day || !autoTrades(h) || cantSail(h)) return;
-      var d = clone(d0), rep = [], cof = cofferOf(h), net = autoTrade(h, d, num(d.tclock, day), day, rep);
-      if (net > 0) cof += net; else if (net < 0) cof -= Math.min(cof, -net);
-      cof = Math.round(cof * 100) / 100; d.coffer = cof;
+      var d = clone(d0), rep = [], c0 = cofferOf(h), wal = newWallet(h, c0); autoTrade(h, d, num(d.tclock, day), day, rep, wal);
+      var cof = Math.round(wal.cof * 100) / 100, net = Math.round((cof - c0) * 100) / 100; d.coffer = cof;
+      walletChanges(wal).forEach(function (c) { var bh = holdingById(c.hid); if (!bh) return; rep.push((c.amt < 0 ? 'Drew ' + gp(-c.amt) + ' from ' : 'Repaid ' + gp(c.amt) + ' to ') + bh.name + '.'); jobs.push(function () { return saveHolding(bh, { coffer: Math.round((cofferOf(bh) + c.amt) * 100) / 100, reports: ((bh.data || {}).reports || []).concat([{ day: day, text: [(c.amt < 0 ? 'Lent ' + gp(-c.amt) + ' to ' : 'Repaid ' + gp(c.amt) + ' by ') + h.name + '.'] }]).slice(-6) }); }); });
       rep = rep.filter(function (x) { return !/^At sea or on the road|^Nothing worth carrying/.test(x); });
       if (!rep.length && !net) return;
       rep.push('Paid on arrival. Coffer: ' + gp(cof) + '.');
@@ -14853,7 +14883,7 @@
       if (el) { var r = num(el.value, 0); if (r < 1 || r > 20) missingRoll = missingRoll || h.name; rolls[h.id] = r; }
     });
     if (missingRoll) return toast('Enter the d20 for ' + missingRoll + '.');
-    bossNews = []; var periodStart = Number(e.payday) - PAY_EVERY, jobs = [], summary = [], transfers = [], done = {}, shipping = [], realmOps = [];
+    bossNews = []; var backs = [], periodStart = Number(e.payday) - PAY_EVERY, jobs = [], summary = [], transfers = [], done = {}, shipping = [], realmOps = [];
     list.forEach(function (h) {
       var d = clone(h.data || {}), st = holdMode(h), secret = {}, rep = [], cof = cofferOf(h), start = cof, short = false;
       d.units = d.units || {};
@@ -14939,8 +14969,8 @@
         if (rx[1] >= 2.5) { crewMod += 1; rep.push('The crew drank to their shares.'); }
       }
       else if (st.mode === 'trading' && autoTrades({ kind: h.kind, campaign_id: h.campaign_id, data: d })) {
-        inc = autoTrade(h, d, periodStart, day, rep);
-        if (inc < 0) { var lossAmt = Math.min(cof, -inc); cof -= lossAmt; inc = 0; }
+        var tw0 = newWallet(h, cof); autoTrade(h, d, periodStart, day, rep, tw0); cof = Math.round(tw0.cof * 100) / 100; inc = 0;
+        walletChanges(tw0).forEach(function (c) { backs.push({ hid: c.hid, amt: c.amt, from: h.name }); var bh = holdingById(c.hid); rep.push((c.amt < 0 ? 'Drew ' + gp(-c.amt) + ' from ' : 'Repaid ' + gp(c.amt) + ' to ') + (bh ? bh.name : 'its backstop') + '.'); });
       }
       else if (rolls[h.id] && st.mode === 'trading') {
         var tr = tradeRoll(h, rolls[h.id]); inc = Math.round(baseIncome({ id: h.id, name: h.name, kind: h.kind, campaign_id: h.campaign_id, data: d }) * tr.mul);
@@ -15104,6 +15134,14 @@
       var cd = done[sp.caravan] ? done[sp.caravan].d : null;
       var patch = { mode: 'courier', ret_day: sp.arrive, ret_to: sp.place, carrying: sp.amt };
       if (cd) Object.assign(cd, patch); else done[sp.caravan] = { h: cvh, d: Object.assign(clone(cvh.data || {}), patch), secret: {}, start: cofferOf(cvh) };
+    });
+    // What the traders borrowed from, or paid back to, their backstop holdings.
+    backs.forEach(function (b) {
+      var tgt = done[b.hid]; if (!tgt || !b.amt) return;
+      tgt.d.coffer = Math.round((Number(tgt.d.coffer || 0) + b.amt) * 100) / 100;
+      var last = tgt.d.reports && tgt.d.reports[tgt.d.reports.length - 1]; if (!last) return;
+      last.text.splice(last.text.length - 1, 0, (b.amt < 0 ? 'Lent ' + gp(-b.amt) + ' to ' : 'Repaid ' + gp(b.amt) + ' by ') + b.from + '.');
+      last.text[last.text.length - 1] = 'Coffer: ' + gp(tgt.d.coffer) + '.';
     });
     // Dues land in the liege holding's coffer, and go in its report.
     transfers.forEach(function (tr) {
@@ -17643,6 +17681,7 @@
       case 'hold-unstow': var hus = holdingById(el.getAttribute('data-id')); if (hus) holdUnstow(hus, num(el.getAttribute('data-i'), 0)); break;
       case 'hold-orders': case 'hold-orders-letter': var hor = holdingById(el.getAttribute('data-id')); if (hor) holdOrders(hor, act === 'hold-orders-letter'); break;
       case 'hold-magic': var hmg = holdingById(el.getAttribute('data-id')); if (hmg) holdMagic(hmg); break;
+      case 'hold-backstop': var hbo = holdingById(el.getAttribute('data-id')); if (hbo) saveHolding(hbo, { backstop: !!el.checked }).then(function () { toast(el.checked ? hbo.name + ' will back your traders' : hbo.name + ' no longer backs your traders'); render(); }).catch(function (e) { fail(e); }); break;
       case 'hold-excess': var hxo = holdingById(el.getAttribute('data-id')); if (hxo) holdSendExcess(hxo); break;
       case 'hold-mode': var hmo = holdingById(el.getAttribute('data-id')); if (hmo) holdSetMode(hmo, el.getAttribute('data-mode')); break;
       case 'filter':
