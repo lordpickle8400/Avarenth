@@ -12014,7 +12014,7 @@
         return arrival ? (arrival.ruin ? findRuin(arrival.ruin) : discover(arrival.slug)) : null;
       }).then(function () {
         return Promise.all([loadTravel(), t.map_id ? loadMarkers(t.map_id) : null]);
-      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); tradeArrivals(campId); payAuto(campId); var vcp = campaignById(campId); if (vcp) { visitSync(vcp); chronVisitSync(vcp); } render(); });   // the realm turns itself when the day crosses its next turn
+      }).then(function () { toast(arrival ? 'Arrived at ' + midLabel(arrival.label) : dateShort(t, day + 1)); econAuto(campId); tradeArrivals(campId); courierArrivals(campId); payAuto(campId); var vcp = campaignById(campId); if (vcp) { visitSync(vcp); chronVisitSync(vcp); } render(); });   // the realm turns itself when the day crosses its next turn
     }).catch(function (e) { fail(e, 'Could not advance the day.'); });
   }
 
@@ -13824,12 +13824,12 @@
     });
     return html + '</div>' + (dm ? '<p class="note">On arrival the table rolls a d20 for anything not bonded: 1–2 robbed, 3–5 a quarter missing. Your own caravan’s defense adds to the roll.</p>' : '') + '</section>';
   }
-  function deliverShipment(campId, sid) {
+  function deliverShipment(campId, sid, autoRoll) {
     var e = estateOf(campId), t = travel[campId], day = t ? t.day : 0, sp = (e.shipments || []).filter(function (x) { return x.id === sid; })[0];
     if (!sp) return;
     var m = SEND_METHODS[sp.method] || SEND_METHODS.carrier, amt = Number(sp.amt), note = 'arrived safe';
     if (!m.safe) {
-      var r = num((document.getElementById('sroll-' + sid) || {}).value, 0);
+      var r = autoRoll != null ? autoRoll : num((document.getElementById('sroll-' + sid) || {}).value, 0);
       if (r < 1 || r > 20) return toast('Roll the d20 for the road first.');
       var cv = sp.caravan ? holdingById(sp.caravan) : null; if (cv) r += shipStats(cv).def;
       if (r <= 2) { amt = 0; note = 'robbed on the road: all of it lost'; }
@@ -13845,7 +13845,7 @@
       var seat = holdingById(sp.to);
       job = seat ? saveHolding(seat, { coffer: cofferOf(seat) + amt, reports: (seat.data.reports || []).concat([{ day: day, text: [gp(amt) + ' arrived from ' + sp.from + '.' + (note !== 'arrived safe' ? ' The rest was lost on the road.' : '')] }]).slice(-6) }) : Promise.resolve();
     } else job = Promise.resolve();
-    Promise.resolve(job).then(function (r) {
+    return Promise.resolve(job).then(function (r) {
       if (r && r.error) throw r.error;
       return sb.from('estates').upsert({ campaign_id: campId, treasury: Number(e.treasury || 0) + (sp.to === 'party' && !sp.owner ? amt : 0), payday: e.payday, ledger: (e.ledger || []).concat([line]).slice(-200), shipments: (e.shipments || []).filter(function (x) { return x.id !== sid; }) });
     }).then(function (r) {
@@ -14044,7 +14044,7 @@
       '<p class="note" style="margin:0 0 6px">' + esc(holdStatusText(h)) + '</p>' +
       '<p class="note" style="margin:0 0 6px">' + esc(holdMonthLine(h)) + '</p>' +
       (warn ? '<p class="err" style="margin:0 0 6px">' + esc(warn) + '</p>' : '') + (h.kind === 'caravan' ? caravanHtml(h) : statHtml(h) + fitHtml(h)) +
-      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + landHtml(h) +
+      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + courierHtml(h) + landHtml(h) +
       (HOLD_LAND[h.kind] && dm ? '<p class="note" style="margin:0 0 6px">Prosperity ' + (num(d.prosper, 0) > 0 ? '+' : '') + num(d.prosper, 0) + ' of ±3 toward the next step.</p>' : '') +
       '<div class="tbl">' + moods + '</div>' + (d.notes ? '<p class="note">' + esc(d.notes) + '</p>' : '');
     var reps = (d.reports || []).slice().reverse();
@@ -14071,7 +14071,6 @@
         else if (st.mode === 'returning') acts.push('<span class="note">On its way.</span>');
         if (places.length && st.mode !== 'returning') acts.unshift('<label class="note" style="display:flex;gap:6px;align-items:center">' + pick + '<span><input type="checkbox" id="hf-' + esc(h.id) + '"> Our holding (free)</span></label>');
       }
-      if (HOLD_MOVES[h.kind] && h.kind !== 'siege' && st.mode !== 'building') acts.push('<button type="button" class="btn small" data-act="hold-excess" data-id="' + esc(h.id) + '">Send me the excess</button>');
       acts.push('<button type="button" class="btn small quiet" data-act="hold-edit" data-id="' + esc(h.id) + '">Edit</button>');
       html += '<div class="actions tight" style="flex-wrap:wrap">' + acts.join('') + '</div>';
     }
@@ -14705,21 +14704,49 @@
       .catch(function (err) { fail(err, 'Could not save that holding.'); });
   }
 
-  /* "Send me the excess": a courier carries everything above a working reserve (three months' costs) to the owner, or to the party's treasury, and finds the party wherever it is by the time it arrives. */
+  /* "Request my money": a courier caravan carries gold out of a holding's coffer to its owner (or the party treasury) and finds the party on the way. It appears on the DM's map only, and pays itself out on the arrival day. */
+  var COURIER_KINDS = { carrier: 'Hired carrier (5%, some risk)', bonded: 'Bonded courier (10%, safe)' };
+  function courierReserve(h) {
+    var d = h.data || {}, hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, b = bossOf(h);
+    if (b && b.reserve != null) return Number(b.reserve);
+    return Math.round((unitsOf(hh).reduce(function (s, u) { return s + unitWages(hh, u); }, 0) + upkeepOf(hh)) * 3);
+  }
+  function courierHtml(h) {
+    if (h.kind === 'siege' || h.kind === 'vassal' || !canTouch(h) || (!h.owner_char && !dmView())) return '';
+    var id = esc(h.id), cof = cofferOf(h), res = courierReserve(h), room = Math.max(0, Math.floor(cof - res));
+    return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Request my money</b> · ' + (room >= 10 ? gp(room) + ' above the ' + gp(res) + ' it keeps to keep working' : 'nothing above the ' + gp(res) + ' it keeps to keep working') + '</p>' +
+      '<div class="actions tight" style="flex-wrap:wrap;align-items:center"><select class="input" style="flex:1 1 130px;min-width:0" id="hq-a-' + id + '" aria-label="How much"><option value="all">All the excess</option><option value="half">Half the excess</option><option value="set">A set amount</option></select>' +
+      '<input class="input mini" type="number" min="1" step="1" inputmode="numeric" id="hq-n-' + id + '" placeholder="gp" aria-label="Set amount in gp">' +
+      '<select class="input" style="flex:1 1 150px;min-width:0" id="hq-m-' + id + '" aria-label="Courier">' + Object.keys(COURIER_KINDS).map(function (k) { return '<option value="' + k + '">' + esc(COURIER_KINDS[k]) + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="btn small" data-act="hold-excess" data-id="' + id + '">Send a courier</button></div></div>';
+  }
   function holdSendExcess(h) {
-    var campId = h.campaign_id, e = estateOf(campId), t = travel[campId], day = t ? num(t.day, 0) : 0, d = h.data || {}, hh = { kind: h.kind, campaign_id: campId, data: d };
-    var monthly = unitsOf(hh).reduce(function (s, u) { return s + unitWages(hh, u); }, 0) + upkeepOf(hh), b = bossOf(h);
-    var reserve = b && b.reserve != null ? Number(b.reserve) : Math.round(monthly * 3), cof = cofferOf(h), room = Math.floor(cof - reserve);
-    if (room < 10) return toast(h.name + ' has no excess: it keeps ' + gp(reserve) + ' back to keep working.');
-    var m = SEND_METHODS.carrier, fee = Math.round(room * m.fee), pm = t && t.map_id ? partyMarker(t.map_id) : null, from = placeByLabel(campId, d.loc || d.port || d.at);
+    var campId = h.campaign_id, t = travel[campId], day = t ? num(t.day, 0) : 0, d = h.data || {}, id = h.id;
+    var g = function (k) { var el = document.getElementById('hq-' + k + '-' + id); return el ? el.value : ''; };
+    var cof = cofferOf(h), res = courierReserve(h), room = Math.floor(cof - res), how = g('a'), amt = how === 'half' ? Math.floor(room / 2) : how === 'set' ? Math.floor(num(g('n'), 0)) : room;
+    if (how === 'set' && amt > cof) return toast('It only has ' + gp(cof) + '.');
+    if (how !== 'set' && room < 10) return toast(h.name + ' has no excess: it keeps ' + gp(res) + ' back to keep working.');
+    if (amt < 10) return toast('Send at least 10 gp, or the courier isn’t worth the road.');
+    var meth = g('m') === 'bonded' ? 'bonded' : 'carrier', fee = Math.round(amt * (meth === 'bonded' ? 0.1 : 0.05));
+    var pm = t && t.map_id ? partyMarker(t.map_id) : null, xy = holdPlaceXY(campId, d.loc || d.port || d.at), from = placeByLabel(campId, d.loc || d.port || d.at);
     var days = from && pm ? holdTravelDays({ kind: 'caravan', campaign_id: campId, data: {} }, from, { x: pm.x, y: pm.y }) : null; if (days == null) days = 7; days = Math.max(1, days);
-    var sp = { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), from: h.name, hid: h.id, owner: h.owner_char || null, to: 'party', dest: h.owner_char ? ((charById(h.owner_char) || {}).name || 'its owner') : 'the party', amt: room - fee, fee: fee, method: 'carrier', caravan: null, place: '', sent: day, arrive: day + days, steward: 'a courier' };
-    var reports = (d.reports || []).concat([{ day: day, text: ['A courier left with ' + gp(room - fee) + ' for ' + sp.dest + ' (' + gp(fee) + ' fee), due in about ' + days + ' days. ' + gp(reserve) + ' kept back.'] }]).slice(-6);
-    saveHolding(h, { coffer: Math.round((cof - room) * 100) / 100, reports: reports }).then(function () {
-      return sb.from('estates').upsert({ campaign_id: campId, treasury: Number(e.treasury || 0), payday: e.payday, ledger: e.ledger || [], shipments: (e.shipments || []).concat([sp]) });
-    }).then(function (r) { if (r && r.error) throw r.error; return loadHoldings(); })
-      .then(function () { toast('A courier is carrying ' + gp(room - fee) + ' to ' + sp.dest + ', about ' + days + ' days'); render(); })
+    var dest = h.owner_char ? ((charById(h.owner_char) || {}).name || 'its owner') : 'the party';
+    var sp = { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), dest: dest, place: '', sent: day, arrive: day + days, steward: 'a courier', method: meth, sx: xy ? xy.x : null, sy: xy ? xy.y : null, mapId: t ? t.map_id : null };
+    sb.rpc('request_courier', { hid: h.id, amt: amt, sp: sp }).then(function (r) {
+      if (r.error) throw r.error;
+      return Promise.all([loadHoldings(), saveHolding({ id: h.id, name: h.name, kind: h.kind, owner_char: h.owner_char, data: (holdingById(h.id) || h).data }, { reports: (((holdingById(h.id) || h).data || {}).reports || []).concat([{ day: day, text: ['A courier left with ' + gp(amt - fee) + ' for ' + dest + ' (' + gp(fee) + ' fee), due in about ' + days + ' days.'] }]).slice(-6) })]);
+    }).then(function () { return loadHoldings(); })
+      .then(function () { toast('A courier is carrying ' + gp(amt - fee) + ' to ' + dest + ', about ' + days + ' days'); render(); })
       .catch(function (err) { fail(err, 'Could not send the courier.'); });
+  }
+  // The courier pays out by itself on its arrival day (the road roll is made for the table). Runs in the DM's app as the days move.
+  function courierArrivals(campId) {
+    var e = estateOf(campId), t = travel[campId]; if (!dmView() || !t) return;
+    ui.courRun = ui.courRun || {}; if (ui.courRun[campId]) return;
+    var day = num(t.day, 0), sp = (e.shipments || []).filter(function (x) { return x.auto && num(x.arrive, 0) <= day; })[0]; if (!sp) return;
+    ui.courRun[campId] = 1;
+    var p = deliverShipment(campId, sp.id, 1 + Math.floor(Math.random() * 20));
+    Promise.resolve(p).then(function () { ui.courRun[campId] = 0; }, function () { ui.courRun[campId] = 0; });
   }
   function holdSetMode(h, mode) {
     var d = h.data || {}, st = holdMode(h), t = travel[h.campaign_id], day = t ? t.day : 0;
@@ -16840,7 +16867,7 @@
     var R = realm[camp.id];
     var head = '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/realm/' + encodeURIComponent(camp.slug) + '">The realm</a></p><h1>Wealth of the realm</h1></div></section><div class="page">';
     if (!R || !R.factions) { ensureRealm(camp.id); $view.innerHTML = head + '<div class="empty">Setting up the realm…</div></div>'; return; }
-    econAuto(camp.id); tradeArrivals(camp.id); payAuto(camp.id);
+    econAuto(camp.id); tradeArrivals(camp.id); courierArrivals(camp.id); payAuto(camp.id);
     var c = econCompute(camp.id, R);
     if (econEnsure(R, c)) { var R2 = clone(R); econEnsure(R2, c); saveRealm(camp.id, R2); $view.innerHTML = head + '<div class="empty">Counting the coin…</div></div>'; return; }
     var E = R.econ, arrow = function (n) { return n > 50 ? '▲' : n < -50 ? '▼' : '▬'; };
@@ -17163,7 +17190,7 @@
   }
   function eventsCard(camp) {
     if (!dmView()) return '';
-    evRoll(camp.id); econAuto(camp.id); tradeArrivals(camp.id); payAuto(camp.id);
+    evRoll(camp.id); econAuto(camp.id); tradeArrivals(camp.id); courierArrivals(camp.id); payAuto(camp.id);
     var R = realm[camp.id], t = travel[camp.id]; if (!R || !t || R.evOff) return '';
     var day = num(t.day, 1), html = '';
     (R.events || []).filter(function (e) { return e.status === 'proposed' && EV_KINDS[e.kind] && num(e.end, 0) >= day; }).forEach(function (e) {
@@ -18882,6 +18909,14 @@
       var pm = partyMarker(m.id);
       if (t.dest_x != null) html += '<span class="ap ap-dest" style="left:' + (t.dest_x * w.w) + 'px;top:' + (t.dest_y * w.h) + 'px"><i></i><span class="lbl">' + esc(t.dest_label || 'Destination') + '</span></span>';
       if (pm) html += '<button type="button" class="ap ap-party' + (AT.sel && AT.sel.t === 'journey' ? ' sel' : '') + '" style="left:' + (pm.x * w.w) + 'px;top:' + (pm.y * w.h) + 'px" data-pin="party" aria-label="The party"><i></i><span class="lbl">The party · ' + esc(dateShort(t)) + '</span></button>';
+    }
+    if (dmView() && L.party && camp && t && t.map_id === m.id) {
+      var cpm = partyMarker(m.id), cday = num(t.day, 0);
+      ((estateOf(camp.id).shipments || [])).forEach(function (sp) {
+        if (!sp.auto || sp.sx == null || !cpm) return;
+        var fr = Math.max(0, Math.min(1, (cday - num(sp.sent, cday)) / Math.max(1, num(sp.arrive, cday + 1) - num(sp.sent, cday)))), cx = sp.sx + (cpm.x - sp.sx) * fr, cy = sp.sy + (cpm.y - sp.sy) * fr;
+        html += '<span class="ap ap-courier" style="left:' + (cx * w.w) + 'px;top:' + (cy * w.h) + 'px" title="' + esc(gp(sp.amt) + ' from ' + sp.from + ' to ' + sp.dest + ', day ' + sp.arrive) + '"><i></i><span class="lbl">' + esc(gp(sp.amt) + ' → ' + sp.dest) + '</span></span>';
+      });
     }
     if (L.tpins) TBL.pins.forEach(function (p) {
       if (p.map_id !== m.id) return;

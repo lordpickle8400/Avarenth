@@ -1659,3 +1659,7 @@ input.input.mini[id^="hlevy-"] { width: 104px; }
 .inv-top .coins input { min-width: 0; width: 100%; padding-left: 2px; padding-right: 2px; font-size: 16px; }
 body:has(.ask-wrap) .sheet-fab, body:has(.ask-wrap) #helper { display: none; }
 body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .sheet-fab, body:has(#tp-label) #helper { display: none; }
+
+.ap-courier { z-index: 2; pointer-events: none; }
+.ap-courier i { width: 12px; height: 12px; background: #e0b24a; border-color: #fff; border-radius: 3px; transform: rotate(45deg); }
+.ap-courier .lbl { color: #ffe9a8; }
