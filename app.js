@@ -12907,6 +12907,7 @@
       if (!plan) { rep.push('Nothing worth carrying out of ' + d.loc + ' this month.'); clock = to; break; }
       d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days, gc: plan.g.cat, fromId: (spots.filter(function (s) { return s.label === d.loc; })[0] || { art: {} }).art.id, toId: plan.B.art.id };
       walletTake(w, d, Math.round(plan.tons * d.voy.buy)); d.voy.paid = 1;
+      rep.push('Bought ' + plan.tons + ' tons of ' + plan.g.n.toLowerCase() + ' at ' + d.loc + ' for ' + gp(Math.round(plan.tons * d.voy.buy)) + ', bound for ' + plan.B.label + ', due day ' + d.voy.arrive + '.');
       if (d.voy.fromId) stockMove(h.campaign_id, d.voy.fromId, plan.g.cat, -plan.tons);   // loaded at the dock: the town has that much less
       clock += 1;
     }
