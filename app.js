@@ -12888,17 +12888,20 @@
         }
         var d20 = 1 + Math.floor(Math.random() * 20), tr = tradeRoll(hh, d20), margin = v.tons * (v.sell - v.buy) - v.fee, profit = margin > 0 ? margin * tr.mul : margin, hit = '';
         if (tr.mul === 0) { profit -= v.tons * v.buy * 0.25; hit = hullHit(hh, d, bx.reckless ? 0.5 : 0.25); }
-        profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut; net += profit;
-        walletPay(w, d, v.paid ? Math.max(0, Math.round(v.tons * v.buy) + profit) : profit);
+        profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut;
+        var lone = num(v.loan, 0), msh = lone > 0 && profit > 0 ? Math.round(profit * Math.min(1, lone / Math.max(1, v.tons * v.buy)) * 0.25) : 0; profit -= msh; net += profit;
+        var ret = v.paid ? Math.max(0, Math.round(v.tons * v.buy) + profit) : profit, owedM = lone + msh + num(d.mdebt, 0); d.mdebt = 0;
+        if (owedM > 0) { var pm = Math.min(Math.max(0, ret), owedM); ret -= pm; if (owedM - pm > 0) { d.mdebt = Math.round(owedM - pm); if (shown < 6) rep.push('The merchant is still owed ' + gp(d.mdebt) + ', taken from the next landing.'); } }
+        walletPay(w, d, ret);
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
-        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + ' (d20 ' + d20 + ').' + hit); }
+        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + (msh ? ' and the merchant’s ' + gp(msh) : '') + ' (d20 ' + d20 + ').' + hit); }
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
         if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var taken = (realm[h.campaign_id].hold || {})[v.toId], lordT = taken ? taken.to : distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
         if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
         continue;
       }
-      var plan = tradePlan(hh, spots, d.loc, tonsFree, Math.min(flt, fundsOf(w)));
+      var loanRoom = d.fund === 'merchant' ? Math.round(flt * 0.5) : 0, plan = tradePlan(hh, spots, d.loc, tonsFree, Math.min(flt + loanRoom, fundsOf(w) + loanRoom));
       if (!plan && (d.focus || 'free') === 'free' && boss) {
         var m0 = mapById(travel[h.campaign_id].map_id), A0 = spots.filter(function (s) { return s.label === d.loc; })[0], hub = null;
         if (A0 && m0) spots.forEach(function (B) { if (B === A0 || legGuess(hh, m0, A0, B) > 14) return; var sc = num(B.p.size, 2) * 10 - legGuess(hh, m0, A0, B); if (!hub || sc > hub.sc) hub = { B: B, sc: sc }; });
@@ -12906,8 +12909,9 @@
       }
       if (!plan) { rep.push('Nothing worth carrying out of ' + d.loc + ' this month.'); clock = to; break; }
       d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons), depart: clock + 1, arrive: clock + 1 + plan.days, gc: plan.g.cat, fromId: (spots.filter(function (s) { return s.label === d.loc; })[0] || { art: {} }).art.id, toId: plan.B.art.id };
-      walletTake(w, d, Math.round(plan.tons * d.voy.buy)); d.voy.paid = 1;
-      rep.push('Bought ' + plan.tons + ' tons of ' + plan.g.n.toLowerCase() + ' at ' + d.loc + ' for ' + gp(Math.round(plan.tons * d.voy.buy)) + ', bound for ' + plan.B.label + ', due day ' + d.voy.arrive + '.');
+      var ccost = Math.round(plan.tons * d.voy.buy), loan = loanRoom ? Math.max(0, Math.min(loanRoom, ccost - Math.min(flt, fundsOf(w)))) : 0;
+      walletTake(w, d, ccost - loan); d.voy.paid = 1; if (loan > 0) d.voy.loan = loan;
+      rep.push('Bought ' + plan.tons + ' tons of ' + plan.g.n.toLowerCase() + ' at ' + d.loc + ' for ' + gp(Math.round(plan.tons * d.voy.buy)) + (loan > 0 ? ' (' + gp(loan) + ' on a merchant’s loan)' : '') + ', bound for ' + plan.B.label + ', due day ' + d.voy.arrive + '.');
       if (d.voy.fromId) stockMove(h.campaign_id, d.voy.fromId, plan.g.cat, -plan.tons);   // loaded at the dock: the town has that much less
       clock += 1;
     }
@@ -13564,7 +13568,7 @@
   var bossNews = [];
   var BOSS_ORDERS = { econ: 'Focus on the economy', defense: 'Focus on defense', neutral: 'Stay neutral', pay: 'Just pay wages and clear debts' };
   var BOSS_WAGE = { steward: 20, captain: 30 };
-  var SEND_METHODS = { caravan: { n: 'Our own caravan', fee: 0 }, carrier: { n: 'Hired carrier', fee: 0.05 }, bonded: { n: 'Bonded courier', fee: 0.1, safe: 1 } };
+  var SEND_METHODS = { caravan: { n: 'Our own caravan', fee: 0 }, carrier: { n: 'Hired carrier', fee: 0.05 }, bonded: { n: 'Bonded courier', fee: 0.1, safe: 1 }, credit: { n: 'Letter of credit', fee: 0.02, safe: 1, paper: 1, disc: 0.03, slow: 3 } };
   var BOSS_RACES = [['Human', 40], ['Dwarf', 12], ['Halfling', 10], ['Gnome', 8], ['Orc', 7], ['Infernite', 6], ['Goliath', 5], ['Shellback', 4], ['Elf', 3], ['Dragonborn', 3], ['Kobold', 2]];
   var BOSS_NAMES = PACK.BOSS_NAMES;
   function bossRole(h) { return hasPeople(h) || h.kind === 'workshop' ? 'steward' : (h.kind === 'ship' || h.kind === 'airship' || h.kind === 'caravan') ? 'captain' : ''; }
@@ -13853,7 +13857,8 @@
       if (r <= 2) { amt = 0; note = 'robbed on the road: all of it lost'; }
       else if (r <= 5) { amt = Math.round(amt * 0.75); note = 'a quarter went missing on the road'; }
     }
-    var line = { day: day, text: 'Shipment from ' + sp.from + ': ' + note, amt: sp.to === 'party' && !sp.owner ? amt : 0 };
+    if (m.paper && amt) { var cut = Math.round(amt * m.disc / (1 - m.fee)); amt = Math.max(0, amt - cut); note = 'arrived safe'; }
+    var line = { day: day, text: 'Shipment from ' + sp.from + ': ' + (m.paper ? 'letter of credit cashed, ' + gp(amt) + ' after the banker’s cut' : note), amt: sp.to === 'party' && !sp.owner ? amt : 0 };
     var job;
     if (!amt) job = Promise.resolve();
     else if (sp.to === 'party' && sp.owner) {
@@ -14731,7 +14736,7 @@
   }
 
   /* "Request my money": a courier caravan carries gold out of a holding's coffer to its owner (or the party treasury) and finds the party on the way. It appears on the DM's map only, and pays itself out on the arrival day. */
-  var COURIER_KINDS = { carrier: 'Hired carrier (5%, some risk)', bonded: 'Bonded courier (10%, safe)' };
+  var COURIER_KINDS = { carrier: 'Gold, hired carrier (5%, some risk)', bonded: 'Gold, bonded courier (10%, safe)', credit: 'Letter of credit (2% + 3% banker, safe, 3 days slower, paper not gold)' };
   function courierReserve(h) {
     var d = h.data || {}, hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, b = bossOf(h);
     if (b && b.reserve != null) return Number(b.reserve);
@@ -14740,9 +14745,10 @@
   function backstopHtml(h) {
     var d = h.data || {};
     if (HOLD_MOVES[h.kind]) {
+      var fundSel = canTouch(h) && (h.owner_char || dmView()) ? '<p class="note" style="margin:0 0 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>Funding</b> <select class="input" style="flex:1 1 200px;min-width:0" data-hfund="' + esc(h.id) + '" aria-label="Funding"><option value="own"' + (d.fund === 'merchant' ? '' : ' selected') + '>Own gold (safe, keeps all profit)</option><option value="merchant"' + (d.fund === 'merchant' ? ' selected' : '') + '>Merchant partners (bigger cargo, they take a quarter of the loaned share of profit, owed even on a bad run)</option></select></p>' + (num(d.mdebt, 0) > 0 ? '<p class="note" style="margin:0 0 6px">Owes the merchants ' + gp(Math.round(d.mdebt)) + ', taken from the next landing.</p>' : '') : '';
       var bs = backstopsFor(h), owes = Object.keys(d.owes || {}).filter(function (k) { return d.owes[k] > 0.005; }).map(function (k) { var b = holdingById(k); return gp(Math.round(d.owes[k])) + ' to ' + (b ? b.name : 'a backstop'); });
-      if (!bs.length && !owes.length) return '';
-      return '<p class="note" style="margin:0 0 6px">Backstop: ' + (bs.length ? esc(bs.map(function (b) { return b.name; }).join(', ')) + ' will lend what it can spare.' : 'none right now.') + (owes.length ? ' Owes ' + esc(owes.join(', ')) + ', repaid from the next landing.' : '') + '</p>';
+      if (!bs.length && !owes.length) return fundSel;
+      return fundSel + '<p class="note" style="margin:0 0 6px">Backstop: ' + (bs.length ? esc(bs.map(function (b) { return b.name; }).join(', ')) + ' will lend what it can spare.' : 'none right now.') + (owes.length ? ' Owes ' + esc(owes.join(', ')) + ', repaid from the next landing.' : '') + '</p>';
     }
     if (h.kind === 'vassal' || !canTouch(h) || (!h.owner_char && !dmView())) return '';
     return '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-act="hold-backstop" data-id="' + esc(h.id) + '"' + (d.backstop ? ' checked' : '') + '> Backstop for my traders (caravans, ships, airships can borrow what this can spare)</label>';
@@ -14764,11 +14770,11 @@
     if (how === 'set' && amt > cof) return toast('It only has ' + gp(cof) + '.');
     if (how !== 'set' && room < 10) return toast(h.name + ' has no excess: it keeps ' + gp(res) + ' back to keep working.');
     if (amt < 10) return toast('Send at least 10 gp, or the courier isn’t worth the road.');
-    var meth = g('m') === 'bonded' ? 'bonded' : 'carrier', fee = Math.round(amt * (meth === 'bonded' ? 0.1 : 0.05));
+    var meth = g('m') === 'bonded' ? 'bonded' : g('m') === 'credit' ? 'credit' : 'carrier', fee = Math.round(amt * (meth === 'bonded' ? 0.1 : meth === 'credit' ? 0.02 : 0.05));
     var toId = g('to'), th = toId && toId !== 'party' ? holdingById(toId) : null, tname = th ? (th.data || {}).at || (th.data || {}).port : '';
     var pm = t && t.map_id ? partyMarker(t.map_id) : null, xy = holdPlaceXY(campId, d.loc || d.port || d.at), from = placeByLabel(campId, d.loc || d.port || d.at);
     var txy = th ? holdPlaceXY(campId, tname) : pm ? { x: pm.x, y: pm.y } : null, tpl = th ? placeByLabel(campId, tname) : null;
-    var days = from && (th ? tpl : pm) ? holdTravelDays({ kind: 'caravan', campaign_id: campId, data: {} }, from, th ? tpl : { x: pm.x, y: pm.y }) : null; if (days == null) days = 7; days = Math.max(1, days);
+    var days = from && (th ? tpl : pm) ? holdTravelDays({ kind: 'caravan', campaign_id: campId, data: {} }, from, th ? tpl : { x: pm.x, y: pm.y }) : null; if (days == null) days = 7; days = Math.max(1, days) + (meth === 'credit' ? 3 : 0);
     var dest = th ? th.name : h.owner_char ? ((charById(h.owner_char) || {}).name || 'its owner') : 'the party';
     var sp = { to: th ? th.id : 'party', tx: th && txy ? txy.x : null, ty: th && txy ? txy.y : null, place: th ? tname : '', id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), dest: dest, sent: day, arrive: day + days, steward: 'a courier', method: meth, sx: xy ? xy.x : null, sy: xy ? xy.y : null, mapId: t ? t.map_id : null };
     sb.rpc('request_courier', { hid: h.id, amt: amt, sp: sp }).then(function (r) {
@@ -18408,6 +18414,7 @@
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-dp')) dayPromptInput(t); });
   document.addEventListener('change', function (e) {
     var t = e.target;
+    if (t.hasAttribute && t.hasAttribute('data-hfund')) { var hf = holdingById(t.getAttribute('data-hfund')); if (hf) saveHolding(hf, { fund: t.value === 'merchant' ? 'merchant' : 'own' }).then(function () { toast(t.value === 'merchant' ? 'Merchant partners will stake the next cargo' : 'Own gold only'); render(); }); return; }
     if (t.id === 'web-sel' && t.value) { ui.webHouse = t.value; return render(); }
     if (t.hasAttribute && t.hasAttribute('data-bprof')) { ui.build.profs = ui.build.profs || {}; ui.build.profs[t.getAttribute('data-bprof')] = t.value; return render(); }
     if (t.hasAttribute && t.hasAttribute('data-pet')) {
